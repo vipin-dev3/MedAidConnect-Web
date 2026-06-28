@@ -1,0 +1,42 @@
+from django.db import models
+
+from core.base_models import BaseModel
+
+from emergency.models import EmergencyRequest
+
+
+class MedicalDocument(BaseModel):
+
+    DOCUMENT_TYPES = [
+
+        ("REPORT", "Report"),
+
+        ("PRESCRIPTION", "Prescription"),
+
+        ("BILL", "Bill"),
+
+        ("TEST_RESULT", "Test Result"),
+    ]
+
+    emergency_request = models.ForeignKey(
+        EmergencyRequest,
+        on_delete=models.CASCADE,
+        related_name="documents"
+    )
+
+    document_type = models.CharField(
+        max_length=50,
+        choices=DOCUMENT_TYPES
+    )
+
+    file = models.FileField(
+        upload_to="medical_documents/"
+    )
+
+    uploaded_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def __str__(self):
+
+        return self.document_type
