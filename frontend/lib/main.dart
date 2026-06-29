@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'core/theme/app_theme.dart';
-
-import 'screens/landing/landing_screen.dart';
+import 'screens/welcome/welcome_screen.dart';
 
 void main() {
   runApp(
@@ -10,28 +8,18 @@ void main() {
   );
 }
 
-class MedAidConnect
-    extends StatelessWidget {
-
+class MedAidConnect extends StatelessWidget {
   const MedAidConnect({
     super.key,
   });
 
   @override
-  Widget build(
-      BuildContext context) {
-
+  Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner:
-      false,
-
+      debugShowCheckedModeBanner: false,
       title: 'MedAidConnect',
-
-      theme:
-      AppTheme.lightTheme,
-
-      home:
-      const LandingScreen(),
+      theme: AppTheme.lightTheme,
+      home: const WelcomeScreen(),
     );
   }
 }

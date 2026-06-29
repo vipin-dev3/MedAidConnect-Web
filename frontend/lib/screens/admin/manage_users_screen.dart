@@ -90,6 +90,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
           const Icon(Icons.more_vert_rounded, color: AppColors.textMuted, size: 20),
         ],
       ),
-    ).animate().fadeIn(delay: (index * 50).ms).moveX(begin: 10, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveX(begin: 10, end: 0);
   }
 }

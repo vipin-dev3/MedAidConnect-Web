@@ -25,6 +25,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   late Future<void> dashboardData;
   DonorStatsModel? stats;
   UserModel? user;
+  Map<String, dynamic>? poolStats;
   List<DonationHistoryModel> history = [];
 
   @override
@@ -50,10 +51,12 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         AuthService().getProfile(),
         service.getStats(),
         service.getHistory(),
+        service.getPoolStatus(),
       ]);
       user = results[0] as UserModel;
       stats = results[1] as DonorStatsModel;
       history = results[2] as List<DonationHistoryModel>;
+      poolStats = results[3] as Map<String, dynamic>;
     } catch (e) {
       debugPrint("Dashboard error: $e");
     }
@@ -169,6 +172,8 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
 
   Widget _buildHeroBalanceCard() {
     final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+    final balance = double.tryParse(poolStats?['current_balance']?.toString() ?? '0') ?? 0;
+    
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -205,7 +210,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              currencyFormat.format(245780),
+              currencyFormat.format(balance),
               style: GoogleFonts.poppins(
                 fontSize: 36,
                 fontWeight: FontWeight.bold,
@@ -230,7 +235,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          "+12.5% this week",
+                          "+${poolStats?['fill_percentage'] ?? 0}% capacity",
                           style: AppTextStyles.bodySm.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -245,7 +250,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           ),
         ],
       ),
-    ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack);
+    ).animate().scale(duration: const Duration(milliseconds: 400), curve: Curves.easeOutBack);
   }
 
   Widget _buildQuickActionsGrid() {
@@ -335,7 +340,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: 200.ms).moveY(begin: 10, end: 0);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200)).moveY(begin: 10, end: 0);
   }
 
   Widget _buildVerifiedBadge() {

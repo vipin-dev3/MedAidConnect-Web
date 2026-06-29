@@ -164,7 +164,7 @@ class EmergencyDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: 200.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200));
   }
 
   Widget _buildAmountInfo(String label, String amount, Color color) {
@@ -195,7 +195,7 @@ class EmergencyDetailScreen extends StatelessWidget {
         emergency.description,
         style: AppTextStyles.bodyMd.copyWith(height: 1.6, color: AppColors.textSecondary),
       ),
-    ).animate().fadeIn(delay: 400.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 
   Widget _buildVerificationCard() {

@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/premium_stat_card.dart';
-import '../../core/widgets/quick_action_card.dart';
 import '../../services/auth_service.dart';
 import '../../services/hospital_service.dart';
 import '../../models/emergency_model.dart';
@@ -24,245 +20,192 @@ class HospitalDashboardScreen extends StatefulWidget {
 
 class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   final HospitalService hospitalService = HospitalService();
-  late Future<void> dashboardData;
   UserModel? user;
   Map<String, dynamic>? stats;
   List<EmergencyModel> myEmergencies = [];
+  bool isLoading = true;
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
-    dashboardData = loadDashboard();
+    loadDashboard();
   }
 
   Future<void> loadDashboard() async {
     try {
-      final results = await Future.wait([
-        AuthService().getProfile(),
-        hospitalService.getHospitalDashboardStats(),
-        hospitalService.getHospitalEmergencies(),
-      ]);
       setState(() {
-        user = results[0] as UserModel;
-        stats = results[1] as Map<String, dynamic>;
-        myEmergencies = results[2] as List<EmergencyModel>;
+        isLoading = true;
+        errorMessage = null;
       });
+
+      // Fetch profile first to ensure user exists
+      final profile = await AuthService().getProfile();
+      
+      // Fetch stats and emergencies
+      final dashboardStats = await hospitalService.getHospitalDashboardStats();
+      final emergencies = await hospitalService.getHospitalEmergencies();
+
+      if (mounted) {
+        setState(() {
+          user = profile;
+          stats = dashboardStats;
+          myEmergencies = emergencies;
+          isLoading = false;
+        });
+      }
     } catch (e) {
-      debugPrint("Hospital Dashboard Error: $e");
+      debugPrint("Hospital Dashboard Load Error: $e");
+      if (mounted) {
+        setState(() {
+          errorMessage = e.toString();
+          isLoading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: FutureBuilder(
-        future: dashboardData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && user == null) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.primaryGold));
-          }
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppColors.primaryGold)),
+      );
+    }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() => dashboardData = loadDashboard());
-              await dashboardData;
-            },
-            color: AppColors.primaryGold,
-            child: CustomScrollView(
-              slivers: [
-                _buildAppBar(),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 24),
-                        _buildStatsRow(),
-                        const SizedBox(height: 32),
-                        _buildQuickActions(),
-                        const SizedBox(height: 32),
-                        _buildSectionHeader("Hospital Cases", "View All"),
-                        const SizedBox(height: 16),
-                        _buildCasesList(),
-                        const SizedBox(height: 40),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildAppBar() {
-    return SliverAppBar(
-      expandedHeight: 140,
-      floating: true,
-      pinned: true,
-      backgroundColor: AppColors.background,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      flexibleSpace: FlexibleSpaceBar(
-        background: SafeArea(
+    if (errorMessage != null) {
+      return Scaffold(
+        body: Center(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text("Hospital Admin", style: AppTextStyles.bodySm),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              "Hello, ${user?.username ?? 'Admin'}",
-                              style: AppTextStyles.h2,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text("🏥", style: TextStyle(fontSize: 24)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primaryGold, width: 2),
-                    ),
-                    child: const CircleAvatar(
-                      radius: 24,
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
-                    ),
-                  ),
-                ),
+                const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
+                const SizedBox(height: 16),
+                const Text("Unable to Load Dashboard", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(errorMessage!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 24),
+                ElevatedButton(onPressed: loadDashboard, child: const Text("Retry")),
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text("Back")),
               ],
             ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFAFAFA),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Text("Hello, ${user?.username ?? 'Admin'}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: loadDashboard,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildStatsGrid(),
+              const SizedBox(height: 32),
+              const Text("Management Console", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              _buildQuickActions(),
+              const SizedBox(height: 32),
+              _buildCasesHeader(),
+              const SizedBox(height: 16),
+              _buildCasesList(),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildStatsRow() {
-    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+  Widget _buildStatsGrid() {
     return Row(
       children: [
-        Expanded(
-          child: PremiumStatCard(
-            title: "Active Cases",
-            value: "${stats?['active_cases'] ?? 0}",
-            icon: Icons.emergency_rounded,
-            color: Colors.redAccent,
-          ),
-        ),
+        Expanded(child: _miniStat("Active Cases", stats?['active_cases']?.toString() ?? '0', Colors.redAccent)),
         const SizedBox(width: 16),
-        Expanded(
-          child: PremiumStatCard(
-            title: "Total Raised",
-            value: currencyFormat.format(stats?['total_raised'] ?? 0),
-            icon: Icons.account_balance_wallet_rounded,
-            trend: "+8.2%",
-          ),
-        ),
+        Expanded(child: _miniStat("Total Raised", "₹ ${stats?['total_raised'] ?? 0}", AppColors.primaryGold)),
       ],
+    );
+  }
+
+  Widget _miniStat(String title, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black.withOpacity(0.05)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+        ],
+      ),
     );
   }
 
   Widget _buildQuickActions() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: 1.5,
       children: [
-        Text("Quick Actions", style: AppTextStyles.h3),
-        const SizedBox(height: 16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 1.4,
-          children: [
-            QuickActionCard(
-              title: "Create Request",
-              icon: Icons.add_circle_outline_rounded,
-              onTap: () async {
-                final refresh = await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CreateEmergencyScreen()),
-                );
-                if (refresh == true) {
-                  setState(() => dashboardData = loadDashboard());
-                }
-              },
-            ),
-            QuickActionCard(
-              title: "Upload Reports",
-              icon: Icons.upload_file_rounded,
-              onTap: () async {
-                final refresh = await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const UploadReportsScreen()),
-                );
-                if (refresh == true) {
-                  setState(() => dashboardData = loadDashboard());
-                }
-              },
-            ),
-            QuickActionCard(
-              title: "OCR Results",
-              icon: Icons.document_scanner_rounded,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HospitalOCRHistoryScreen()),
-                );
-              },
-            ),
-            QuickActionCard(
-              title: "Hospital Profile",
-              icon: Icons.local_hospital_rounded,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HospitalProfileScreen()),
-                );
-              },
-            ),
-          ],
-        ),
+        _actionBtn("New Case", Icons.add_box_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateEmergencyScreen()))),
+        _actionBtn("Uploads", Icons.upload_file_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadReportsScreen()))),
+        _actionBtn("OCR History", Icons.document_scanner_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalOCRHistoryScreen()))),
+        _actionBtn("Profile", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalProfileScreen()))),
       ],
     );
   }
 
-  Widget _buildSectionHeader(String title, String action) {
-    return Row(
+  Widget _actionBtn(String label, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.black.withOpacity(0.05)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: AppColors.primaryGold),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCasesHeader() {
+    return const Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTextStyles.h3),
-        TextButton(
-          onPressed: () {},
-          child: Text(action, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
-        ),
+        Text("Recent Cases", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text("View All", style: TextStyle(color: AppColors.primaryGold, fontSize: 13, fontWeight: FontWeight.bold)),
       ],
     );
   }
@@ -271,106 +214,48 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
     if (myEmergencies.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(32),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-        child: Column(
-          children: [
-            Icon(Icons.assignment_late_outlined, color: AppColors.textMuted.withValues(alpha: 0.5), size: 48),
-            const SizedBox(height: 16),
-            Text("No active cases found", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
-          ],
-        ),
+        padding: const EdgeInsets.all(40),
+        child: const Text("No cases found", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
       );
     }
-
     return Column(
-      children: myEmergencies.take(3).map((e) => _buildCaseItem(e)).toList(),
+      children: myEmergencies.map((e) => _caseItem(e)).toList(),
     );
   }
 
-  Widget _buildCaseItem(EmergencyModel e) {
-    final needed = double.tryParse(e.amountNeeded) ?? 0;
-    final raised = double.tryParse(e.amountRaised) ?? 0;
-    final progress = needed == 0 ? 0.0 : raised / needed;
-
+  Widget _caseItem(EmergencyModel e) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.patientName,
-                      style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                    Text(
-                      e.disease,
-                      style: AppTextStyles.bodySm,
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              _buildStatusBadge(e.status),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text("₹ ${NumberFormat('#,##,###').format(raised)} / ${NumberFormat('#,##,###').format(needed)}",
-                  style: AppTextStyles.bodyMd.copyWith(color: AppColors.darkGold, fontWeight: FontWeight.w600)),
-              Text("${(progress * 100).toInt()}%", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: const Color(0xFFF3F4F6),
-              valueColor: const AlwaysStoppedAnimation(AppColors.primaryGold),
+          const Icon(Icons.medical_information_rounded, color: AppColors.primaryGold),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(e.patientName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(e.disease, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
             ),
           ),
+          _statusBadge(e.status),
         ],
       ),
-    ).animate().fadeIn(duration: 400.ms).moveX(begin: 10, end: 0);
+    );
   }
 
-  Widget _buildStatusBadge(String status) {
-    Color color = AppColors.primaryGold;
-    if (status == "APPROVED") color = AppColors.success;
-    if (status == "REJECTED") color = AppColors.danger;
-
+  Widget _statusBadge(String status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-      child: Text(
-        status,
-        style: AppTextStyles.bodySm.copyWith(color: color, fontWeight: FontWeight.bold, fontSize: 10),
-      ),
+      decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+      child: Text(status, style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }
 }

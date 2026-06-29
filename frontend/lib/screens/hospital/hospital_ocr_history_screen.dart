@@ -130,6 +130,6 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: (index * 100).ms).moveY(begin: 10, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 100)).moveY(begin: 10, end: 0);
   }
 }

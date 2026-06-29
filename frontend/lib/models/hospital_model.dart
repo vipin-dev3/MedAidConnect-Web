@@ -19,13 +19,13 @@ class HospitalModel {
 
   factory HospitalModel.fromJson(Map<String, dynamic> json) {
     return HospitalModel(
-      id: json['id'],
-      name: json['name'],
-      registrationNumber: json['registration_number'],
-      address: json['address'],
-      contactEmail: json['contact_email'],
-      contactPhone: json['contact_phone'],
-      verified: json['verified'],
+      id: json['id']?.toString() ?? "",
+      name: json['name']?.toString() ?? "Hospital",
+      registrationNumber: json['registration_number']?.toString() ?? "N/A",
+      address: json['address']?.toString() ?? "Address not specified",
+      contactEmail: json['contact_email']?.toString() ?? "",
+      contactPhone: json['contact_phone']?.toString() ?? "",
+      verified: json['verified'] ?? false,
     );
   }
 }

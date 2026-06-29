@@ -192,7 +192,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
           }).toList(),
         ),
       ),
-    ).animate().fadeIn(delay: 100.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 100));
   }
 
   Widget _buildTypeSelector() {
@@ -220,7 +220,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
           ),
         );
       }).toList(),
-    ).animate().fadeIn(delay: 200.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200));
   }
 
   Widget _buildFilePicker() {
@@ -256,7 +256,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
           ],
         ),
       ),
-    ).animate().fadeIn(delay: 300.ms).scale(begin: const Offset(0.95, 0.95));
+    ).animate().fadeIn(delay: const Duration(milliseconds: 300)).scale(begin: const Offset(0.95, 0.95));
   }
 
   Widget _buildUploadButton() {
@@ -280,6 +280,6 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
           ],
         ),
       ),
-    ).animate().fadeIn(delay: 400.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 }

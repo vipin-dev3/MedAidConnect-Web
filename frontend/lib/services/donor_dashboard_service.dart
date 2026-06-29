@@ -82,5 +82,21 @@ class DonorDashboardService {
       DonorBadgeModel.fromJson(response.data),
     ];
   }
+
+  Future<Map<String, dynamic>> getPoolStatus() async {
+    try {
+      final response = await ApiService.dio.get(
+        "/pool/status/",
+        options: await _options(),
+      );
+      return response.data;
+    } catch (e) {
+      return {
+        "current_balance": 0.0,
+        "fill_percentage": 0.0,
+        "max_capacity": 2000000.0,
+      };
+    }
+  }
 }
 

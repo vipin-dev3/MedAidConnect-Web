@@ -78,6 +78,10 @@ class Donation(BaseModel):
         null=True
     )
 
+    added_to_pool = models.BooleanField(
+        default=False
+    )
+
 class PendingDonation(BaseModel):
 
     donor = models.ForeignKey(

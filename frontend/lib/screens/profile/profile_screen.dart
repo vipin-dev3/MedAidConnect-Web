@@ -7,6 +7,7 @@ import '../../models/user_model.dart';
 import '../../models/donation_history_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/donor_dashboard_service.dart';
+import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -55,9 +56,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.textPrimary),
-            onPressed: () {},
+            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+            onPressed: () async {
+              await AuthService().logout();
+              if (mounted) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
+            },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: loading 
@@ -185,6 +196,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: (index * 100).ms).moveX(begin: 20, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 100)).moveX(begin: 20, end: 0);
   }
 }

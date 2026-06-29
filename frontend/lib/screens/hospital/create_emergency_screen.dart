@@ -209,7 +209,7 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
           contentPadding: const EdgeInsets.all(20),
         ),
       ),
-    ).animate().fadeIn(delay: 200.ms).moveY(begin: 10, end: 0);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200)).moveY(begin: 10, end: 0);
   }
 
   Widget _buildSubmitButton() {
@@ -239,6 +239,6 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
                 ],
               ),
       ),
-    ).animate().scale(delay: 400.ms);
+    ).animate().scale(delay: const Duration(milliseconds: 400));
   }
 }

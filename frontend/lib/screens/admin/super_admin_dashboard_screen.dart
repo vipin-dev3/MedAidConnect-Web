@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
-import '../../core/widgets/premium_stat_card.dart';
-import '../../core/widgets/quick_action_card.dart';
 import '../../services/admin_service.dart';
 import '../../services/auth_service.dart';
 import '../../models/user_model.dart';
@@ -27,128 +22,117 @@ class SuperAdminDashboardScreen extends StatefulWidget {
 
 class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
   final AdminService adminService = AdminService();
-  late Future<void> dashboardData;
   UserModel? user;
   Map<String, dynamic>? stats;
   List<EmergencyModel> pendingEmergencies = [];
+  bool isLoading = true;
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
-    dashboardData = loadDashboard();
+    loadDashboard();
   }
 
   Future<void> loadDashboard() async {
     try {
-      final results = await Future.wait([
-        AuthService().getProfile(),
-        adminService.getPlatformStats(),
-        adminService.getAllEmergencies(),
-      ]);
-
       setState(() {
-        user = results[0] as UserModel;
-        stats = results[1] as Map<String, dynamic>;
-        final allEmergencies = results[2] as List<EmergencyModel>;
-        pendingEmergencies = allEmergencies.where((e) => e.status == 'PENDING').toList();
+        isLoading = true;
+        errorMessage = null;
       });
+
+      final profile = await AuthService().getProfile();
+      final platformStats = await adminService.getPlatformStats();
+      final allEmergencies = await adminService.getAllEmergencies();
+
+      if (mounted) {
+        setState(() {
+          user = profile;
+          stats = platformStats;
+          pendingEmergencies = allEmergencies.where((e) => e.status == 'PENDING').toList();
+          isLoading = false;
+        });
+      }
     } catch (e) {
       debugPrint("Admin Dashboard Error: $e");
+      if (mounted) {
+        setState(() {
+          errorMessage = e.toString();
+          isLoading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: FutureBuilder(
-        future: dashboardData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && user == null) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.primaryGold));
-          }
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppColors.primaryGold)),
+      );
+    }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() => dashboardData = loadDashboard());
-              await dashboardData;
-            },
-            color: AppColors.primaryGold,
-            child: CustomScrollView(
-              slivers: [
-                _buildAppBar(),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 24),
-                        _buildHeroCard(),
-                        const SizedBox(height: 32),
-                        _buildStatsGrid(),
-                        const SizedBox(height: 32),
-                        _buildQuickActions(),
-                        const SizedBox(height: 32),
-                        _buildSectionHeader("Pending Approvals", "View All"),
-                        const SizedBox(height: 16),
-                        _buildPendingList(),
-                        const SizedBox(height: 40),
-                      ],
-                    ),
-                  ),
-                ),
+    if (errorMessage != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
+                const SizedBox(height: 16),
+                const Text("Platform Hub Unavailable", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(errorMessage!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 24),
+                ElevatedButton(onPressed: loadDashboard, child: const Text("Retry")),
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text("Back")),
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        ),
+      );
+    }
 
-  Widget _buildAppBar() {
-    return SliverAppBar(
-      expandedHeight: 120,
-      floating: true,
-      pinned: true,
-      backgroundColor: AppColors.background,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      flexibleSpace: FlexibleSpaceBar(
-        background: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 60, 24, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFAFAFA),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Text("Hello, ${user?.username ?? 'Admin'}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.primaryGold),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: loadDashboard,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              _buildFundCard(currencyFormat),
+              const SizedBox(height: 32),
+              const Text("Management Console", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              _buildQuickActions(),
+              const SizedBox(height: 32),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("Super Admin", style: AppTextStyles.label.copyWith(color: AppColors.primaryGold, fontSize: 10)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text("Hello, ${user?.username ?? 'Admin'}", style: AppTextStyles.h2),
-                      const SizedBox(width: 8),
-                      const Text("👑", style: TextStyle(fontSize: 24)),
-                    ],
-                  ),
+                  Text("Pending Approvals", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("View All", style: TextStyle(color: AppColors.primaryGold, fontSize: 13, fontWeight: FontWeight.bold)),
                 ],
               ),
-              GestureDetector(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primaryGold, width: 2),
-                  ),
-                  child: const CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.admin_panel_settings_outlined, color: AppColors.primaryGold),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 16),
+              _buildPendingList(),
             ],
           ),
         ),
@@ -156,153 +140,69 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
     );
   }
 
-  Widget _buildHeroCard() {
-    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+  Widget _buildFundCard(NumberFormat format) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: AppColors.goldGradient,
-        borderRadius: BorderRadius.circular(32),
+        color: AppColors.primaryGold,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryGold.withValues(alpha: 0.3),
-            blurRadius: 25,
-            offset: const Offset(0, 12),
-          ),
+          BoxShadow(color: AppColors.primaryGold.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  "Total Platform Funds",
-                  style: AppTextStyles.bodyMd.copyWith(color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w600),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.account_balance_rounded, color: Colors.white70, size: 24),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              currencyFormat.format(stats?['pool_balance'] ?? 0),
-              style: GoogleFonts.poppins(
-                fontSize: 40,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
+          const Text("Total Platform Funds", style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(format.format(stats?['pool_balance'] ?? 0), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              "System Status: Online",
-              style: AppTextStyles.bodySm.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
+            child: const Text("System Online", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
-    ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack);
-  }
-
-  Widget _buildStatsGrid() {
-    return Row(
-      children: [
-        Expanded(
-          child: PremiumStatCard(
-            title: "Total Hospitals",
-            value: "${stats?['total_hospitals'] ?? 0}",
-            icon: Icons.local_hospital_rounded,
-            color: Colors.blueAccent,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: PremiumStatCard(
-            title: "Pending Cases",
-            value: "${stats?['pending_emergencies'] ?? 0}",
-            icon: Icons.pending_actions_rounded,
-            color: Colors.orangeAccent,
-          ),
-        ),
-      ],
     );
   }
 
   Widget _buildQuickActions() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: 1.5,
       children: [
-        Text("Management Console", style: AppTextStyles.h3),
-        const SizedBox(height: 16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 1.4,
-          children: [
-            QuickActionCard(
-              title: "Revenue",
-              icon: Icons.monetization_on_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminRevenueScreen())),
-            ),
-            QuickActionCard(
-              title: "Hospitals",
-              icon: Icons.local_hospital_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageHospitalsScreen())),
-            ),
-            QuickActionCard(
-              title: "Users",
-              icon: Icons.people_alt_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersScreen())),
-            ),
-            QuickActionCard(
-              title: "KPIs",
-              icon: Icons.analytics_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlatformKPIDashboard())),
-            ),
-            QuickActionCard(
-              title: "Audit Logs",
-              icon: Icons.history_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlatformLogsScreen())),
-            ),
-            QuickActionCard(
-              title: "Settings",
-              icon: Icons.settings_rounded,
-              onTap: () {},
-            ),
-          ],
-        ),
+        _actionItem("Revenue", Icons.monetization_on_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminRevenueScreen()))),
+        _actionItem("Hospitals", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageHospitalsScreen()))),
+        _actionItem("Users", Icons.people_alt_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersScreen()))),
+        _actionItem("KPIs", Icons.analytics_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlatformKPIDashboard()))),
       ],
     );
   }
 
-  Widget _buildSectionHeader(String title, String action) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: AppTextStyles.h3),
-        TextButton(
-          onPressed: () {},
-          child: Text(action, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+  Widget _actionItem(String label, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.black.withOpacity(0.05)),
         ),
-      ],
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: AppColors.primaryGold),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -310,71 +210,60 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
     if (pendingEmergencies.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(32),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-        child: Column(
-          children: [
-            Icon(Icons.check_circle_outline_rounded, color: AppColors.success.withValues(alpha: 0.5), size: 48),
-            const SizedBox(height: 16),
-            Text("All cases processed", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
-          ],
-        ),
+        padding: const EdgeInsets.all(40),
+        child: const Text("No cases pending review", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
       );
     }
-
     return Column(
-      children: pendingEmergencies.take(3).map((e) => _buildPendingItem(e)).toList(),
+      children: pendingEmergencies.take(3).map((e) => _pendingCard(e)).toList(),
     );
   }
 
-  Widget _buildPendingItem(EmergencyModel e) {
+  Widget _pendingCard(EmergencyModel e) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold, size: 20),
+          CircleAvatar(
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
+            child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(e.patientName, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                Text(e.disease, style: AppTextStyles.bodySm),
+                Text(e.patientName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(e.disease, style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final refresh = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AdminOCRReviewScreen(emergency: e),
-                ),
-              );
-              if (refresh == true) {
-                setState(() => dashboardData = loadDashboard());
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGold,
-              minimumSize: const Size(80, 36),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+          SizedBox(
+            width: 80,
+            child: ElevatedButton(
+              onPressed: () async {
+                final refresh = await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => AdminOCRReviewScreen(emergency: e)),
+                );
+                if (refresh == true) loadDashboard();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGold,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text("Review", style: TextStyle(color: Colors.white, fontSize: 11)),
             ),
-            child: const Text("Review", style: TextStyle(fontSize: 12)),
           ),
         ],
       ),
-    ).animate().fadeIn(duration: 400.ms).moveY(begin: 10, end: 0);
+    );
   }
 }

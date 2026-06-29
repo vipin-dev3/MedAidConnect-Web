@@ -177,7 +177,7 @@ class _PlatformLogsScreenState extends State<PlatformLogsScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: (index * 50).ms).moveX(begin: 10, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveX(begin: 10, end: 0);
   }
 
   Widget _buildEmptyState() {

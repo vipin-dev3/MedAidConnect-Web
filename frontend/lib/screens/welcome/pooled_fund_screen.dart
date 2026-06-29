@@ -4,6 +4,7 @@ import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../services/donor_dashboard_service.dart';
 import 'role_selection_screen.dart';
 
 class PooledFundScreen extends StatefulWidget {
@@ -16,6 +17,27 @@ class PooledFundScreen extends StatefulWidget {
 
 class _PooledFundScreenState extends State<PooledFundScreen> {
   final NumberFormat currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+  final DonorDashboardService _service = DonorDashboardService();
+  Map<String, dynamic>? _poolStats;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPoolData();
+  }
+
+  Future<void> _loadPoolData() async {
+    try {
+      final stats = await _service.getPoolStatus();
+      if (mounted) {
+        setState(() {
+          _poolStats = stats;
+        });
+      }
+    } catch (e) {
+      // Handle error
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +106,10 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
   }
 
   Widget _buildPooledMoneyOverview() {
+    final balance = double.tryParse(_poolStats?['current_balance']?.toString() ?? '0') ?? 0;
+    final capacity = double.tryParse(_poolStats?['max_capacity']?.toString() ?? '2000000') ?? 2000000;
+    final fillPercent = double.tryParse(_poolStats?['fill_percentage']?.toString() ?? '0') ?? 0;
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -101,9 +127,9 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
             child: SfCircularChart(
               series: <CircularSeries>[
                 DoughnutSeries<Map<String, dynamic>, String>(
-                  dataSource: const [
-                    {'title': 'Current Balance', 'value': 245780},
-                    {'title': 'Max Capacity', 'value': 54220}, // Remaining to reach cap
+                  dataSource: [
+                    {'title': 'Current Balance', 'value': balance},
+                    {'title': 'Max Capacity', 'value': capacity - balance},
                   ],
                   xValueMapper: (data, _) => data['title'],
                   yValueMapper: (data, _) => data['value'],
@@ -119,7 +145,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
                   widget: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text("₹ 2,45,780", style: AppTextStyles.h2),
+                      Text(currencyFormat.format(balance), style: AppTextStyles.h2),
                       Text("Total Pooled Amount", style: AppTextStyles.bodySm),
                     ],
                   ),
@@ -128,10 +154,10 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _buildTrendIndicator("+12.5% from last week"),
+          _buildTrendIndicator("+$fillPercent% capacity reached"),
         ],
       ),
-    ).animate().scale(delay: 200.ms, duration: 400.ms);
+    ).animate().scale(delay: const Duration(milliseconds: 200), duration: const Duration(milliseconds: 400));
   }
 
   Widget _buildPoolGrowthChart() {
@@ -191,7 +217,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: 400.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 
   Widget _buildStatsGrid() {
@@ -295,7 +321,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
           );
         },
       ),
-    ).animate().fadeIn(delay: 800.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 800));
   }
 
   Widget _buildUtilizationLedger() {
@@ -352,7 +378,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
           ],
         ),
       )).toList(),
-    ).animate().fadeIn(delay: 1000.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 1000));
   }
 
   Widget _buildSectionTitle(String title) {

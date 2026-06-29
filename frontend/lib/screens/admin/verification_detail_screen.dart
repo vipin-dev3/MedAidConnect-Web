@@ -180,8 +180,17 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           Stack(
             alignment: Alignment.center,
             children: [
-              const SizedBox(height: 60, width: 60, child: CircularProgressIndicator(value: 0.92, strokeWidth: 6, color: AppColors.success, backgroundColor: Colors.white)),
-              Text("92%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
+              SizedBox(
+                height: 60,
+                width: 60,
+                child: CircularProgressIndicator(
+                  value: widget.emergency.verificationScore / 100,
+                  strokeWidth: 6,
+                  color: AppColors.success,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              Text("${widget.emergency.verificationScore}%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
             ],
           ),
           const SizedBox(width: 20),
@@ -189,8 +198,14 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("AI Verification Passed", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
-                Text("Metadata match score is above threshold.", style: AppTextStyles.bodySm),
+                Text(
+                  widget.emergency.isAiVerified ? "AI Verification Passed" : "AI Flags Detected",
+                  style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: widget.emergency.isAiVerified ? AppColors.success : AppColors.warning),
+                ),
+                Text(
+                  widget.emergency.isAiVerified ? "Metadata match score is above threshold." : "Low confidence score. Manual audit required.",
+                  style: AppTextStyles.bodySm,
+                ),
               ],
             ),
           ),

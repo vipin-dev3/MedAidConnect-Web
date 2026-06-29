@@ -101,7 +101,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
           _buildInfoRow(Icons.location_on_outlined, "Address", hospital.address),
         ],
       ),
-    ).animate().fadeIn(delay: 200.ms).moveY(begin: 20, end: 0);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200)).moveY(begin: 20, end: 0);
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
@@ -142,7 +142,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: 400.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 
   Widget _buildEditButton() {

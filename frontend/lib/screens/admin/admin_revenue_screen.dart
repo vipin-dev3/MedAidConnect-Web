@@ -117,7 +117,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
           ),
         ],
       ),
-    ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack);
+    ).animate().scale(duration: const Duration(milliseconds: 400), curve: Curves.easeOutBack);
   }
 
   Widget _buildRevenueChart(List dailyData) {
@@ -160,7 +160,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
           ),
         ],
       ),
-    ).animate().fadeIn(delay: 200.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 200));
   }
 
   Widget _buildSectionTitle(String title) {
@@ -209,6 +209,6 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
           ],
         ),
       )).toList(),
-    ).animate().fadeIn(delay: 400.ms);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 }

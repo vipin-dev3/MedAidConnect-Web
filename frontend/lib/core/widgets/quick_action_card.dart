@@ -60,6 +60,6 @@ class QuickActionCard extends StatelessWidget {
           ],
         ),
       ),
-    ).animate().scale(duration: 200.ms, begin: const Offset(0.9, 0.9));
+    ).animate().scale(duration: const Duration(milliseconds: 200), begin: const Offset(0.9, 0.9));
   }
 }

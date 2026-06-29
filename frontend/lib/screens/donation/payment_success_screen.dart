@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../services/donor_dashboard_service.dart';
 import '../main/main_navigation_screen.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
@@ -24,13 +25,37 @@ class PaymentSuccessScreen extends StatefulWidget {
 }
 
 class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
+  final DonorDashboardService _service = DonorDashboardService();
   late ConfettiController _confettiController;
+  bool _showMoneyAnimation = false;
+  double _livePoolBalance = 0;
+  bool _isLoadingBalance = true;
 
   @override
   void initState() {
     super.initState();
     _confettiController = ConfettiController(duration: const Duration(seconds: 3));
     _confettiController.play();
+    _fetchLiveBalance();
+  }
+
+  Future<void> _fetchLiveBalance() async {
+    try {
+      final stats = await _service.getPoolStatus();
+      if (mounted) {
+        setState(() {
+          _livePoolBalance = double.tryParse(stats['current_balance']?.toString() ?? '0') ?? 0;
+          _isLoadingBalance = false;
+        });
+
+        // Start the "Adding to Pool" animation sequence after balance is loaded
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted) setState(() => _showMoneyAnimation = true);
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingBalance = false);
+    }
   }
 
   @override
@@ -47,6 +72,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
+          // Confetti Layer
           Align(
             alignment: Alignment.topCenter,
             child: ConfettiWidget(
@@ -76,55 +102,33 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 children: [
                   const Spacer(),
                   
-                  // Simplified Lottie display with robust error handling
-                  SizedBox(
-                    height: 180,
-                    width: 180,
+                  // Animation for Lottie
+                  Animate(
+                    effects: [
+                      ScaleEffect(
+                        duration: const Duration(milliseconds: 600),
+                        curve: Curves.elasticOut,
+                      ),
+                    ],
                     child: Lottie.network(
-                      'https://assets10.lottiefiles.com/packages/lf20_awSQu9.json', // Stable Community URL
+                      'https://assets10.lottiefiles.com/packages/lf20_awSQu9.json',
                       repeat: false,
                       errorBuilder: (context, error, stackTrace) => Container(
                         height: 120,
                         width: 120,
-                        decoration: const BoxDecoration(
-                          color: AppColors.success,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 80,
-                        ),
+                        decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
+                        child: const Icon(Icons.check_rounded, color: Colors.white, size: 80),
                       ),
                     ),
-                  ).animate().scale(
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.elasticOut,
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
 
                   Text(
                     "Payment Successful!",
                     textAlign: TextAlign.center,
                     style: AppTextStyles.h1.copyWith(fontSize: 32),
-                  ).animate().fadeIn(
-                    delay: const Duration(milliseconds: 400),
-                  ).moveY(
-                    begin: 20, 
-                    end: 0,
-                    duration: const Duration(milliseconds: 400),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    "Thank you for your generosity.\nYou are truly making a difference.",
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary, height: 1.5),
-                  ).animate().fadeIn(
-                    delay: const Duration(milliseconds: 600),
-                  ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 400)).moveY(begin: 20, end: 0),
 
                   const SizedBox(height: 48),
 
@@ -139,7 +143,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     ),
                     child: Column(
                       children: [
-                        Text("Amount", style: AppTextStyles.bodySm),
+                        Text("Contribution Amount", style: AppTextStyles.bodySm),
                         const SizedBox(height: 8),
                         Text(
                           currencyFormat.format(widget.amount),
@@ -168,32 +172,31 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                         ),
                       ],
                     ),
-                  ).animate().fadeIn(
-                    delay: const Duration(milliseconds: 800),
-                  ).scale(
-                    begin: const Offset(0.9, 0.9),
-                    duration: const Duration(milliseconds: 400),
-                  ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 800)).scale(begin: const Offset(0.9, 0.9)),
+
+                  const SizedBox(height: 32),
+
+                  // Animated Pool Update Section
+                  _buildAnimatedPoolCredit(currencyFormat),
 
                   const Spacer(),
 
                   // Actions
                   SizedBox(
                     width: double.infinity,
-                    height: 60,
+                    height: 56,
                     child: ElevatedButton(
                       onPressed: () {},
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGold,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 2,
                       ),
                       child: Text("View Receipt", style: AppTextStyles.button),
                     ),
-                  ).animate().fadeIn(
-                    delay: const Duration(milliseconds: 1000),
-                  ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   TextButton(
                     onPressed: () {
@@ -206,21 +209,101 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     child: Text(
                       "Back to Home",
                       style: AppTextStyles.bodyMd.copyWith(
-                        color: AppColors.primaryGold,
+                        color: AppColors.darkGold,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ).animate().fadeIn(
-                    delay: const Duration(milliseconds: 1200),
-                  ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 1200)),
 
                   const SizedBox(height: 40),
                 ],
               ),
             ),
           ),
+          
+          // Floating Money Animation Layer
+          if (_showMoneyAnimation)
+            _buildMoneyFlyEffect(),
         ],
       ),
+    );
+  }
+
+  Widget _buildAnimatedPoolCredit(NumberFormat format) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryGold.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(color: AppColors.primaryGold, shape: BoxShape.circle),
+            child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Added to Emergency Pool", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                _isLoadingBalance 
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : TweenAnimationBuilder<double>(
+                      tween: Tween(begin: max(0, _livePoolBalance - widget.amount), end: _livePoolBalance),
+                      duration: const Duration(seconds: 2),
+                      curve: Curves.easeOutQuart,
+                      builder: (context, value, child) {
+                        return Text(
+                          format.format(value),
+                          style: AppTextStyles.bodyMd.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkGold,
+                            fontSize: 18,
+                          ),
+                        );
+                      },
+                    ),
+              ],
+            ),
+          ),
+          if (_showMoneyAnimation)
+            const Icon(Icons.arrow_upward_rounded, color: AppColors.success, size: 20)
+                .animate(onPlay: (controller) => controller.repeat())
+                .moveY(begin: 5, end: -5, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut)
+                .fadeIn(),
+        ],
+      ),
+    ).animate().fadeIn(delay: const Duration(milliseconds: 1200)).moveY(begin: 10, end: 0);
+  }
+
+  Widget _buildMoneyFlyEffect() {
+    // This creates a set of coins flying from the receipt to the pool card
+    return Stack(
+      children: List.generate(5, (index) {
+        return Center(
+          child: Icon(
+            Icons.circle,
+            color: AppColors.accentGold.withValues(alpha: 0.8),
+            size: 15,
+          )
+          .animate()
+          .fadeOut(delay: Duration(milliseconds: 200 * index))
+          .move(
+            begin: const Offset(0, 0),
+            end: const Offset(0, 150), // Flying downwards towards the pool card
+            duration: const Duration(milliseconds: 800),
+            delay: Duration(milliseconds: 100 * index),
+            curve: Curves.easeInBack,
+          )
+          .scale(begin: const Offset(1, 1), end: const Offset(0.5, 0.5)),
+        );
+      }),
     );
   }
 }

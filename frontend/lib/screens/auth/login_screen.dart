@@ -36,28 +36,24 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       final UserModel user = await AuthService().getProfile();
+      final String role = user.role.toUpperCase();
+      debugPrint("SUCCESSFUL LOGIN. ROLE: $role");
 
       if (!mounted) return;
 
       Widget destination;
-      switch (user.role.toUpperCase()) {
-        case "DONOR":
-          destination = const MainNavigationScreen();
-          break;
-        case "HOSPITAL":
-        case "HOSPITAL_ADMIN":
-          destination = const HospitalDashboardScreen();
-          break;
-        case "REVIEW_ADMIN":
-          destination = const ReviewDashboardScreen();
-          break;
-        case "SUPER_ADMIN":
-        case "ADMIN":
-          destination = const SuperAdminDashboardScreen();
-          break;
-        default:
-          destination = const MainNavigationScreen();
+      
+      if (role.contains("HOSPITAL")) {
+        destination = const HospitalDashboardScreen();
+      } else if (role.contains("REVIEW")) {
+        destination = const ReviewDashboardScreen();
+      } else if (role.contains("ADMIN")) {
+        destination = const SuperAdminDashboardScreen();
+      } else {
+        destination = const MainNavigationScreen();
       }
+
+      debugPrint("DESTINATION SCREEN: ${destination.runtimeType}");
 
       Navigator.pushAndRemoveUntil(
         context,
@@ -107,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-          ).animate().fadeIn(duration: 1200.ms).scale(begin: const Offset(0.5, 0.5)),
+          ).animate().fadeIn(duration: const Duration(milliseconds: 1200)).scale(begin: const Offset(0.5, 0.5)),
 
           SafeArea(
             child: SingleChildScrollView(
@@ -135,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       size: 64,
                       color: AppColors.primaryGold,
                     ),
-                  ).animate().scale(delay: 200.ms).fadeIn(),
+                  ).animate().scale(delay: const Duration(milliseconds: 200)).fadeIn(),
 
                   const SizedBox(height: 24),
 
@@ -147,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: AppColors.darkGold,
                       letterSpacing: -0.5,
                     ),
-                  ).animate().fadeIn(delay: 300.ms).moveY(begin: 10, end: 0),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 300)).moveY(begin: 10, end: 0),
 
                   Text(
                     "Together We Save Lives",
@@ -155,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: AppColors.textSecondary,
                       letterSpacing: 1.1,
                     ),
-                  ).animate().fadeIn(delay: 400.ms),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 400)),
 
                   const SizedBox(height: 48),
 
@@ -176,7 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
-                  ).animate().fadeIn(delay: 500.ms).moveX(begin: -20, end: 0),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 500)).moveX(begin: -20, end: 0),
 
                   const SizedBox(height: 32),
 
@@ -188,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       hintText: "Enter your username",
                       prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
                     ),
-                  ).animate().fadeIn(delay: 600.ms),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 600)),
 
                   const SizedBox(height: 20),
 
@@ -207,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => obscurePassword = !obscurePassword),
                       ),
                     ),
-                  ).animate().fadeIn(delay: 700.ms),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 700)),
 
                   const SizedBox(height: 16),
 
@@ -242,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
-                  ).animate().fadeIn(delay: 800.ms),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 800)),
 
                   const SizedBox(height: 32),
 
@@ -267,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : Text("Login", style: AppTextStyles.button),
                     ),
-                  ).animate().fadeIn(delay: 900.ms).scale(begin: const Offset(0.9, 0.9)),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 900)).scale(begin: const Offset(0.9, 0.9)),
 
                   const SizedBox(height: 24),
 
@@ -287,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
-                  ).animate().fadeIn(delay: 1000.ms),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
 
                   const SizedBox(height: 40),
                 ],

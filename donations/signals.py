@@ -23,31 +23,31 @@ def update_pool(
     created,
     **kwargs
 ):
-
+    """
+    Signal to handle post-payment processing:
+    1. Update the central Emergency Pool balance.
+    2. Record the donation on the Blockchain.
+    """
+    
+    # 1. Update Pool Balance (Atomic check using 'added_to_pool' field)
     if (
-        instance.payment_status ==
-        "SUCCESS" and
+        instance.payment_status == "SUCCESS" and 
+        not instance.added_to_pool
+    ):
+        pool = EmergencyPool.objects.first()
+        if pool:
+            pool.current_balance += instance.amount
+            pool.total_donations += instance.amount
+            pool.save()
+            
+            # Mark as added to prevent double-counting on next save
+            Donation.objects.filter(id=instance.id).update(added_to_pool=True)
+
+    # 2. Record on Blockchain (If not already recorded)
+    if (
+        instance.payment_status == "SUCCESS" and 
         not instance.blockchain_transaction_hash
     ):
-
-        # Update Pool
-        pool = (
-            EmergencyPool.objects.first()
-        )
-
-        if pool:
-
-            pool.current_balance += (
-                instance.amount
-            )
-
-            pool.total_donations += (
-                instance.amount
-            )
-
-            pool.save()
-
-        # Record on Blockchain
         try:
             blockchain_service = BlockchainService()
             tx_hash = blockchain_service.record_donation_on_blockchain(
@@ -58,7 +58,7 @@ def update_pool(
             )
 
             if tx_hash:
-                # Update without triggering signals again
+                # Update hash without re-triggering signals
                 Donation.objects.filter(id=instance.id).update(
                     blockchain_transaction_hash=tx_hash
                 )

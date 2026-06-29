@@ -35,8 +35,19 @@ class RoleSelectionScreen extends StatelessWidget {
               const Spacer(),
               Center(
                 child: TextButton(
-                  onPressed: () {},
-                  child: Text("Are you a Platform Admin?", style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    );
+                  },
+                  child: Text(
+                    "Are you a Platform Admin?",
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.primaryGold,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ],

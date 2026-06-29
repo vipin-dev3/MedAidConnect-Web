@@ -299,7 +299,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
           ),
         ),
       ),
-    ).animate().fadeIn(delay: (index * 50).ms).moveY(begin: 10, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveY(begin: 10, end: 0);
   }
 
   Widget _buildVerifiedBadge(EmergencyModel caseModel) {
