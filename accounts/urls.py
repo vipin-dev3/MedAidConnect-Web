@@ -2,7 +2,8 @@ from django.urls import path
 
 from .views import (
     RegisterView,
-    ProfileView
+    ProfileView,
+    AdminUserListView
 )
 
 from rest_framework_simplejwt.views import (
@@ -30,5 +31,9 @@ urlpatterns = [
     path(
         "profile/",
         ProfileView.as_view()
+    ),
+    path(
+        "admin/users/",
+        AdminUserListView.as_view()
     ),
 ]

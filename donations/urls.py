@@ -11,6 +11,8 @@ from .views import (
     MyDonationHistoryView,
     MonthlyDonationChartView,
     DonorBadgeView,
+    AdminDonationListView,
+    AdminRevenueStatsView,
 )
 router = DefaultRouter()
 
@@ -56,6 +58,14 @@ urlpatterns = [
         "donations/badges/",
         DonorBadgeView.as_view(),
         name="badges",
+    ),
+    path(
+        "admin/donations/",
+        AdminDonationListView.as_view()
+    ),
+    path(
+        "admin/revenue-stats/",
+        AdminRevenueStatsView.as_view()
     ),
 
 ]

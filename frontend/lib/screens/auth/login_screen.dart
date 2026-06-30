@@ -43,17 +43,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Widget destination;
       
+      // Robust role-based routing
       if (role.contains("HOSPITAL")) {
         destination = const HospitalDashboardScreen();
       } else if (role.contains("REVIEW")) {
         destination = const ReviewDashboardScreen();
       } else if (role.contains("ADMIN")) {
         destination = const SuperAdminDashboardScreen();
+      } else if (role.contains("DONOR")) {
+        destination = const MainNavigationScreen();
       } else {
         destination = const MainNavigationScreen();
       }
 
-      debugPrint("DESTINATION SCREEN: ${destination.runtimeType}");
+      debugPrint("NAVIGATING TO => ${destination.runtimeType}");
 
       Navigator.pushAndRemoveUntil(
         context,
@@ -97,8 +100,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primaryGold.withOpacity(0.15),
-                    AppColors.primaryGold.withOpacity(0),
+                    AppColors.primaryGold.withValues(alpha: 0.15),
+                    AppColors.primaryGold.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -120,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primaryGold.withOpacity(0.1),
+                          color: AppColors.primaryGold.withValues(alpha: 0.1),
                           blurRadius: 20,
                           spreadRadius: 5,
                         ),

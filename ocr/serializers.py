@@ -4,7 +4,22 @@ from .models import OCRResult
 class OCRResultSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = OCRResult
-        fields = ("is_verified", "verification_score", "fraud_level", "fraud_score")
+        fields = (
+            "is_verified", 
+            "verification_score", 
+            "fraud_level", 
+            "fraud_score", 
+            "patient_name", 
+            "hospital_name", 
+            "doctor_name", 
+            "diagnosis", 
+            "bill_amount", 
+            "fraud_reasons",
+            "is_duplicate",
+            "ocr_form_mismatch",
+            "hospital_trust_score",
+            "doctor_verified"
+        )
 
 class OCRResultSerializer(serializers.ModelSerializer):
     class Meta:

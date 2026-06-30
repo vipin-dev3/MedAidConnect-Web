@@ -25,6 +25,11 @@ class OCRResult(BaseModel):
         blank=True
     )
 
+    doctor_name = models.CharField(
+        max_length=255,
+        blank=True
+    )
+
     diagnosis = models.TextField(
         blank=True
     )
@@ -67,6 +72,13 @@ class OCRResult(BaseModel):
     fraud_reasons = models.JSONField(
         default=list
     )
+
+    # Phase 17: Advanced Flags
+    is_duplicate = models.BooleanField(default=False)
+    ocr_form_mismatch = models.BooleanField(default=False)
+    hospital_trust_score = models.IntegerField(default=100)
+    doctor_verified = models.BooleanField(default=False)
+    file_hash = models.CharField(max_length=64, blank=True)
 
     def __str__(self):
 

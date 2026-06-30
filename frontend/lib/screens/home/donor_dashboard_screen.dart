@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/quick_action_card.dart';
@@ -10,7 +11,14 @@ import '../../services/donor_dashboard_service.dart';
 import '../../services/dashboard_refresh_service.dart';
 import '../../models/donor_stats_model.dart';
 import '../../models/donation_history_model.dart';
+import '../../models/monthly_donation_model.dart';
+import '../../models/donor_badge_model.dart';
 import '../../models/user_model.dart';
+import '../../models/emergency_model.dart';
+import '../../services/emergency_service.dart';
+import '../emergency/emergency_list_screen.dart';
+import '../welcome/pooled_fund_screen.dart';
+import '../profile/profile_screen.dart';
 import '../main/notification_screen.dart';
 
 class DonorDashboardScreen extends StatefulWidget {
@@ -23,10 +31,14 @@ class DonorDashboardScreen extends StatefulWidget {
 class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   final DonorDashboardService service = DonorDashboardService();
   late Future<void> dashboardData;
+  
   DonorStatsModel? stats;
   UserModel? user;
   Map<String, dynamic>? poolStats;
   List<DonationHistoryModel> history = [];
+  List<EmergencyModel> activeEmergencies = [];
+  List<MonthlyDonationModel> monthlyData = [];
+  DonorBadgeModel? badge;
 
   @override
   void initState() {
@@ -52,11 +64,22 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         service.getStats(),
         service.getHistory(),
         service.getPoolStatus(),
+        EmergencyService().getEmergencies(),
+        service.getMonthlyChart(),
+        service.getBadges(),
       ]);
-      user = results[0] as UserModel;
-      stats = results[1] as DonorStatsModel;
-      history = results[2] as List<DonationHistoryModel>;
-      poolStats = results[3] as Map<String, dynamic>;
+      
+      if (mounted) {
+        setState(() {
+          user = results[0] as UserModel;
+          stats = results[1] as DonorStatsModel;
+          history = results[2] as List<DonationHistoryModel>;
+          poolStats = results[3] as Map<String, dynamic>;
+          activeEmergencies = (results[4] as List<EmergencyModel>).take(3).toList();
+          monthlyData = results[5] as List<MonthlyDonationModel>;
+          badge = (results[6] as List<DonorBadgeModel>).first;
+        });
+      }
     } catch (e) {
       debugPrint("Dashboard error: $e");
     }
@@ -86,9 +109,15 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 24),
-                        _buildHeroBalanceCard(),
+                        _buildHeroImpactCard(),
+                        const SizedBox(height: 32),
+                        _buildBadgeAndStreakRow(),
                         const SizedBox(height: 32),
                         _buildQuickActionsGrid(),
+                        const SizedBox(height: 32),
+                        _buildSectionHeader("Monthly Giving Impact", ""),
+                        const SizedBox(height: 16),
+                        _buildImpactChart(),
                         const SizedBox(height: 32),
                         _buildSectionHeader("Active Emergencies", "View All"),
                         const SizedBox(height: 16),
@@ -108,7 +137,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
 
   Widget _buildAppBar() {
     return SliverAppBar(
-      expandedHeight: 140,
+      expandedHeight: 120,
       floating: true,
       pinned: true,
       backgroundColor: AppColors.background,
@@ -119,48 +148,19 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              "Hello, ${user?.username ?? 'Donor'}",
-                              style: AppTextStyles.h2,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text("👋", style: TextStyle(fontSize: 24)),
-                        ],
-                      ),
+                      Text("Hello, ${user?.username ?? 'Donor'}", style: AppTextStyles.h2),
                       Text("Every donation makes a difference", style: AppTextStyles.bodySm),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
-                  ),
-                  child: IconButton(
-                    icon: const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const NotificationScreen()),
-                      );
-                    },
-                  ),
+                IconButton(
+                  icon: const Icon(Icons.notifications_none_rounded),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationScreen())),
                 ),
               ],
             ),
@@ -170,9 +170,9 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
     );
   }
 
-  Widget _buildHeroBalanceCard() {
-    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    final balance = double.tryParse(poolStats?['current_balance']?.toString() ?? '0') ?? 0;
+  Widget _buildHeroImpactCard() {
+    final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+    final total = stats?.totalDonated ?? 0;
     
     return Container(
       width: double.infinity,
@@ -180,77 +180,115 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
       decoration: BoxDecoration(
         gradient: AppColors.goldGradient,
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryGold.withValues(alpha: 0.3),
-            blurRadius: 25,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: AppColors.primaryGold.withValues(alpha: 0.3), blurRadius: 25, offset: const Offset(0, 12))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  "Emergency Pool Balance",
-                  style: AppTextStyles.bodyMd.copyWith(color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w600),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.info_outline_rounded, color: Colors.white70, size: 20),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              currencyFormat.format(balance),
-              style: GoogleFonts.poppins(
-                fontSize: 36,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          const Text("Lifetime Contribution", style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(fmt.format(total), style: GoogleFonts.poppins(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white)),
+          const SizedBox(height: 20),
           Row(
             children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.trending_up, color: Colors.white, size: 16),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          "+${poolStats?['fill_percentage'] ?? 0}% capacity",
-                          style: AppTextStyles.bodySm.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 28),
+              _impactStat("Lives Saved", stats?.patientsSupported.toString() ?? "0"),
+              const SizedBox(width: 24),
+              _impactStat("Hospitals", stats?.hospitalsSupported.toString() ?? "0"),
             ],
           ),
         ],
       ),
-    ).animate().scale(duration: const Duration(milliseconds: 400), curve: Curves.easeOutBack);
+    ).animate().scale(curve: Curves.easeOutBack);
+  }
+
+  Widget _impactStat(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+      ],
+    );
+  }
+
+  Widget _buildBadgeAndStreakRow() {
+    final String currentBadge = badge?.badge ?? "Bronze";
+    Color badgeColor = AppColors.primaryGold;
+    if (currentBadge == "Platinum") badgeColor = const Color(0xFFE5E4E2);
+    if (currentBadge == "Silver") badgeColor = const Color(0xFFC0C0C0);
+
+    return Row(
+      children: [
+        Expanded(
+          child: _achievementCard(
+            "Donor Rank", 
+            currentBadge, 
+            Icons.verified_rounded, 
+            badgeColor
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _achievementCard(
+            "Impact Streak", 
+            "${history.length} Days", 
+            Icons.local_fire_department_rounded, 
+            Colors.orange
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _achievementCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImpactChart() {
+    if (monthlyData.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      height: 200,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
+      child: LineChart(
+        LineChartData(
+          gridData: const FlGridData(show: false),
+          titlesData: const FlTitlesData(show: false),
+          borderData: FlBorderData(show: false),
+          lineBarsData: [
+            LineChartBarData(
+              spots: monthlyData.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.amount)).toList(),
+              isCurved: true,
+              color: AppColors.primaryGold,
+              barWidth: 4,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(show: true, color: AppColors.primaryGold.withValues(alpha: 0.1)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildQuickActionsGrid() {
@@ -267,10 +305,26 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           crossAxisSpacing: 16,
           childAspectRatio: 1.4,
           children: [
-            QuickActionCard(title: "Donate", icon: Icons.favorite_rounded, onTap: () {}),
-            QuickActionCard(title: "Emergencies", icon: Icons.local_hospital_rounded, onTap: () {}),
-            QuickActionCard(title: "Transparency", icon: Icons.shield_rounded, onTap: () {}),
-            QuickActionCard(title: "My Donations", icon: Icons.history_rounded, onTap: () {}),
+            QuickActionCard(
+              title: "Donate",
+              icon: Icons.favorite_rounded,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+            ),
+            QuickActionCard(
+              title: "Emergencies",
+              icon: Icons.local_hospital_rounded,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+            ),
+            QuickActionCard(
+              title: "Transparency",
+              icon: Icons.shield_rounded,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PooledFundScreen(showContinueButton: false))),
+            ),
+            QuickActionCard(
+              title: "My Profile",
+              icon: Icons.person_rounded,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+            ),
           ],
         ),
       ],
@@ -282,22 +336,31 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: AppTextStyles.h3),
-        TextButton(
-          onPressed: () {},
-          child: Text(action, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
-        ),
+        if (action.isNotEmpty)
+          TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+            child: Text(action, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+          ),
       ],
     );
   }
 
   Widget _buildActiveEmergenciesList() {
+    if (activeEmergencies.isEmpty) return const Center(child: Text("No active cases"));
+    return Column(
+      children: activeEmergencies.map((e) => _buildEmergencyListItem(e)).toList(),
+    );
+  }
+
+  Widget _buildEmergencyListItem(EmergencyModel e) {
+    final needed = double.tryParse(e.amountNeeded) ?? 0;
+    final raised = double.tryParse(e.amountRaised) ?? 0;
+    final progress = needed == 0 ? 0.0 : raised / needed;
+
     return Container(
+      margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
       child: Column(
         children: [
           Row(
@@ -305,58 +368,49 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: const Icon(Icons.car_crash_rounded, color: AppColors.primaryGold, size: 24),
+                child: const Icon(Icons.emergency_rounded, color: AppColors.primaryGold, size: 20),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("Accident Case - Delhi", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                    Text("Funds Needed", style: AppTextStyles.bodySm),
+                    Text(e.disease, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
+                    Text(e.patientName, style: AppTextStyles.bodySm),
                   ],
                 ),
               ),
-              _buildVerifiedBadge(),
+              _buildVerifiedBadge(e),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("₹ 80,000", style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
-              Text("65%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+              Text("₹ ${NumberFormat('#,##,###').format(needed)}", style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
+              Text("${(progress * 100).toInt()}%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: const LinearProgressIndicator(
-              value: 0.65,
-              minHeight: 8,
-              backgroundColor: Color(0xFFF3F4F6),
-              valueColor: AlwaysStoppedAnimation(AppColors.primaryGold),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: const Color(0xFFF3F4F6),
+              valueColor: const AlwaysStoppedAnimation(AppColors.primaryGold),
             ),
           ),
         ],
       ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 200)).moveY(begin: 10, end: 0);
+    );
   }
 
-  Widget _buildVerifiedBadge() {
+  Widget _buildVerifiedBadge(EmergencyModel e) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle, color: AppColors.success, size: 12),
-          const SizedBox(width: 4),
-          Text("AI Verified", style: AppTextStyles.bodySm.copyWith(color: AppColors.success, fontWeight: FontWeight.bold, fontSize: 10)),
-        ],
-      ),
+      decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+      child: Text(e.isAiVerified ? "AI Verified" : "Pending", style: const TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
     );
   }
 }

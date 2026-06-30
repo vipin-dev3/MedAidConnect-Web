@@ -1,15 +1,71 @@
 import 'dart:io';
-
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
+// import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
 
 class AuthService {
+  static const FlutterSecureStorage storage = FlutterSecureStorage();
 
-  static const FlutterSecureStorage storage =
-  FlutterSecureStorage();
+  Future<void> loginWithGoogle() async {
+    // SSO logic temporarily disabled for stabilization
+    throw UnimplementedError("Google Login is being updated.");
+  }
+
+  Future<void> registerDonor({
+    required String username,
+    required String email,
+    required String password,
+    required String phone,
+  }) async {
+    try {
+      await ApiService.dio.post(
+        "/register/donor/",
+        data: {
+          "username": username,
+          "email": email,
+          "password": password,
+          "phone": phone,
+        },
+      );
+    } catch (e) {
+      throw Exception("Registration Failed");
+    }
+  }
+
+  Future<void> registerHospital({
+    required String username,
+    required String password,
+    required String hospitalName,
+    required String regNumber,
+    required String address,
+    required String email,
+    required String phone,
+    required File licenseFile,
+  }) async {
+    try {
+      String fileName = licenseFile.path.split('/').last;
+      FormData formData = FormData.fromMap({
+        "username": username,
+        "password": password,
+        "hospital_name": hospitalName,
+        "registration_number": regNumber,
+        "address": address,
+        "email": email,
+        "phone": phone,
+        "license": await MultipartFile.fromFile(licenseFile.path, filename: fileName),
+      });
+
+      await ApiService.dio.post(
+        "/register/hospital/",
+        data: formData,
+      );
+    } catch (e) {
+      throw Exception("Hospital Registration Failed");
+    }
+  }
 
   Future<void> login(
       String username,

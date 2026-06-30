@@ -1,413 +1,124 @@
 from decimal import Decimal
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncMonth
-
-from .serializers import DonorStatsSerializer
-from rest_framework import viewsets
-
-from rest_framework.permissions import (
-    IsAuthenticated
-)
-
+from rest_framework import viewsets, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-
 from rest_framework.response import Response
-
-from rest_framework import status
-
-from drf_spectacular.utils import (
-    extend_schema
-)
-
+from drf_spectacular.utils import extend_schema
 from .models import Donation, PendingDonation
+from .serializers import DonationSerializer, CreateOrderSerializer, DonationHistorySerializer
+from .services import create_order, verify_signature
+from accounts.permissions import IsDonor, IsSuperAdmin
+from emergency.models import EmergencyRequest
 
-from .serializers import (
-    DonationSerializer,
-    CreateOrderSerializer
-)
-
-from .services import (
-    create_order,
-    verify_signature
-)
-
-from accounts.permissions import (
-    IsDonor
-)
-
-from emergency.models import (
-    EmergencyRequest
-)
-
-
-
-class DonationViewSet(
-    viewsets.ModelViewSet
-):
-
-    queryset = Donation.objects.all()
-
+class DonationViewSet(viewsets.ModelViewSet):
+    queryset = Donation.objects.all().order_by("-created_at")
     serializer_class = DonationSerializer
-
     def get_permissions(self):
-
         if self.request.method == "POST":
-
-            return [
-                IsDonor()
-            ]
-
-        return [
-            IsAuthenticated()
-        ]
-
+            return [IsDonor()]
+        return [IsAuthenticated()]
 
 class CreateOrderView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor
-    ]
-
-    @extend_schema(
-        request=CreateOrderSerializer
-    )
+    permission_classes = [IsAuthenticated, IsDonor]
+    @extend_schema(request=CreateOrderSerializer)
     def post(self, request):
-
-        serializer = CreateOrderSerializer(
-            data=request.data
-        )
-
-        serializer.is_valid(
-            raise_exception=True
-        )
-
+        serializer = CreateOrderSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         amount = serializer.validated_data["amount"]
         emergency_id = serializer.validated_data["emergency_id"]
-
         order = create_order(amount)
-
-        emergency = EmergencyRequest.objects.get(
-            id=emergency_id
-        )
-
+        emergency = EmergencyRequest.objects.get(id=emergency_id)
         PendingDonation.objects.create(
             donor=request.user,
             emergency=emergency,
             amount=amount,
             razorpay_order_id=order["id"],
         )
-
         return Response(order)
 
-
 class VerifyPaymentView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor
-    ]
-
+    permission_classes = [IsAuthenticated, IsDonor]
     def post(self, request):
-
         try:
-
             order_id = request.data["razorpay_order_id"]
             payment_id = request.data["razorpay_payment_id"]
             signature = request.data["razorpay_signature"]
-
-            verify_signature(
-                order_id,
-                payment_id,
-                signature
-            )
-
-            pending = PendingDonation.objects.get(
-                razorpay_order_id=order_id,
-                donor=request.user
-            )
-
+            verify_signature(order_id, payment_id, signature)
+            pending = PendingDonation.objects.get(razorpay_order_id=order_id, donor=request.user)
             donation = Donation.objects.create(
-
                 donor=request.user,
-
                 emergency=pending.emergency,
-
                 amount=pending.amount,
-
                 payment_status=Donation.PaymentStatus.SUCCESS,
-
                 transaction_id=payment_id,
-
                 payment_gateway="RAZORPAY",
-
                 razorpay_order_id=order_id,
-
                 razorpay_payment_id=payment_id,
-
                 razorpay_signature=signature,
-
             )
-
             emergency = pending.emergency
-
             emergency.amount_raised += pending.amount
-
             emergency.save()
-
             pending.delete()
-
-            return Response(
-
-                {
-
-                    "status": "verified",
-
-                    "donation_id": str(donation.id),
-
-                    "amount": str(donation.amount),
-
-                    "patient": emergency.patient_name,
-
-                },
-
-                status=status.HTTP_200_OK,
-
-            )
-
-        except PendingDonation.DoesNotExist:
-
-            return Response(
-
-                {
-
-                    "status": "failed",
-
-                    "error": "Pending donation not found."
-
-                },
-
-                status=status.HTTP_400_BAD_REQUEST,
-
-            )
-
+            return Response({"status": "verified", "donation_id": str(donation.id)}, status=status.HTTP_200_OK)
         except Exception as e:
+            return Response({"status": "failed", "error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-            return Response(
+class AdminDonationListView(APIView):
+    permission_classes = [IsSuperAdmin]
+    def get(self, request):
+        donations = Donation.objects.all().order_by("-created_at")
+        serializer = DonationHistorySerializer(donations, many=True)
+        return Response(serializer.data)
 
-                {
-
-                    "status": "failed",
-
-                    "error": str(e),
-
-                },
-
-                status=status.HTTP_400_BAD_REQUEST,
-
-            )
-
-# ============================================
-# DONOR ANALYTICS
-# ============================================
+class AdminRevenueStatsView(APIView):
+    permission_classes = [IsSuperAdmin]
+    def get(self, request):
+        total_revenue = Donation.objects.filter(payment_status="SUCCESS").aggregate(total=Sum("amount"))["total"] or 0
+        monthly = Donation.objects.filter(payment_status="SUCCESS").annotate(month=TruncMonth("created_at")).values("month").annotate(total=Sum("amount")).order_by("month")
+        daily_data = []
+        for row in monthly:
+            daily_data.append({"day": row["month"].strftime("%b"), "value": float(row["total"])})
+        return {"total_revenue": float(total_revenue), "revenue_trend": "+0%", "daily_data": daily_data}
 
 class MyDonationStatsView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor,
-    ]
-
+    permission_classes = [IsAuthenticated, IsDonor]
     def get(self, request):
-
-        donations = Donation.objects.filter(
-            donor=request.user,
-            payment_status=Donation.PaymentStatus.SUCCESS
-        )
-
-        total_donated = (
-                donations.aggregate(
-                    total=Sum("amount")
-                )["total"] or 0
-        )
-
-        patients_supported = (
-            donations.values(
-                "emergency"
-            ).distinct().count()
-        )
-
-        hospitals_supported = (
-            donations.values(
-                "emergency__hospital"
-            ).distinct().count()
-        )
-
-        total_donations = donations.count()
-
+        donations = Donation.objects.filter(donor=request.user, payment_status=Donation.PaymentStatus.SUCCESS)
+        total_donated = donations.aggregate(total=Sum("amount"))["total"] or 0
+        patients_supported = donations.values("emergency").distinct().count()
+        hospitals_supported = donations.values("emergency__hospital").distinct().count()
         return Response({
-
             "total_donated": float(total_donated),
-
             "patients_supported": patients_supported,
-
             "hospitals_supported": hospitals_supported,
-
-            "successful_donations": total_donations,
-
+            "successful_donations": donations.count(),
         })
-
-
-# ============================================
 
 class MyDonationHistoryView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor,
-    ]
-
+    permission_classes = [IsAuthenticated, IsDonor]
     def get(self, request):
-
-        donations = (
-            Donation.objects.filter(
-                donor=request.user,
-                payment_status=Donation.PaymentStatus.SUCCESS,
-            )
-            .select_related("emergency", "emergency__hospital")
-            .order_by("-created_at")
-        )
-
-        history = []
-
-        for donation in donations:
-
-            history.append({
-
-                "id": str(donation.id),
-
-                "patient_name": donation.emergency.patient_name,
-
-                "disease": donation.emergency.disease,
-
-                "hospital": donation.emergency.hospital.name,
-
-                "amount": float(donation.amount),
-
-                "payment_status": donation.payment_status,
-
-                "blockchain_transaction_hash": donation.blockchain_transaction_hash,
-
-                "created_at": donation.created_at,
-
-            })
-
-        return Response(history)
-#============================================
+        donations = Donation.objects.filter(donor=request.user).select_related("emergency", "emergency__hospital").order_by("-created_at")
+        serializer = DonationHistorySerializer(donations, many=True)
+        return Response(serializer.data)
 
 class MonthlyDonationChartView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor,
-    ]
-
+    permission_classes = [IsAuthenticated, IsDonor]
     def get(self, request):
-
-        monthly = (
-
-            Donation.objects.filter(
-
-                donor=request.user,
-
-                payment_status=Donation.PaymentStatus.SUCCESS
-
-            )
-
-            .annotate(
-
-                month=TruncMonth("created_at")
-
-            )
-
-            .values("month")
-
-            .annotate(
-
-                total=Sum("amount")
-
-            )
-
-            .order_by("month")
-
-        )
-
+        monthly = Donation.objects.filter(donor=request.user, payment_status=Donation.PaymentStatus.SUCCESS).annotate(month=TruncMonth("created_at")).values("month").annotate(total=Sum("amount")).order_by("month")
         chart = []
-
         for row in monthly:
-
-            chart.append({
-
-                "month": row["month"].strftime("%b %Y"),
-
-                "amount": row["total"],
-
-            })
-
+            chart.append({"month": row["month"].strftime("%b %Y"), "amount": row["total"]})
         return Response(chart)
 
-
-# ============================================
-
 class DonorBadgeView(APIView):
-
-    permission_classes = [
-        IsAuthenticated,
-        IsDonor,
-    ]
-
+    permission_classes = [IsAuthenticated, IsDonor]
     def get(self, request):
-
-        total = (
-
-                Donation.objects.filter(
-
-                    donor=request.user,
-
-                    payment_status=Donation.PaymentStatus.SUCCESS
-
-                )
-
-                .aggregate(
-
-                    total=Sum("amount")
-
-                )["total"] or 0
-
-        )
-
-        total = float(total)
-
-        if total >= 100000:
-
-            badge = "Platinum"
-
-        elif total >= 50000:
-
-            badge = "Gold"
-
-        elif total >= 10000:
-
-            badge = "Silver"
-
-        else:
-
-            badge = "Bronze"
-
-        return Response({
-
-            "badge": badge,
-
-            "total_donated": total,
-
-        })
+        total = float(Donation.objects.filter(donor=request.user, payment_status=Donation.PaymentStatus.SUCCESS).aggregate(total=Sum("amount"))["total"] or 0)
+        badge = "Bronze"
+        if total >= 100000: badge = "Platinum"
+        elif total >= 50000: badge = "Gold"
+        elif total >= 10000: badge = "Silver"
+        return Response({"badge": badge, "total_donated": total})

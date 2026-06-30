@@ -4,61 +4,89 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/emergency_model.dart';
+import '../../services/emergency_service.dart';
+import '../../core/constants/api_constants.dart';
 import '../donation/donation_screen.dart';
 
-class EmergencyDetailScreen extends StatelessWidget {
+class EmergencyDetailScreen extends StatefulWidget {
   final EmergencyModel emergency;
 
-  const EmergencyDetailScreen({
-    super.key,
-    required this.emergency,
-  });
+  const EmergencyDetailScreen({super.key, required this.emergency});
+
+  @override
+  State<EmergencyDetailScreen> createState() => _EmergencyDetailScreenState();
+}
+
+class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
+  final EmergencyService _service = EmergencyService();
+  Map<String, dynamic>? _fullData;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final data = await _service.getEmergencyDetails(widget.emergency.id);
+      if (mounted) setState(() { _fullData = data; _loading = false; });
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    final double needed = double.tryParse(emergency.amountNeeded) ?? 0;
-    final double raised = double.tryParse(emergency.amountRaised) ?? 0;
+    final double needed = double.tryParse(widget.emergency.amountNeeded) ?? 0;
+    final double raised = double.tryParse(widget.emergency.amountRaised) ?? 0;
     final double remaining = (needed - raised).clamp(0, needed);
     final double progress = needed == 0 ? 0.0 : (raised / needed).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(context),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildPatientHeroCard(),
-                  const SizedBox(height: 32),
-                  _buildFundingProgress(currencyFormat, raised, needed, remaining, progress),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle("Patient Story"),
-                  const SizedBox(height: 12),
-                  _buildDescriptionCard(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle("Medical Verification"),
-                  const SizedBox(height: 12),
-                  _buildVerificationCard(),
-                  const SizedBox(height: 40),
-                  _buildDonateButton(context, currencyFormat, remaining),
-                  const SizedBox(height: 40),
-                ],
+      body: _loading 
+        ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
+        : CustomScrollView(
+            slivers: [
+              _buildSliverAppBar(context),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildPatientHeroCard(),
+                      const SizedBox(height: 32),
+                      _buildFundingProgress(currencyFormat, raised, needed, remaining, progress),
+                      const SizedBox(height: 32),
+                      _buildSectionTitle("Patient Story"),
+                      const SizedBox(height: 12),
+                      _buildDescriptionCard(),
+                      const SizedBox(height: 32),
+                      _buildSectionTitle("AI Verified Evidence"),
+                      const SizedBox(height: 16),
+                      _buildDocumentsList(),
+                      const SizedBox(height: 32),
+                      _buildSectionTitle("Verification Status"),
+                      const SizedBox(height: 12),
+                      _buildVerificationCard(),
+                      const SizedBox(height: 40),
+                      _buildDonateButton(context, currencyFormat, remaining),
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   Widget _buildSliverAppBar(BuildContext context) {
     return SliverAppBar(
-      expandedHeight: 0,
       pinned: true,
       backgroundColor: Colors.white,
       elevation: 0,
@@ -66,9 +94,12 @@ class EmergencyDetailScreen extends StatelessWidget {
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
-      title: Text("Emergency Case", style: AppTextStyles.h3),
-      centerTitle: true,
+      title: Text("Case Details", style: AppTextStyles.h3),
     );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(title, style: AppTextStyles.h3);
   }
 
   Widget _buildPatientHeroCard() {
@@ -78,44 +109,26 @@ class EmergencyDetailScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
         border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
       ),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.primaryGold.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold, size: 40),
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 40),
           ),
           const SizedBox(height: 16),
-          Text(
-            emergency.patientName,
-            style: AppTextStyles.h2,
-            textAlign: TextAlign.center,
-          ),
+          Text(widget.emergency.patientName, style: AppTextStyles.h2, textAlign: TextAlign.center),
           const SizedBox(height: 4),
-          Text(
-            emergency.disease,
-            style: AppTextStyles.bodyMd.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
+          Text(widget.emergency.disease, style: AppTextStyles.bodyMd.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.location_on_outlined, size: 16, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(emergency.hospital, style: AppTextStyles.bodySm),
+              const Icon(Icons.local_hospital_rounded, size: 16, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Text(widget.emergency.hospital, style: AppTextStyles.bodySm),
             ],
           ),
         ],
@@ -123,22 +136,16 @@ class EmergencyDetailScreen extends StatelessWidget {
     ).animate().fadeIn().moveY(begin: 20, end: 0);
   }
 
-  Widget _buildFundingProgress(
-      NumberFormat fmt, double raised, double needed, double remaining, double progress) {
+  Widget _buildFundingProgress(NumberFormat fmt, double raised, double needed, double remaining, double progress) {
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("Funding Goal", style: AppTextStyles.bodySm),
+              Text("Community Support", style: AppTextStyles.bodySm),
               Text("${(progress * 100).toInt()}%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
             ],
           ),
@@ -154,111 +161,136 @@ class EmergencyDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildAmountInfo("Raised", fmt.format(raised), AppColors.success),
-              const Spacer(),
-              _buildAmountInfo("Goal", fmt.format(needed), AppColors.darkGold),
-              const Spacer(),
-              _buildAmountInfo("Remaining", fmt.format(remaining), AppColors.danger),
+              _amountCol("Raised", fmt.format(raised), AppColors.success),
+              _amountCol("Goal", fmt.format(needed), AppColors.darkGold),
             ],
           ),
         ],
       ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 200));
-  }
-
-  Widget _buildAmountInfo(String label, String amount, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
-        const SizedBox(height: 4),
-        Text(amount, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: color)),
-      ],
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: AppTextStyles.h3);
+  Widget _amountCol(String label, String val, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+        Text(val, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: color)),
+      ],
+    );
   }
 
   Widget _buildDescriptionCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-      ),
-      child: Text(
-        emergency.description,
-        style: AppTextStyles.bodyMd.copyWith(height: 1.6, color: AppColors.textSecondary),
-      ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+      child: Text(widget.emergency.description, style: AppTextStyles.bodyMd.copyWith(height: 1.6, color: AppColors.textSecondary)),
+    );
   }
 
-  Widget _buildVerificationCard() {
-    if (!emergency.isAiVerified) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.warning.withValues(alpha: 0.1)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(color: AppColors.warning, shape: BoxShape.circle),
-              child: const Icon(Icons.info_outline_rounded, color: Colors.white, size: 24),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
+  Widget _buildDocumentsList() {
+    final docs = (_fullData?['documents'] as List?) ?? [];
+    if (docs.isEmpty) return const Text("No public documents attached.");
+
+    return SizedBox(
+      height: 120,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: docs.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final doc = docs[index];
+          final type = doc['document_type'];
+          String baseUrl = ApiConstants.baseUrl.replaceAll("/api", "");
+          final fileUrl = "$baseUrl${doc['file']}";
+
+          return GestureDetector(
+            onTap: () => _showDocumentPreview(fileUrl, type),
+            child: Container(
+              width: 100,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text("AI Verification Pending", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold, color: AppColors.warning)),
-                  const SizedBox(height: 2),
-                  Text("Medical documents are currently being analyzed by our AI engine.", style: AppTextStyles.bodySm),
+                  const Icon(Icons.description_rounded, color: AppColors.primaryGold),
+                  const SizedBox(height: 8),
+                  Text(type, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                 ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showDocumentPreview(String url, String title) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.8,
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey, borderRadius: BorderRadius.circular(2))),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Row(
+                children: [
+                  Text(title, style: AppTextStyles.h3),
+                  const Spacer(),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Center(child: Text("Unable to load preview")),
               ),
             ),
           ],
         ),
-      );
-    }
+      ),
+    );
+  }
 
+  Widget _buildVerificationCard() {
+    bool verified = widget.emergency.isAiVerified;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.05),
+        color: (verified ? AppColors.success : AppColors.warning).withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
-            child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 24),
-          ),
+          Icon(verified ? Icons.verified_user_rounded : Icons.info_outline_rounded, color: verified ? AppColors.success : AppColors.warning),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("AI Verified Documents (${emergency.verificationScore}%)",
-                    style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
-                const SizedBox(height: 2),
-                Text("Medical reports and hospital records have been successfully validated.", style: AppTextStyles.bodySm),
+                Text(verified ? "AI Verified Case" : "Verification in Progress", 
+                  style: TextStyle(fontWeight: FontWeight.bold, color: verified ? AppColors.success : AppColors.warning)),
+                Text("This case has been audited for medical and institutional integrity.", style: AppTextStyles.bodySm),
               ],
             ),
           ),
         ],
       ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 600));
+    );
   }
 
   Widget _buildDonateButton(BuildContext context, NumberFormat fmt, double remaining) {
@@ -266,33 +298,10 @@ class EmergencyDetailScreen extends StatelessWidget {
       width: double.infinity,
       height: 64,
       child: ElevatedButton(
-        onPressed: remaining <= 0 ? null : () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => DonationScreen(emergency: emergency),
-            ),
-          );
-          if (result == true) {
-            if (context.mounted) {
-              Navigator.pop(context, true);
-            }
-          }
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryGold,
-          elevation: 8,
-          shadowColor: AppColors.primaryGold.withValues(alpha: 0.4),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        ),
-        child: Text(
-          remaining <= 0 ? "Goal Reached! ❤️" : "Donate to Save Life",
-          style: AppTextStyles.button.copyWith(fontSize: 18),
-        ),
+        onPressed: remaining <= 0 ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => DonationScreen(emergency: widget.emergency))),
+        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        child: Text(remaining <= 0 ? "Goal Reached! ❤️" : "Donate to Save Life", style: AppTextStyles.button),
       ),
-    ).animate().shimmer(
-      delay: const Duration(seconds: 1),
-      duration: const Duration(milliseconds: 1500),
-    );
+    ).animate().shimmer();
   }
 }

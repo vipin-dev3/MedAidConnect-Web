@@ -1,81 +1,79 @@
+import hashlib
+
 def detect_fraud(
-
     text,
-
     patient_name,
-
     hospital_name,
-
+    doctor_name,
     diagnosis,
-
-    amount
-
+    amount,
+    form_data=None,
+    file_content=None
 ):
-
+    """
+    Advanced Phase 17 Fraud Detection Engine.
+    Performs multi-vector analysis on medical records.
+    """
     score = 0
-
     reasons = []
-
+    
+    # 1. Basic Extraction Checks
     if not hospital_name:
-
         score += 25
-
-        reasons.append(
-            "Hospital not detected"
-        )
+        reasons.append("Hospital branding not detected on document.")
+    
+    if not doctor_name:
+        score += 15
+        reasons.append("Physician signature/name not detected.")
 
     if not patient_name:
-
-        score += 25
-
-        reasons.append(
-            "Patient name missing"
-        )
-
-    if not diagnosis:
-
         score += 20
+        reasons.append("Patient name missing or illegible.")
 
-        reasons.append(
-            "Diagnosis missing"
-        )
+    # 2. OCR vs Form Mismatch (Phase 17)
+    ocr_mismatch = False
+    if form_data:
+        # Check Patient Name Mismatch
+        if patient_name and form_data.get('patient_name'):
+            if patient_name.lower() not in form_data.get('patient_name').lower():
+                score += 30
+                ocr_mismatch = True
+                reasons.append(f"NAME MISMATCH: Form says '{form_data.get('patient_name')}', Document says '{patient_name}'")
+        
+        # Check Amount Mismatch
+        if amount and form_data.get('amount_needed'):
+            form_amt = float(form_data.get('amount_needed'))
+            ocr_amt = float(amount)
+            if abs(form_amt - ocr_amt) > 10: # Small buffer for rounding
+                score += 25
+                ocr_mismatch = True
+                reasons.append(f"AMOUNT MISMATCH: Form needs ₹{form_amt}, Document bills ₹{ocr_amt}")
 
-    if not amount:
+    # 3. Duplicate Report Detection (Phase 17)
+    # Note: File hash lookup happens in services.py, but we use the result here
+    is_duplicate = form_data.get('is_duplicate', False) if form_data else False
+    if is_duplicate:
+        score += 100 # Critical Failure
+        reasons.append("CRITICAL: This document has been used for another case previously.")
 
-        score += 20
+    # 4. Content Density Check
+    if len(text.strip()) < 50:
+        score += 15
+        reasons.append("Insufficient text density; document may be blank or poor quality.")
 
-        reasons.append(
-            "Bill amount missing"
-        )
-
-    if len(text.strip()) < 30:
-
-        score += 10
-
-        reasons.append(
-            "Very little text extracted"
-        )
-
-    if score < 30:
-
+    # Final Level Calculation
+    if score < 20:
         level = "LOW"
-
-    elif score < 70:
-
+    elif score < 60:
         level = "MEDIUM"
-
     else:
-
         level = "HIGH"
 
     return {
-
-        "score": score,
-
+        "score": min(score, 100),
         "level": level,
-
         "reasons": reasons,
-
-        "verified": score < 30
-
+        "verified": score < 20,
+        "ocr_form_mismatch": ocr_mismatch,
+        "is_duplicate": is_duplicate
     }

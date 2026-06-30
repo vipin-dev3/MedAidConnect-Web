@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'api_service.dart';
 import 'auth_service.dart';
+import 'dashboard_refresh_service.dart';
 
 class DonationService {
 
@@ -116,6 +117,9 @@ class DonationService {
       print(
         "VERIFY RESPONSE => ${response.data}",
       );
+
+      // Trigger global refresh for all dashboard listeners
+      DashboardRefreshService.notifyDonationSuccess();
 
     } on DioException catch (e) {
 

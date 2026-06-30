@@ -137,6 +137,22 @@ class AdminService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getOCRResultsByEmergency(String emergencyId) async {
+    try {
+      final response = await ApiService.dio.get("/emergencies/$emergencyId/", options: await _options());
+      final data = response.data;
+      if (data['documents'] != null) {
+        return (data['documents'] as List)
+            .where((doc) => doc['ocr_result'] != null)
+            .map((doc) => doc['ocr_result'] as Map<String, dynamic>)
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<Map<String, dynamic>> getOCRResults(String documentId) async {
     final response = await ApiService.dio.get("/ocr-results/", options: await _options());
     final results = response.data as List;

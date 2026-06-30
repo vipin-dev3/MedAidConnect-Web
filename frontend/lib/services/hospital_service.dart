@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:dio/dio.dart';
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
@@ -15,17 +14,15 @@ class HospitalService {
   Future<Map<String, dynamic>> getHospitalDashboardStats() async {
     try {
       final emergencies = await getHospitalEmergencies();
-      
       double totalRaised = 0;
       int activeCases = 0;
       int pendingOCR = 0;
 
       for (var e in emergencies) {
         totalRaised += double.tryParse(e.amountRaised) ?? 0;
-        if (e.status == "PENDING" || e.status == "APPROVED") {
+        if (e.status == "PENDING" || e.status == "APPROVED" || e.status == "UNDER_REVIEW") {
           activeCases++;
         }
-        // Check for specific OCR status if available in model later
       }
 
       return {
@@ -41,10 +38,9 @@ class HospitalService {
   Future<List<EmergencyModel>> getHospitalEmergencies() async {
     try {
       final response = await ApiService.dio.get(
-        "/emergencies/", // Filtering logic to be handled by backend based on user token
+        "/emergencies/",
         options: await _options(),
       );
-      
       return (response.data as List)
           .map((item) => EmergencyModel.fromJson(item))
           .toList();
@@ -53,24 +49,27 @@ class HospitalService {
     }
   }
 
-  Future<void> createEmergencyRequest({
+  Future<String> createEmergencyRequest({
     required String patientName,
     required String disease,
     required String description,
     required double amountNeeded,
+    required String priority,
   }) async {
     try {
-      await ApiService.dio.post(
+      final response = await ApiService.dio.post(
         "/emergencies/",
         data: {
           "patient_name": patientName,
           "disease": disease,
           "description": description,
           "amount_needed": amountNeeded,
+          "priority": priority,
           "status": "PENDING",
         },
         options: await _options(),
       );
+      return response.data['id'].toString();
     } catch (e) {
       rethrow;
     }
@@ -83,7 +82,6 @@ class HospitalService {
   }) async {
     try {
       String fileName = file.path.split('/').last;
-      
       FormData formData = FormData.fromMap({
         "emergency_request": emergencyId,
         "document_type": documentType,
@@ -100,6 +98,7 @@ class HospitalService {
     }
   }
 
+  // Restoring missing method for Phase 3/4 history views
   Future<List<Map<String, dynamic>>> getOCRHistory() async {
     try {
       final response = await ApiService.dio.get(
@@ -118,7 +117,6 @@ class HospitalService {
         "/hospitals/",
         options: await _options(),
       );
-      // Backend returns list, filter by user is usually handled or we take the first for now if it's hospital user
       final hospitals = (response.data as List);
       return HospitalModel.fromJson(hospitals.first);
     } catch (e) {

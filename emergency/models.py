@@ -51,11 +51,22 @@ class EmergencyRequest(BaseModel):
         default=0
     )
 
+    priority = models.CharField(
+        max_length=20,
+        choices=[("LOW", "Low"), ("MEDIUM", "Medium"), ("HIGH", "High"), ("CRITICAL", "Critical")],
+        default="MEDIUM"
+    )
+
     status = models.CharField(
         max_length=30,
         choices=Status.choices,
         default=Status.DRAFT
     )
+
+    # Phase 18: Recovery & Settlement
+    treatment_summary = models.TextField(blank=True, default="")
+    extra_expenses = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    is_settled = models.BooleanField(default=False)
 
     def __str__(self):
         return self.patient_name

@@ -1,54 +1,88 @@
-from rest_framework import (
-    viewsets
-)
-
-from rest_framework.permissions import (
-    IsAuthenticated
-)
-
-from .models import (
-    EmergencyRequest
-)
-
-from .serializers import (
-    EmergencyRequestSerializer
-)
-
-from accounts.permissions import (
-    IsHospitalAdmin
-)
-
-
+from rest_framework import viewsets, status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from .models import EmergencyRequest
+from .serializers import EmergencyRequestSerializer
+from accounts.permissions import IsHospitalAdmin, IsSuperAdmin, IsReviewAdmin
 from rest_framework.exceptions import ValidationError
+from donations.models import Donation
+from notifications.models import Notification
 
-class EmergencyRequestViewSet(
-    viewsets.ModelViewSet
-):
+class EmergencyRequestViewSet(viewsets.ModelViewSet):
+    queryset = EmergencyRequest.objects.all().order_by("-created_at")
+    serializer_class = EmergencyRequestSerializer
 
-    queryset = (
-        EmergencyRequest.objects.all()
-    )
-
-    serializer_class = (
-        EmergencyRequestSerializer
-    )
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return EmergencyRequest.objects.filter(status="APPROVED")
+        
+        role = getattr(user, 'role', 'DONOR')
+        
+        if role == "HOSPITAL_ADMIN" and hasattr(user, 'hospital'):
+            return EmergencyRequest.objects.filter(hospital=user.hospital)
+        if role in ["REVIEW_ADMIN", "ADMIN"]:
+            return EmergencyRequest.objects.all()
+        return EmergencyRequest.objects.filter(status="APPROVED")
 
     def perform_create(self, serializer):
         try:
-            # Safely get the hospital linked to the user
             hospital = self.request.user.hospital
             serializer.save(hospital=hospital)
         except Exception:
             raise ValidationError("Authenticated user does not have a linked hospital profile.")
 
     def get_permissions(self):
-
         if self.request.method == "POST":
+            return [IsHospitalAdmin()]
+        if self.request.method in ["PATCH", "DELETE"]:
+            return [(IsSuperAdmin | IsReviewAdmin)()]
+        return [IsAuthenticated()]
 
-            return [
-                IsHospitalAdmin()
-            ]
+class EmergencySettlementView(APIView):
+    permission_classes = [IsAuthenticated, IsHospitalAdmin]
 
-        return [
-            IsAuthenticated()
-        ]
+    def post(self, request, pk):
+        """
+        Hospital Admin marks treatment as complete and submits final financial status.
+        """
+        try:
+            emergency = EmergencyRequest.objects.get(id=pk, hospital=request.user.hospital)
+            summary = request.data.get("treatment_summary")
+            extra = request.data.get("extra_expenses", 0)
+
+            emergency.treatment_summary = summary
+            emergency.extra_expenses = extra
+            emergency.is_settled = True
+            emergency.status = "CLOSED"
+            emergency.save()
+
+            # Phase 18: Impact Notifications
+            # Find all unique donors for this case
+            donor_ids = Donation.objects.filter(
+                emergency=emergency, 
+                payment_status="SUCCESS"
+            ).values_list('donor', flat=True).distinct()
+
+            # Send personalized impact messages
+            notifications = []
+            for d_id in donor_ids:
+                notifications.append(Notification(
+                    user_id=d_id,
+                    title="Treatment Complete! ❤️",
+                    message=f"Success! The treatment for {emergency.patient_name} is now complete. Your donation played a vital role in saving this life."
+                ))
+            
+            if notifications:
+                Notification.objects.bulk_create(notifications)
+
+            return Response({
+                "status": "success",
+                "message": f"Case for {emergency.patient_name} settled and donors notified."
+            })
+
+        except EmergencyRequest.DoesNotExist:
+            return Response({"error": "Emergency case not found or unauthorized."}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

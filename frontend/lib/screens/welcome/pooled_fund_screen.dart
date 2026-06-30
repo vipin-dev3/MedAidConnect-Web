@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
@@ -18,24 +19,36 @@ class PooledFundScreen extends StatefulWidget {
 class _PooledFundScreenState extends State<PooledFundScreen> {
   final NumberFormat currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
   final DonorDashboardService _service = DonorDashboardService();
+  
   Map<String, dynamic>? _poolStats;
+  Map<String, dynamic>? _transparencyData;
+  List<dynamic> _blockchainLogs = [];
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadPoolData();
+    _loadAllTransparencyData();
   }
 
-  Future<void> _loadPoolData() async {
+  Future<void> _loadAllTransparencyData() async {
     try {
-      final stats = await _service.getPoolStatus();
+      final results = await Future.wait([
+        _service.getPoolStatus(),
+        _service.getTransparencyStats(),
+        _service.getBlockchainLogs(),
+      ]);
+      
       if (mounted) {
         setState(() {
-          _poolStats = stats;
+          _poolStats = results[0] as Map<String, dynamic>;
+          _transparencyData = results[1] as Map<String, dynamic>;
+          _blockchainLogs = results[2] as List<dynamic>;
+          _loading = false;
         });
       }
     } catch (e) {
-      // Handle error
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -44,41 +57,49 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text("Hospital Transparency", style: AppTextStyles.h3),
+        title: Text("Impact Transparency", style: AppTextStyles.h3),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildTransparencyHeader(),
-            const SizedBox(height: 32),
-            _buildPooledMoneyOverview(),
-            const SizedBox(height: 32),
-            _buildPoolGrowthChart(),
-            const SizedBox(height: 32),
-            _buildStatsGrid(),
-            const SizedBox(height: 40),
-            _buildSectionTitle("Verified Hospitals"),
-            const SizedBox(height: 16),
-            _buildVerifiedHospitalsList(),
-            const SizedBox(height: 32),
-            _buildSectionTitle("Live Utilization Ledger"),
-            const SizedBox(height: 16),
-            _buildUtilizationLedger(),
-            if (widget.showContinueButton) ...[
-              const SizedBox(height: 40),
-              _buildContinueButton(),
-            ],
-            const SizedBox(height: 50),
-          ],
-        ),
-      ),
+      body: _loading 
+        ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
+        : RefreshIndicator(
+            onRefresh: _loadAllTransparencyData,
+            color: AppColors.primaryGold,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTransparencyHeader(),
+                  const SizedBox(height: 32),
+                  _buildPooledMoneyOverview(),
+                  const SizedBox(height: 32),
+                  _buildStatsGrid(),
+                  const SizedBox(height: 40),
+                  _buildSectionTitle("Live Utilization Ledger"),
+                  const SizedBox(height: 8),
+                  Text("Track how funds are being disbursed to hospitals", style: AppTextStyles.bodySm),
+                  const SizedBox(height: 16),
+                  _buildUtilizationLedger(),
+                  const SizedBox(height: 32),
+                  _buildSectionTitle("Immutable Blockchain Logs"),
+                  const SizedBox(height: 8),
+                  Text("Verifiable transactions from the Ethereum ledger", style: AppTextStyles.bodySm),
+                  const SizedBox(height: 16),
+                  _buildBlockchainLogs(),
+                  if (widget.showContinueButton) ...[
+                    const SizedBox(height: 40),
+                    _buildContinueButton(),
+                  ],
+                  const SizedBox(height: 50),
+                ],
+              ),
+            ),
+          ),
     );
   }
 
@@ -94,10 +115,10 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
           child: const Icon(Icons.shield_rounded, color: AppColors.primaryGold, size: 48),
         ),
         const SizedBox(height: 16),
-        Text("Hospital Transparency", style: AppTextStyles.h2),
+        Text("Total Accountability", style: AppTextStyles.h2),
         const SizedBox(height: 8),
         Text(
-          "We believe in complete transparency. See how every rupee is used to save lives.",
+          "MedAidConnect provides an unfiltered view of all platform funds and blockchain-verified disbursements.",
           textAlign: TextAlign.center,
           style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
         ),
@@ -108,7 +129,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
   Widget _buildPooledMoneyOverview() {
     final balance = double.tryParse(_poolStats?['current_balance']?.toString() ?? '0') ?? 0;
     final capacity = double.tryParse(_poolStats?['max_capacity']?.toString() ?? '2000000') ?? 2000000;
-    final fillPercent = double.tryParse(_poolStats?['fill_percentage']?.toString() ?? '0') ?? 0;
+    final fillPercent = _poolStats?['fill_percentage'] ?? 0;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -116,7 +137,6 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 20)],
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
       ),
       child: Column(
         children: [
@@ -129,7 +149,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
                 DoughnutSeries<Map<String, dynamic>, String>(
                   dataSource: [
                     {'title': 'Current Balance', 'value': balance},
-                    {'title': 'Max Capacity', 'value': capacity - balance},
+                    {'title': 'Max Capacity', 'value': (capacity - balance).clamp(0, capacity)},
                   ],
                   xValueMapper: (data, _) => data['title'],
                   yValueMapper: (data, _) => data['value'],
@@ -146,7 +166,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(currencyFormat.format(balance), style: AppTextStyles.h2),
-                      Text("Total Pooled Amount", style: AppTextStyles.bodySm),
+                      Text("Active Pool", style: AppTextStyles.bodySm),
                     ],
                   ),
                 )
@@ -154,284 +174,125 @@ class _PooledFundScreenState extends State<PooledFundScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _buildTrendIndicator("+$fillPercent% capacity reached"),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.trending_up, color: AppColors.success, size: 16),
+              const SizedBox(width: 4),
+              Text("$fillPercent% of daily goal reached", style: AppTextStyles.bodySm.copyWith(color: AppColors.success, fontWeight: FontWeight.bold)),
+            ],
+          ),
         ],
       ),
     ).animate().scale(delay: const Duration(milliseconds: 200), duration: const Duration(milliseconds: 400));
   }
 
-  Widget _buildPoolGrowthChart() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text("Pool Growth", style: AppTextStyles.h3),
-              _buildChartFilter(),
-            ],
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 220,
-            child: SfCartesianChart(
-              primaryXAxis: CategoryAxis(
-                isVisible: true,
-                majorGridLines: const MajorGridLines(width: 0),
-                labelStyle: AppTextStyles.bodySm.copyWith(fontSize: 10),
-              ),
-              primaryYAxis: NumericAxis(isVisible: false),
-              plotAreaBorderWidth: 0,
-              tooltipBehavior: TooltipBehavior(enable: true, header: '', canShowMarker: true),
-              series: <CartesianSeries>[
-                SplineAreaSeries<Map<String, dynamic>, String>(
-                  dataSource: const [
-                    {'day': '19 May', 'value': 50000},
-                    {'day': '20 May', 'value': 85000},
-                    {'day': '21 May', 'value': 120000},
-                    {'day': '22 May', 'value': 110000},
-                    {'day': '23 May', 'value': 155000},
-                    {'day': '24 May', 'value': 195000},
-                    {'day': '25 May', 'value': 245780},
-                  ],
-                  xValueMapper: (data, _) => data['day'],
-                  yValueMapper: (data, _) => data['value'],
-                  gradient: LinearGradient(
-                    colors: [AppColors.primaryGold.withValues(alpha: 0.4), AppColors.primaryGold.withValues(alpha: 0.0)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderColor: AppColors.primaryGold,
-                  borderWidth: 3,
-                  markerSettings: const MarkerSettings(isVisible: true, color: Colors.white, borderColor: AppColors.primaryGold, borderWidth: 2),
-                )
-              ],
-            ),
-          ),
-        ],
-      ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
-  }
-
   Widget _buildStatsGrid() {
+    final disbursed = _transparencyData?['total_disbursed'] ?? 0.0;
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
       mainAxisSpacing: 16,
       crossAxisSpacing: 16,
-      childAspectRatio: 1.35,
+      childAspectRatio: 1.4,
       children: [
-        _buildMiniStatCard("Total Donations", 1248, "+18", Icons.favorite_rounded),
-        _buildMiniStatCard("Total Disbursed", 185000, "+10", Icons.outbound_rounded, isCurrency: true),
-        _buildMiniStatCard("Active Hospitals", 28, "+2", Icons.local_hospital_rounded),
-        _buildMiniStatCard("Lives Impacted", 3452, "+245", Icons.people_rounded),
+        _buildMiniStatCard("Total Disbursed", disbursed, Icons.outbound_rounded, isCurrency: true),
+        _buildMiniStatCard("Direct Impact", _blockchainLogs.length, Icons.verified_rounded, isCurrency: false),
       ],
-    ).animate().fadeIn(delay: const Duration(milliseconds: 600)).moveY(begin: 20, end: 0);
+    );
   }
 
-  Widget _buildMiniStatCard(String title, num value, String trend, IconData icon, {bool isCurrency = false}) {
+  Widget _buildMiniStatCard(String title, num value, IconData icon, {required bool isCurrency}) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, size: 16, color: AppColors.primaryGold.withValues(alpha: 0.6)),
-              _buildTrendIndicator(trend, small: true, iconOnly: true),
-            ],
-          ),
+          Icon(icon, size: 20, color: AppColors.primaryGold.withValues(alpha: 0.6)),
           const Spacer(),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: value.toDouble()),
-            duration: const Duration(seconds: 2),
-            curve: Curves.easeOutQuart,
-            builder: (context, val, child) {
-              String formatted = isCurrency 
-                  ? "₹ ${NumberFormat('#,##,###').format(val.toInt())}" 
-                  : NumberFormat('#,###').format(val.toInt());
-              if (isCurrency && val >= 100000) formatted = "₹ ${(val/100000).toStringAsFixed(2)}L";
-              
-              return Text(formatted, style: AppTextStyles.h3.copyWith(fontSize: 20));
-            },
-          ),
-          const SizedBox(height: 2),
-          Text(title, style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary, fontSize: 11)),
+          Text(isCurrency ? currencyFormat.format(value) : value.toString(), 
+            style: AppTextStyles.h3.copyWith(fontSize: 18)),
+          Text(title, style: AppTextStyles.bodySm.copyWith(fontSize: 10, color: Colors.grey)),
         ],
       ),
     );
   }
 
-  Widget _buildVerifiedHospitalsList() {
-    final hospitals = [
-      {"name": "Apollo Hospital", "location": "New Delhi", "cases": "452"},
-      {"name": "Manipal Hospital", "location": "Bangalore", "cases": "312"},
-      {"name": "Fortis Healthcare", "location": "Mumbai", "cases": "289"},
-    ];
-
-    return SizedBox(
-      height: 100,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: hospitals.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 16),
-        itemBuilder: (context, index) {
-          return Container(
-            width: 220,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.local_hospital_rounded, color: AppColors.primaryGold, size: 24),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(hospitals[index]["name"]!, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text("${hospitals[index]["cases"]} cases saved", style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 800));
-  }
-
   Widget _buildUtilizationLedger() {
-    final ledger = [
-      {"patient": "Amit Kumar", "hospital": "Apollo Hospital", "amount": 125000, "date": "Just now"},
-      {"patient": "Sita Sharma", "hospital": "Manipal Bangalore", "amount": 45000, "date": "2h ago"},
-      {"patient": "Rahul Verma", "hospital": "Fortis Mumbai", "amount": 80000, "date": "5h ago"},
-    ];
+    final List ledger = _transparencyData?['utilization_ledger'] ?? [];
+    if (ledger.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(20), child: Text("No fund releases yet.")));
 
     return Column(
       children: ledger.map((item) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
         child: Row(
           children: [
-            const CircleAvatar(
-              radius: 20,
-              backgroundColor: AppColors.background,
-              child: Icon(Icons.account_balance_wallet_rounded, color: AppColors.primaryGold, size: 18),
-            ),
+            const CircleAvatar(backgroundColor: AppColors.background, child: Icon(Icons.local_hospital_rounded, color: AppColors.primaryGold, size: 18)),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item["patient"] as String, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
-                  Text(item["hospital"] as String, style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.link_rounded, size: 12, color: AppColors.primaryGold),
-                      const SizedBox(width: 4),
-                      Text(
-                        "Verified on Blockchain",
-                        style: AppTextStyles.bodySm.copyWith(fontSize: 9, color: AppColors.primaryGold, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
+                  Text(item["patient"], style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+                  Text(item["hospital"], style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
                 ],
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text("- ${currencyFormat.format(item["amount"])}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.danger, fontWeight: FontWeight.bold)),
-                Text(item["date"] as String, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
-              ],
-            ),
+            Text("- ${currencyFormat.format(item["amount"])}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.danger, fontWeight: FontWeight.bold)),
           ],
         ),
       )).toList(),
-    ).animate().fadeIn(delay: const Duration(milliseconds: 1000));
+    );
+  }
+
+  Widget _buildBlockchainLogs() {
+    if (_blockchainLogs.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(20), child: Text("Verifying Ethereum nodes...")));
+
+    return Column(
+      children: _blockchainLogs.map((log) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.02),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.link_rounded, size: 14, color: AppColors.primaryGold),
+                const SizedBox(width: 8),
+                Text("Hash: ${log['tx_hash'].toString().substring(0, 10)}...", style: GoogleFonts.sourceCodePro(fontSize: 10, color: Colors.grey)),
+                const Spacer(),
+                const Text("IMMUATBLE", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppColors.success)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text("${log['donor']} contributed ${currencyFormat.format(log['amount'])}", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.bold)),
+          ],
+        ),
+      )).toList(),
+    );
   }
 
   Widget _buildSectionTitle(String title) {
     return Text(title, style: AppTextStyles.h3);
   }
 
-  Widget _buildTrendIndicator(String text, {bool small = false, bool iconOnly = false}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.arrow_upward_rounded, color: AppColors.success, size: small ? 10 : 14),
-        if (!iconOnly) const SizedBox(width: 4),
-        if (!iconOnly)
-          Text(
-            text,
-            style: AppTextStyles.bodySm.copyWith(
-              color: AppColors.success,
-              fontWeight: FontWeight.bold,
-              fontSize: small ? 10 : 12,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildChartFilter() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Text("This Week", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(width: 4),
-          const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
-        ],
-      ),
-    );
-  }
-
   Widget _buildContinueButton() {
     return SizedBox(
       width: double.infinity,
+      height: 60,
       child: ElevatedButton(
-        onPressed: () {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-          );
-        },
-        child: const Text("Continue to App"),
+        onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const RoleSelectionScreen())),
+        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGold, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        child: Text("Continue to App", style: AppTextStyles.button),
       ),
     );
   }

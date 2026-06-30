@@ -3,6 +3,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../auth/login_screen.dart';
+import '../auth/register_donor_screen.dart';
+import '../auth/register_hospital_screen.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -67,7 +69,15 @@ class RoleSelectionScreen extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+          Widget destination;
+          if (title == "Donor") {
+            destination = const RegisterDonorScreen();
+          } else if (title == "Hospital") {
+            destination = const RegisterHospitalScreen();
+          } else {
+            destination = const LoginScreen();
+          }
+          Navigator.push(context, MaterialPageRoute(builder: (_) => destination));
         },
         borderRadius: BorderRadius.circular(24),
         child: Padding(

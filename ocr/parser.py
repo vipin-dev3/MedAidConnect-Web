@@ -30,7 +30,8 @@ def extract_hospital_name(text):
         "Fortis",
         "Manipal",
         "Aster",
-        "Narayana"
+        "Narayana",
+        "City General Hospital"
     ]
 
     for hospital in hospitals:
@@ -38,6 +39,28 @@ def extract_hospital_name(text):
         if hospital.lower() in text.lower():
 
             return hospital
+
+    return ""
+
+
+def extract_doctor_name(text):
+
+    patterns = [
+        r"Dr\.?\s+([A-Za-z ]+)",
+        r"Doctor[:\s]+([A-Za-z ]+)"
+    ]
+
+    for pattern in patterns:
+
+        match = re.search(
+            pattern,
+            text,
+            re.IGNORECASE
+        )
+
+        if match:
+
+            return match.group(1).strip()
 
     return ""
 

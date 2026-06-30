@@ -54,6 +54,21 @@ urlpatterns = [
     ),
 
     path(
+        'api/',
+        include('blockchain.urls')
+    ),
+
+    path(
+        'api/',
+        include('funds.urls')
+    ),
+
+    path(
+        'api/',
+        include('notifications.urls')
+    ),
+
+    path(
         'api/schema/',
         SpectacularAPIView.as_view(),
         name='schema'
