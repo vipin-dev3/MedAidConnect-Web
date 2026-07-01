@@ -3,12 +3,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from .models import FundRelease
-from pool.models import EmergencyPool
 from emergency.models import EmergencyRequest
 from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
-from blockchain.services import BlockchainService
-from django.db import transaction
 from django.db.models import Sum
+from .services import disburse_funds_to_hospital
 
 class PlatformTransparencyStatsView(APIView):
     permission_classes = [IsAuthenticated]
@@ -46,40 +44,21 @@ class AdminDisbursementView(APIView):
             return Response({"error": "Missing emergency_id or amount"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            with transaction.atomic():
-                emergency = EmergencyRequest.objects.get(id=emergency_id)
-                pool = EmergencyPool.objects.first()
-                amount_decimal = float(amount)
+            emergency = EmergencyRequest.objects.get(id=emergency_id)
+            release, error = disburse_funds_to_hospital(
+                emergency=emergency,
+                amount=amount,
+                released_by=request.user
+            )
 
-                if pool.current_balance < amount_decimal:
-                    return Response({"error": "Insufficient pool balance"}, status=status.HTTP_400_BAD_REQUEST)
+            if error:
+                return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
-                # 1. Update Pool
-                pool.current_balance -= amount_decimal
-                pool.total_released += amount_decimal
-                pool.save()
-
-                # 2. Record on Blockchain (Immutable Outflow)
-                blockchain = BlockchainService()
-                tx_hash = blockchain.record_disbursement_on_blockchain(
-                    emergency_id=str(emergency.id),
-                    hospital_name=emergency.hospital.name,
-                    amount=amount_decimal
-                )
-
-                # 3. Create Release Record
-                release = FundRelease.objects.create(
-                    emergency=emergency,
-                    amount=amount_decimal,
-                    released_by=request.user,
-                    blockchain_hash=tx_hash
-                )
-
-                return Response({
-                    "status": "success",
-                    "release_id": str(release.id),
-                    "blockchain_hash": tx_hash
-                })
+            return Response({
+                "status": "success",
+                "release_id": str(release.id),
+                "blockchain_hash": release.blockchain_hash
+            })
 
         except EmergencyRequest.DoesNotExist:
             return Response({"error": "Emergency not found"}, status=status.HTTP_404_NOT_FOUND)
