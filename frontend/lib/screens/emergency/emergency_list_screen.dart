@@ -203,7 +203,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
   Widget _buildEmergencyCard(EmergencyModel emergency, int index) {
     final needed = double.tryParse(emergency.amountNeeded) ?? 0;
     final raised = double.tryParse(emergency.amountRaised) ?? 0;
-    final progress = needed == 0 ? 0.0 : raised / needed;
+    final progress = needed == 0 ? 0.0 : (raised / needed).clamp(0.0, 1.0);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),

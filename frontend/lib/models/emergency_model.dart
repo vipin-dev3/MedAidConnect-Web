@@ -37,6 +37,9 @@ class EmergencyModel {
       }
     }
 
+    final double neededVal = double.tryParse(json["amount_needed"]?.toString() ?? "0") ?? 0;
+    final double raisedVal = double.tryParse(json["amount_raised"]?.toString() ?? "0") ?? 0;
+
     return EmergencyModel(
       id: json["id"]?.toString() ?? "",
       patientName: json["patient_name"]?.toString() ?? "",

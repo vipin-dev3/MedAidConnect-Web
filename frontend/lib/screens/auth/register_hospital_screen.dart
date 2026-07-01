@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/auth_service.dart';
+import 'login_screen.dart';
 
 class RegisterHospitalScreen extends StatefulWidget {
   const RegisterHospitalScreen({super.key});
@@ -117,8 +118,11 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
               ),
               const SizedBox(height: 32),
               Center(
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
+                child: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  ),
                   child: RichText(
                     text: TextSpan(
                       text: "Already a registered institution? ",

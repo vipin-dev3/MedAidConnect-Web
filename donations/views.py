@@ -25,28 +25,42 @@ class CreateOrderView(APIView):
     @extend_schema(request=CreateOrderSerializer)
     def post(self, request):
         serializer = CreateOrderSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
         amount = serializer.validated_data["amount"]
         emergency_id = serializer.validated_data["emergency_id"]
-        order = create_order(amount)
-        emergency = EmergencyRequest.objects.get(id=emergency_id)
-        PendingDonation.objects.create(
-            donor=request.user,
-            emergency=emergency,
-            amount=amount,
-            razorpay_order_id=order["id"],
-        )
-        return Response(order)
+
+        try:
+            emergency = EmergencyRequest.objects.get(id=emergency_id)
+            order = create_order(amount)
+            
+            PendingDonation.objects.create(
+                donor=request.user,
+                emergency=emergency,
+                amount=amount,
+                razorpay_order_id=order["id"],
+            )
+            return Response(order)
+        except EmergencyRequest.DoesNotExist:
+            return Response({"error": "Emergency case not found"}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({"error": f"Razorpay Order Error: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
 class VerifyPaymentView(APIView):
     permission_classes = [IsAuthenticated, IsDonor]
     def post(self, request):
         try:
-            order_id = request.data["razorpay_order_id"]
-            payment_id = request.data["razorpay_payment_id"]
-            signature = request.data["razorpay_signature"]
+            order_id = request.data.get("razorpay_order_id")
+            payment_id = request.data.get("razorpay_payment_id")
+            signature = request.data.get("razorpay_signature")
+            
+            if not all([order_id, payment_id, signature]):
+                return Response({"error": "Missing payment details"}, status=status.HTTP_400_BAD_REQUEST)
+
             verify_signature(order_id, payment_id, signature)
             pending = PendingDonation.objects.get(razorpay_order_id=order_id, donor=request.user)
+            
             donation = Donation.objects.create(
                 donor=request.user,
                 emergency=pending.emergency,
@@ -58,6 +72,7 @@ class VerifyPaymentView(APIView):
                 razorpay_payment_id=payment_id,
                 razorpay_signature=signature,
             )
+            
             emergency = pending.emergency
             emergency.amount_raised += pending.amount
             emergency.save()
@@ -81,7 +96,7 @@ class AdminRevenueStatsView(APIView):
         daily_data = []
         for row in monthly:
             daily_data.append({"day": row["month"].strftime("%b"), "value": float(row["total"])})
-        return {"total_revenue": float(total_revenue), "revenue_trend": "+0%", "daily_data": daily_data}
+        return Response({"total_revenue": float(total_revenue), "revenue_trend": "+0%", "daily_data": daily_data})
 
 class MyDonationStatsView(APIView):
     permission_classes = [IsAuthenticated, IsDonor]

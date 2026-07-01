@@ -12,28 +12,47 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+      body: Stack(
+        children: [
+          // Background Gradient Glow
+          Positioned(
+            top: -150,
+            left: -150,
+            child: Container(
+              width: 400,
+              height: 400,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primaryGold.withValues(alpha: 0.08),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(),
               
-              // 1. Premium Gold & White Logo
-              _buildLogo(),
+              // 1. Premium Gold & White Logo (Standardized)
+              _buildStandardLogo(),
               
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               
               Text(
                 "MedAidConnect",
                 style: GoogleFonts.poppins(
-                  fontSize: 36,
+                  fontSize: 40,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkGold,
                   letterSpacing: -0.5,
                 ),
-              ).animate().fadeIn(duration: 800.ms).moveY(begin: 10, end: 0),
+              ).animate().fadeIn(duration: const Duration(milliseconds: 800)).moveY(begin: 10, end: 0),
               
               const SizedBox(height: 8),
               
@@ -42,21 +61,21 @@ class WelcomeScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodyMd.copyWith(
                   color: AppColors.textSecondary,
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w500,
                 ),
-              ).animate().fadeIn(delay: 400.ms),
+              ).animate().fadeIn(delay: const Duration(milliseconds: 400)),
 
               const SizedBox(height: 60),
 
-              // 2. Hospital Transparency Features (from 3rd photo)
-              _buildTransparencyFeatures(),
+              // 2. Hospital Transparency Features (The "Third Photo" features)
+              _buildTransparencyFeatureList(),
 
               const Spacer(),
 
               // Get Started Button
               SizedBox(
                 width: double.infinity,
-                height: 60,
+                height: 64,
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pushReplacement(
@@ -66,13 +85,13 @@ class WelcomeScreen extends StatelessWidget {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGold,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     elevation: 4,
-                    shadowColor: AppColors.primaryGold.withOpacity(0.3),
+                    shadowColor: AppColors.primaryGold.withValues(alpha: 0.3),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
-                  child: Text("Get Started", style: AppTextStyles.button),
+                  child: Text("Get Started", style: AppTextStyles.button.copyWith(fontSize: 18)),
                 ),
-              ).animate().fadeIn(delay: 1000.ms).moveY(begin: 20, end: 0),
+              ).animate().fadeIn(delay: const Duration(milliseconds: 1000)).moveY(begin: 20, end: 0),
               
               const SizedBox(height: 20),
             ],
@@ -82,97 +101,88 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLogo() {
+  Widget _buildStandardLogo() {
     return Container(
-      padding: const EdgeInsets.all(24),
+      height: 120,
+      width: 120,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
         color: Colors.white,
+        shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryGold.withOpacity(0.1),
-            blurRadius: 30,
-            spreadRadius: 10,
-          ),
+            color: AppColors.primaryGold.withValues(alpha: 0.15),
+            blurRadius: 40,
+            spreadRadius: 5,
+          )
         ],
-        border: Border.all(color: AppColors.primaryGold.withOpacity(0.1), width: 1),
+        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1), width: 1.5),
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(
+          const Icon(
             Icons.volunteer_activism_rounded,
-            size: 80,
+            size: 70,
             color: AppColors.primaryGold,
           ),
-          // Subtle glow effect
+          // Subtle outer ring
           Container(
-            width: 90,
-            height: 90,
+            height: 100,
+            width: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.primaryGold.withOpacity(0.2),
-                  Colors.transparent,
-                ],
-              ),
+              border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.05), width: 8),
             ),
           ),
         ],
       ),
-    ).animate().scale(duration: 800.ms, curve: Curves.elasticOut);
+    ).animate().scale(duration: const Duration(milliseconds: 800), curve: Curves.elasticOut);
   }
 
-  Widget _buildTransparencyFeatures() {
+  Widget _buildTransparencyFeatureList() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFFFAFAFA),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.black.withOpacity(0.04)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
       ),
       child: Column(
         children: [
-          _featureRow(Icons.sync_rounded, "Real-time Pool Updates", 0),
+          _featureRow(Icons.sync_rounded, "Real-time Pool Updates"),
           const SizedBox(height: 20),
-          _featureRow(Icons.local_hospital_rounded, "Verified Hospitals", 1),
+          _featureRow(Icons.local_hospital_rounded, "Verified Hospitals"),
           const SizedBox(height: 20),
-          _featureRow(Icons.security_rounded, "Secure & Audited", 2),
+          _featureRow(Icons.security_rounded, "Secure & Audited"),
           const SizedBox(height: 20),
-          _featureRow(Icons.verified_user_rounded, "100% Transparency", 3),
+          _featureRow(Icons.verified_user_rounded, "100% Transparency"),
         ],
       ),
-    ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1, end: 0);
+    ).animate().fadeIn(delay: const Duration(milliseconds: 600)).slideY(begin: 0.1, end: 0);
   }
 
-  Widget _featureRow(IconData icon, String text, int index) {
+  Widget _featureRow(IconData icon, String text) {
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.primaryGold.withOpacity(0.1),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10)],
           ),
           child: Icon(icon, color: AppColors.primaryGold, size: 20),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 20),
         Text(
           text,
           style: AppTextStyles.bodyMd.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
             color: AppColors.textPrimary,
           ),
         ),
       ],
-    ).animate().fadeIn(delay: (700 + (index * 100)).ms).moveX(begin: 10, end: 0);
+    );
   }
 }
