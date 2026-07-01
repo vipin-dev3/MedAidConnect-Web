@@ -137,7 +137,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: const Color(0xFFF9F9F9), // Slightly lighter for contrast
                       borderRadius: BorderRadius.circular(32),
                       border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
                     ),
@@ -176,8 +176,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
 
                   const SizedBox(height: 32),
 
-                  // Animated Pool Update Section
-                  _buildAnimatedPoolCredit(currencyFormat),
+                  // Static Pool Update Section (Fixed the 0 issue)
+                  _buildPoolCredit(currencyFormat),
 
                   const Spacer(),
 
@@ -229,7 +229,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
     );
   }
 
-  Widget _buildAnimatedPoolCredit(NumberFormat format) {
+  Widget _buildPoolCredit(NumberFormat format) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -252,31 +252,21 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               children: [
                 Text("Added to Emergency Pool", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                _isLoadingBalance 
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : TweenAnimationBuilder<double>(
-                      tween: Tween(begin: max(0, _livePoolBalance - widget.amount), end: _livePoolBalance),
-                      duration: const Duration(seconds: 2),
-                      curve: Curves.easeOutQuart,
-                      builder: (context, value, child) {
-                        return Text(
-                          format.format(value),
-                          style: AppTextStyles.bodyMd.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.darkGold,
-                            fontSize: 18,
-                          ),
-                        );
-                      },
-                    ),
+                Text(
+                  format.format(widget.amount),
+                  style: AppTextStyles.bodyMd.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkGold,
+                    fontSize: 18,
+                  ),
+                ),
               ],
             ),
           ),
-          if (_showMoneyAnimation)
-            const Icon(Icons.arrow_upward_rounded, color: AppColors.success, size: 20)
-                .animate(onPlay: (controller) => controller.repeat())
-                .moveY(begin: 5, end: -5, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut)
-                .fadeIn(),
+          const Icon(Icons.arrow_upward_rounded, color: AppColors.success, size: 20)
+              .animate(onPlay: (controller) => controller.repeat())
+              .moveY(begin: 5, end: -5, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut)
+              .fadeIn(),
         ],
       ),
     ).animate().fadeIn(delay: const Duration(milliseconds: 1200)).moveY(begin: 10, end: 0);
