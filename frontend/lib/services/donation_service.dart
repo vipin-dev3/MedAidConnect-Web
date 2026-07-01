@@ -35,11 +35,9 @@ class DonationService {
         "/create-order/",
 
         data: {
-
+          // Explicitly ensuring field names match CreateOrderSerializer
           "amount": amount,
-
-          "emergency_id":
-          emergencyId,
+          "emergency_id": emergencyId,
         },
 
         options: Options(

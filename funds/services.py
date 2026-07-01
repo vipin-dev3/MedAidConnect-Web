@@ -1,4 +1,5 @@
 from django.db import transaction
+from decimal import Decimal
 from .models import FundRelease
 from pool.models import EmergencyPool
 from blockchain.services import BlockchainService
@@ -8,7 +9,8 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
     Shared service to handle fund outflow from the global pool to a hospital.
     Used by both Manual Admin action and Autonomous Allocator.
     """
-    amount_val = float(amount)
+    # Ensure amount is a Decimal for arithmetic consistency with model fields
+    amount_val = Decimal(str(amount))
     
     with transaction.atomic():
         pool = EmergencyPool.objects.first()
@@ -32,7 +34,7 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
         tx_hash = blockchain.record_disbursement_on_blockchain(
             emergency_id=str(emergency.id),
             hospital_name=emergency.hospital.name,
-            amount=amount_val
+            amount=float(amount_val) # Convert to float for web3 JSON serialization
         )
 
         # 4. Create Release Record

@@ -11,6 +11,9 @@ from .serializers import DonationSerializer, CreateOrderSerializer, DonationHist
 from .services import create_order, verify_signature
 from accounts.permissions import IsDonor, IsSuperAdmin
 from emergency.models import EmergencyRequest
+import logging
+
+logger = logging.getLogger(__name__)
 
 class DonationViewSet(viewsets.ModelViewSet):
     queryset = Donation.objects.all().order_by("-created_at")
@@ -24,8 +27,10 @@ class CreateOrderView(APIView):
     permission_classes = [IsAuthenticated, IsDonor]
     @extend_schema(request=CreateOrderSerializer)
     def post(self, request):
+        logger.info(f"CREATE ORDER REQUEST DATA => {request.data}")
         serializer = CreateOrderSerializer(data=request.data)
         if not serializer.is_valid():
+            logger.error(f"SERIALIZER ERRORS => {serializer.errors}")
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         amount = serializer.validated_data["amount"]
@@ -43,8 +48,9 @@ class CreateOrderView(APIView):
             )
             return Response(order)
         except EmergencyRequest.DoesNotExist:
-            return Response({"error": "Emergency case not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": f"Emergency case {emergency_id} not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
+            logger.exception("Razorpay Order Creation Failed")
             return Response({"error": f"Razorpay Order Error: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
 class VerifyPaymentView(APIView):

@@ -35,68 +35,70 @@ class WelcomeScreen extends StatelessWidget {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-          child: Column(
-            children: [
-              const Spacer(),
-              
-              // 1. Premium Gold & White Logo (Standardized)
-              _buildStandardLogo(),
-              
-              const SizedBox(height: 24),
-              
-              Text(
-                "MedAidConnect",
-                style: GoogleFonts.poppins(
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkGold,
-                  letterSpacing: -0.5,
-                ),
-              ).animate().fadeIn(duration: const Duration(milliseconds: 800)).moveY(begin: 10, end: 0),
-              
-              const SizedBox(height: 8),
-              
-              Text(
-                "Pooling Humanity For Emergency Healthcare",
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ).animate().fadeIn(delay: const Duration(milliseconds: 400)),
+              child: Column(
+                children: [
+                  const Spacer(),
+                  
+                  // 1. Premium Gold & White Logo (Standardized)
+                  _buildStandardLogo(),
+                  
+                  const SizedBox(height: 24),
+                  
+                  Text(
+                    "MedAidConnect",
+                    style: GoogleFonts.poppins(
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkGold,
+                      letterSpacing: -0.5,
+                    ),
+                  ).animate().fadeIn(duration: const Duration(milliseconds: 800)).moveY(begin: 10, end: 0),
+                  
+                  const SizedBox(height: 8),
+                  
+                  Text(
+                    "Pooling Humanity For Emergency Healthcare",
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 400)),
 
-              const SizedBox(height: 60),
+                  const SizedBox(height: 60),
 
-              // 2. Hospital Transparency Features (The "Third Photo" features)
-              _buildTransparencyFeatureList(),
+                  // 2. Hospital Transparency Features (The "Third Photo" features)
+                  _buildTransparencyFeatureList(),
 
-              const Spacer(),
+                  const Spacer(),
 
-              // Get Started Button
-              SizedBox(
-                width: double.infinity,
-                height: 64,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGold,
-                    elevation: 4,
-                    shadowColor: AppColors.primaryGold.withValues(alpha: 0.3),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                  ),
-                  child: Text("Get Started", style: AppTextStyles.button.copyWith(fontSize: 18)),
-                ),
-              ).animate().fadeIn(delay: const Duration(milliseconds: 1000)).moveY(begin: 20, end: 0),
-              
-              const SizedBox(height: 20),
-            ],
+                  // Get Started Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 64,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGold,
+                        elevation: 4,
+                        shadowColor: AppColors.primaryGold.withValues(alpha: 0.3),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      ),
+                      child: Text("Get Started", style: AppTextStyles.button.copyWith(fontSize: 18)),
+                    ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)).moveY(begin: 20, end: 0),
+                  
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
