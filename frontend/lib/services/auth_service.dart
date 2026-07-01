@@ -22,14 +22,26 @@ class AuthService {
   }) async {
     try {
       await ApiService.dio.post(
-        "/register/donor/",
+        "/register/",
         data: {
           "username": username,
           "email": email,
           "password": password,
           "phone": phone,
+          "role": "DONOR",
         },
       );
+    } on DioException catch (e) {
+      debugPrint("REGISTRATION ERROR STATUS => ${e.response?.statusCode}");
+      debugPrint("REGISTRATION ERROR DATA => ${e.response?.data}");
+      
+      String message = "Registration Failed";
+      if (e.response?.data is Map) {
+        final data = e.response?.data as Map;
+        if (data.containsKey("username")) message = "Username already exists";
+        else if (data.containsKey("email")) message = "Email already exists";
+      }
+      throw Exception(message);
     } catch (e) {
       throw Exception("Registration Failed");
     }

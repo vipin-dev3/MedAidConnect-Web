@@ -115,6 +115,27 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
                     : Text("Submit for Verification", style: AppTextStyles.button),
                 ),
               ),
+              const SizedBox(height: 32),
+              Center(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: RichText(
+                    text: TextSpan(
+                      text: "Already a registered institution? ",
+                      style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+                      children: [
+                        const TextSpan(
+                          text: "Login Here",
+                          style: TextStyle(
+                            color: AppColors.primaryGold,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 40),
             ],
           ),

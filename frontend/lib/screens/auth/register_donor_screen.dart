@@ -93,6 +93,28 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
               const SizedBox(height: 24),
               // SSO button temporarily simplified for stabilization
               _buildPlaceholderSSO(),
+              const SizedBox(height: 32),
+              Center(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: RichText(
+                    text: TextSpan(
+                      text: "Already registered? ",
+                      style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+                      children: [
+                        const TextSpan(
+                          text: "Login Here",
+                          style: TextStyle(
+                            color: AppColors.primaryGold,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 40),
             ],
           ),
         ),
