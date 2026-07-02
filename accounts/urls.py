@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     RegisterView,
+    HospitalRegisterView,
     ProfileView,
     AdminUserListView
 )
@@ -16,6 +17,16 @@ urlpatterns = [
     path(
         "register/",
         RegisterView.as_view()
+    ),
+
+    path(
+        "register/donor/",
+        RegisterView.as_view()
+    ),
+
+    path(
+        "register/hospital/",
+        HospitalRegisterView.as_view()
     ),
 
     path(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/responsive.dart';
 import '../home/donor_dashboard_screen.dart';
 import '../emergency/emergency_list_screen.dart';
 import '../profile/profile_screen.dart';
@@ -25,29 +26,54 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isWide = !Responsive.isMobile(context);
+
     return Scaffold(
-      body: pages[currentIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20)],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          onTap: (index) => setState(() => currentIndex = index),
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          selectedItemColor: AppColors.primaryGold,
-          unselectedItemColor: AppColors.textMuted,
-          selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold),
-          unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: "Home"),
-            BottomNavigationBarItem(icon: Icon(Icons.local_hospital_rounded), label: "Emergencies"),
-            BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: "Transparency"),
-            BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: "Profile"),
-          ],
-        ),
+      body: Row(
+        children: [
+          if (isWide)
+            NavigationRail(
+              selectedIndex: currentIndex,
+              onDestinationSelected: (index) => setState(() => currentIndex = index),
+              backgroundColor: Colors.white,
+              selectedIconTheme: const IconThemeData(color: AppColors.primaryGold),
+              unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
+              selectedLabelTextStyle: GoogleFonts.poppins(color: AppColors.primaryGold, fontSize: 12, fontWeight: FontWeight.bold),
+              unselectedLabelTextStyle: GoogleFonts.poppins(color: AppColors.textMuted, fontSize: 12),
+              labelType: NavigationRailLabelType.all,
+              destinations: const [
+                NavigationRailDestination(icon: Icon(Icons.home_rounded), label: Text("Home")),
+                NavigationRailDestination(icon: Icon(Icons.local_hospital_rounded), label: Text("Emergencies")),
+                NavigationRailDestination(icon: Icon(Icons.shield_rounded), label: Text("Transparency")),
+                NavigationRailDestination(icon: Icon(Icons.history_rounded), label: Text("Profile")),
+              ],
+            ),
+          Expanded(child: pages[currentIndex]),
+        ],
       ),
+      bottomNavigationBar: isWide
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20)],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: currentIndex,
+                onTap: (index) => setState(() => currentIndex = index),
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.white,
+                selectedItemColor: AppColors.primaryGold,
+                unselectedItemColor: AppColors.textMuted,
+                selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold),
+                unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
+                items: const [
+                  BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: "Home"),
+                  BottomNavigationBarItem(icon: Icon(Icons.local_hospital_rounded), label: "Emergencies"),
+                  BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: "Transparency"),
+                  BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: "Profile"),
+                ],
+              ),
+            ),
     );
   }
 }

@@ -9,13 +9,15 @@ class MedicalDocument(BaseModel):
 
     DOCUMENT_TYPES = [
 
-        ("REPORT", "Report"),
+        ("MEDICAL_REPORT", "Medical Report"),
 
-        ("PRESCRIPTION", "Prescription"),
+        ("DOCTOR_SIGNATURE", "Doctor Signature"),
 
         ("BILL", "Bill"),
 
-        ("TEST_RESULT", "Test Result"),
+        ("COMBINED_DOCUMENT", "Combined Document (Report+Sign+Bill)"),
+
+        ("SUPPORTING_DOCUMENT", "Supporting Document"),
     ]
 
     emergency_request = models.ForeignKey(

@@ -38,3 +38,14 @@ class OCRResultViewSet(
         IsAuthenticated
 
     ]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = getattr(user, "role", "")
+        if role in ["SUPER_ADMIN", "REVIEW_ADMIN"]:
+            return OCRResult.objects.all()
+        if role == "HOSPITAL_ADMIN" and hasattr(user, "hospital"):
+            return OCRResult.objects.filter(
+                document__emergency_request__hospital=user.hospital
+            )
+        return OCRResult.objects.none()

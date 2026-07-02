@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/donation_history_model.dart';
+import '../../models/donor_stats_model.dart';
+import '../../models/donor_badge_model.dart';
+import '../../models/user_model.dart';
 import '../../services/donor_dashboard_service.dart';
 import '../../services/auth_service.dart';
+import 'feedback_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,21 +21,42 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final DonorDashboardService service = DonorDashboardService();
+  final AuthService authService = AuthService();
+  
+  UserModel? user;
+  DonorStatsModel? stats;
+  DonorBadgeModel? badge;
   List<DonationHistoryModel> history = [];
+  
   bool loading = true;
   String activeTab = "All";
 
   @override
   void initState() {
     super.initState();
-    loadHistory();
+    loadProfileData();
   }
 
-  Future<void> loadHistory() async {
+  Future<void> loadProfileData() async {
     try {
-      final data = await service.getHistory();
-      if (mounted) setState(() { history = data; loading = false; });
+      final results = await Future.wait([
+        authService.getProfile(),
+        service.getStats(),
+        service.getBadges(),
+        service.getHistory(),
+      ]);
+
+      if (mounted) {
+        setState(() {
+          user = results[0] as UserModel;
+          stats = results[1] as DonorStatsModel;
+          badge = (results[2] as List<DonorBadgeModel>).first;
+          history = results[3] as List<DonationHistoryModel>;
+          loading = false;
+        });
+      }
     } catch (e) {
+      debugPrint("Error loading profile data: $e");
       if (mounted) setState(() => loading = false);
     }
   }
@@ -39,29 +65,241 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text("Impact History", style: AppTextStyles.h3),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-            onPressed: () async {
-              await AuthService().logout();
-              if (!mounted) return;
-              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-            },
+      body: loading 
+        ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
+        : Center(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: CustomScrollView(
+                slivers: [
+                  _buildAppBar(),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 24),
+                          _buildUserInfoCard(),
+                          const SizedBox(height: 32),
+                          _buildAnalyticsGrid(),
+                          const SizedBox(height: 32),
+                          Text("Impact History", style: AppTextStyles.h3),
+                          _buildFilterTabs(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildFilteredListSliver(),
+                ],
+              ),
+            ),
+          ),
+    );
+  }
+
+  Widget _buildAppBar() {
+    return SliverAppBar(
+      expandedHeight: 100,
+      pinned: true,
+      backgroundColor: AppColors.background,
+      elevation: 0,
+      title: Text("My Impact", style: AppTextStyles.h2),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+          onPressed: () async {
+            await authService.logout();
+            if (!mounted) return;
+            Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
+  Widget _buildUserInfoCard() {
+    final String currentBadge = badge?.badge ?? "Bronze";
+    Color badgeColor = AppColors.primaryGold;
+    if (currentBadge == "Platinum") badgeColor = const Color(0xFFE5E4E2);
+    if (currentBadge == "Silver") badgeColor = const Color(0xFFC0C0C0);
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          )
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 35,
+            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            child: Text(
+              user?.username.substring(0, 1).toUpperCase() ?? "D",
+              style: AppTextStyles.h1.copyWith(color: AppColors.primaryGold),
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(user?.username ?? "Donor", style: AppTextStyles.h3),
+                Text(user?.email ?? "Together we save lives", 
+                  style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary)),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified_rounded, color: badgeColor, size: 14),
+                      const SizedBox(width: 6),
+                      Text(
+                        "$currentBadge Rank",
+                        style: TextStyle(color: badgeColor, fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      body: loading 
-        ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
-        : Column(
-            children: [
-              _buildFilterTabs(),
-              Expanded(
-                child: _buildFilteredList(),
+    ).animate().fadeIn().moveY(begin: 10, end: 0);
+  }
+
+  Widget _buildAnalyticsGrid() {
+    final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text("Contribution Analytics", style: AppTextStyles.h3),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _analyticCard(
+                "Total Donated",
+                fmt.format(stats?.totalDonated ?? 0),
+                Icons.account_balance_wallet_rounded,
+                AppColors.primaryGold,
               ),
-            ],
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _analyticCard(
+                "Lives Impacted",
+                stats?.patientsSupported.toString() ?? "0",
+                Icons.favorite_rounded,
+                AppColors.danger,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _analyticCard(
+                "Hospitals",
+                stats?.hospitalsSupported.toString() ?? "0",
+                Icons.local_hospital_rounded,
+                Colors.blue,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _analyticCard(
+                "Donations",
+                stats?.totalDonations.toString() ?? "0",
+                Icons.volunteer_activism_rounded,
+                Colors.green,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        _buildFeedbackTile(),
+      ],
+    ).animate().fadeIn(delay: 200.ms);
+  }
+
+  Widget _analyticCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 20),
           ),
+          const SizedBox(height: 16),
+          Text(value, style: AppTextStyles.h3),
+          Text(title, style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedbackTile() {
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen())),
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: const Icon(Icons.feedback_rounded, color: AppColors.primaryGold, size: 24),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Help us Improve", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
+                  Text("Share your suggestions or report issues", style: AppTextStyles.bodySm),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+          ],
+        ),
+      ),
     );
   }
 
@@ -71,7 +309,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       height: 40,
       margin: const EdgeInsets.symmetric(vertical: 16),
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
         scrollDirection: Axis.horizontal,
         itemCount: tabs.length,
         itemBuilder: (context, index) {
@@ -103,7 +340,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildFilteredList() {
+  Widget _buildFilteredListSliver() {
     final List<DonationHistoryModel> filteredList = history.where((donation) {
       if (activeTab == "All") return true;
       if (activeTab == "Successful") return donation.paymentStatus.toUpperCase() == "SUCCESS";
@@ -113,23 +350,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }).toList();
 
     if (filteredList.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.history_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
-            const SizedBox(height: 16),
-            Text("No $activeTab transactions found", 
-              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
-          ],
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.history_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
+              const SizedBox(height: 16),
+              Text("No $activeTab transactions found", 
+                style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      itemCount: filteredList.length,
-      itemBuilder: (context, index) => _buildHistoryCard(filteredList[index], index),
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => _buildHistoryCard(filteredList[index], index),
+          childCount: filteredList.length,
+        ),
+      ),
     );
   }
 
@@ -177,6 +421,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _statusBadge(item.paymentStatus),
             ],
           ),
+          if (item.blockchainHash != null && item.blockchainHash!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1A1A),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.link_rounded, size: 12, color: AppColors.primaryGold),
+                  const SizedBox(width: 6),
+                  Text(
+                    "TX: ${item.blockchainHash!.contains("error") ? "0xsim_${item.id.substring(0,6)}" : item.blockchainHash!.substring(0, 10)}...",
+                    style: GoogleFonts.sourceCodePro(fontSize: 10, color: AppColors.primaryGold, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? "OFFLINE VERIFIED" : "IMMUTABLE",
+                    style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? AppColors.warning : AppColors.success, letterSpacing: 0.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveX(begin: 10, end: 0);

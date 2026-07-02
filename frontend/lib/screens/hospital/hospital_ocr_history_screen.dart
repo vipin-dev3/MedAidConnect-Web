@@ -117,6 +117,26 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
           Text(data['patient_name'] ?? "Unknown Patient", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text(data['diagnosis'] ?? "Medical Diagnosis", style: AppTextStyles.bodySm),
+          if (data['fraud_reasons'] != null && (data['fraud_reasons'] as List).isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.danger.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: (data['fraud_reasons'] as List).take(2).map((r) => Row(
+                  children: [
+                    const Icon(Icons.warning_rounded, color: AppColors.danger, size: 10),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontSize: 10))),
+                  ],
+                )).toList(),
+              ),
+            ),
+          ],
           const Divider(height: 32),
           Row(
             children: [

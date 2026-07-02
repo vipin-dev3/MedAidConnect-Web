@@ -54,4 +54,17 @@ class DonorDashboardService {
       return [];
     }
   }
+
+  Future<List<dynamic>> getBlockchainPoolGrowth({String range = "Week"}) async {
+    try {
+      final response = await ApiService.dio.get(
+        "/blockchain/pool-growth/", 
+        queryParameters: {"range": range},
+        options: await _options()
+      );
+      return response.data as List;
+    } catch (e) {
+      return [];
+    }
+  }
 }

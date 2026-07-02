@@ -19,17 +19,17 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
   final HospitalService _hospitalService = HospitalService();
   
   EmergencyModel? _selectedCase;
-  String _selectedType = "REPORT";
+  String _selectedType = "MEDICAL_REPORT";
   File? _selectedFile;
   bool _isUploading = false;
   List<EmergencyModel> _myCases = [];
-  bool _isLoadingCases = true;
 
   final List<Map<String, String>> _docTypes = [
-    {"value": "REPORT", "label": "Medical Report"},
-    {"value": "PRESCRIPTION", "label": "Prescription"},
+    {"value": "MEDICAL_REPORT", "label": "Medical Report"},
+    {"value": "DOCTOR_SIGNATURE", "label": "Doctor Signature"},
     {"value": "BILL", "label": "Hospital Bill"},
-    {"value": "TEST_RESULT", "label": "Test Result"},
+    {"value": "COMBINED_DOCUMENT", "label": "Combined (Report+Sign+Bill)"},
+    {"value": "SUPPORTING_DOCUMENT", "label": "Supporting Document"},
   ];
 
   @override
@@ -43,10 +43,9 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
       final cases = await _hospitalService.getHospitalEmergencies();
       setState(() {
         _myCases = cases;
-        _isLoadingCases = false;
       });
     } catch (e) {
-      setState(() => _isLoadingCases = false);
+      // Error handled by empty list state
     }
   }
 

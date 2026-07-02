@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from decimal import Decimal
 from .models import FundRelease
 from pool.models import EmergencyPool
@@ -13,9 +14,27 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
     amount_val = Decimal(str(amount))
     
     with transaction.atomic():
-        pool = EmergencyPool.objects.first()
+        pool = EmergencyPool.objects.select_for_update().first()
         if not pool or pool.current_balance < amount_val:
             return None, "Insufficient pool balance"
+
+        emergency = type(emergency).objects.select_for_update().select_related(
+            "hospital"
+        ).get(id=emergency.id)
+
+        hospital = emergency.hospital
+        if not hospital.verified:
+            return None, "Hospital is not verified"
+
+        if not hasattr(hospital, "bank_account") or not hospital.bank_account.verified:
+            return None, "Hospital bank account is not verified"
+
+        unreleased_amount = emergency.amount_needed - emergency.amount_released
+        if unreleased_amount <= 0:
+            return None, "Emergency is already fully released"
+
+        if amount_val > unreleased_amount:
+            amount_val = unreleased_amount
 
         # 1. Update Pool
         pool.current_balance -= amount_val
@@ -23,11 +42,20 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
         pool.save()
 
         # 2. Update Emergency Progress
-        # We treat pool disbursement as an automatic contribution to the case goal
-        emergency.amount_raised += amount_val
-        if emergency.amount_raised >= emergency.amount_needed:
+        emergency.amount_released += amount_val
+        if emergency.amount_raised < emergency.amount_released:
+            emergency.amount_raised = emergency.amount_released
+        if emergency.amount_released >= emergency.amount_needed:
             emergency.status = "FUNDED"
-        emergency.save()
+            emergency.amount_raised = emergency.amount_needed
+            emergency.funded_at = timezone.now()
+        emergency.save(update_fields=[
+            "amount_released",
+            "amount_raised",
+            "status",
+            "funded_at",
+            "updated_at",
+        ])
 
         # 3. Record on Blockchain (Immutable Outflow)
         blockchain = BlockchainService()
@@ -38,10 +66,21 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
         )
 
         # 4. Create Release Record
+        bank = hospital.bank_account
         release = FundRelease.objects.create(
             emergency=emergency,
+            hospital=hospital,
             amount=amount_val,
             released_by=released_by,
+            status="SUCCESS",
+            payout_reference=f"internal_pool_release_{emergency.id}",
+            bank_account_snapshot={
+                "account_holder_name": bank.account_holder_name,
+                "bank_name": bank.bank_name,
+                "masked_account_number": bank.masked_account_number(),
+                "ifsc_code": bank.ifsc_code,
+                "upi_id": bank.upi_id,
+            },
             blockchain_hash=tx_hash
         )
         

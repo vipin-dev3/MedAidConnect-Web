@@ -23,6 +23,11 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
   final _addressController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _accountHolderController = TextEditingController();
+  final _bankNameController = TextEditingController();
+  final _accountNumberController = TextEditingController();
+  final _ifscController = TextEditingController();
+  final _upiController = TextEditingController();
   
   File? _licenseFile;
   bool _loading = false;
@@ -56,6 +61,11 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
         email: _emailController.text.trim(),
         phone: _phoneController.text.trim(),
         licenseFile: _licenseFile!,
+        accountHolderName: _accountHolderController.text.trim(),
+        bankName: _bankNameController.text.trim(),
+        accountNumber: _accountNumberController.text.trim(),
+        ifscCode: _ifscController.text.trim(),
+        upiId: _upiController.text.trim(),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -103,6 +113,13 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
               _buildSectionTitle("Contact Information"),
               _buildField("Official Email", _emailController, Icons.email_outlined),
               _buildField("Phone Number", _phoneController, Icons.phone_outlined),
+              const SizedBox(height: 24),
+              _buildSectionTitle("Hospital Bank Account"),
+              _buildField("Account Holder Name", _accountHolderController, Icons.account_circle_outlined),
+              _buildField("Bank Name", _bankNameController, Icons.account_balance_outlined),
+              _buildField("Account Number", _accountNumberController, Icons.numbers_outlined),
+              _buildField("IFSC Code", _ifscController, Icons.verified_outlined),
+              _buildField("UPI ID (Optional)", _upiController, Icons.payments_outlined, required: false),
               const SizedBox(height: 32),
               _buildLicenseUpload(),
               const SizedBox(height: 48),
@@ -155,7 +172,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
     );
   }
 
-  Widget _buildField(String label, TextEditingController controller, IconData icon, {bool obscureText = false, int maxLines = 1}) {
+  Widget _buildField(String label, TextEditingController controller, IconData icon, {bool obscureText = false, int maxLines = 1, bool required = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
@@ -167,7 +184,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
           prefixIcon: Icon(icon, color: AppColors.primaryGold),
           alignLabelWithHint: true,
         ),
-        validator: (val) => val!.isEmpty ? "Required" : null,
+        validator: (val) => required && val!.isEmpty ? "Required" : null,
       ),
     );
   }

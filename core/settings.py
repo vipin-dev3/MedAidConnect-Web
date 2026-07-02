@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'notifications',
     'audit',
     'funds',
+    'feedback',
     'drf_spectacular',
 ]
 

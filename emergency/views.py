@@ -1,7 +1,9 @@
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from django.utils import timezone
 from .models import EmergencyRequest
 from .serializers import EmergencyRequestSerializer
 from accounts.permissions import IsHospitalAdmin, IsSuperAdmin, IsReviewAdmin
@@ -22,23 +24,82 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         
         if role == "HOSPITAL_ADMIN" and hasattr(user, 'hospital'):
             return EmergencyRequest.objects.filter(hospital=user.hospital)
-        if role in ["REVIEW_ADMIN", "ADMIN"]:
-            return EmergencyRequest.objects.all()
-        return EmergencyRequest.objects.filter(status="APPROVED")
+        if role in ["REVIEW_ADMIN", "SUPER_ADMIN"]:
+            queryset = EmergencyRequest.objects.all()
+            requested_status = self.request.query_params.get("status")
+            if requested_status:
+                queryset = queryset.filter(status=requested_status)
+            return queryset.order_by("-created_at")
+        return EmergencyRequest.objects.filter(status="APPROVED").order_by("-created_at")
 
     def perform_create(self, serializer):
-        try:
-            hospital = self.request.user.hospital
-            serializer.save(hospital=hospital)
-        except Exception:
+        if not hasattr(self.request.user, "hospital"):
             raise ValidationError("Authenticated user does not have a linked hospital profile.")
+        hospital = self.request.user.hospital
+        if not hospital.verified:
+            raise ValidationError("Hospital must be verified before creating emergencies.")
+        serializer.save(hospital=hospital, status=EmergencyRequest.Status.PENDING)
 
     def get_permissions(self):
+        if self.action in ["approve", "reject"]:
+            return [(IsSuperAdmin | IsReviewAdmin)()]
         if self.request.method == "POST":
             return [IsHospitalAdmin()]
         if self.request.method in ["PATCH", "DELETE"]:
             return [(IsSuperAdmin | IsReviewAdmin)()]
         return [IsAuthenticated()]
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        emergency = self.get_object()
+        emergency.status = EmergencyRequest.Status.APPROVED
+        emergency.ai_verified = emergency.ai_verified or emergency.fraud_score < 20
+        emergency.review_required = False
+        emergency.reviewed_by = request.user
+        emergency.reviewed_at = timezone.now()
+        emergency.rejection_reason = ""
+        emergency.save(update_fields=[
+            "status",
+            "ai_verified",
+            "review_required",
+            "reviewed_by",
+            "reviewed_at",
+            "rejection_reason",
+            "updated_at",
+        ])
+
+        from pool.services import run_autonomous_allocation
+        run_autonomous_allocation()
+
+        return Response(self.get_serializer(emergency).data)
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        reason = request.data.get("reason", "")
+        if not reason:
+            return Response(
+                {"error": "Rejection reason is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        emergency = self.get_object()
+        emergency.status = EmergencyRequest.Status.REJECTED
+        emergency.ai_verified = False
+        emergency.review_required = False
+        emergency.reviewed_by = request.user
+        emergency.reviewed_at = timezone.now()
+        emergency.rejection_reason = reason
+        emergency.save(update_fields=[
+            "status",
+            "ai_verified",
+            "review_required",
+            "reviewed_by",
+            "reviewed_at",
+            "rejection_reason",
+            "updated_at",
+        ])
+
+        return Response(self.get_serializer(emergency).data)
 
 class EmergencySettlementView(APIView):
     permission_classes = [IsAuthenticated, IsHospitalAdmin]

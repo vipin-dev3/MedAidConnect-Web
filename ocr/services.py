@@ -1,6 +1,5 @@
-import pytesseract
 import hashlib
-from PIL import Image
+from django.utils import timezone
 from .models import OCRResult
 from .parser import (
     extract_patient_name,
@@ -10,6 +9,7 @@ from .parser import (
     extract_diagnosis,
     calculate_score
 )
+from .cloud_vision_service import CloudVisionService
 from .fraud_engine import (
     detect_fraud
 )
@@ -30,8 +30,9 @@ def run_ocr(medical_document):
     is_duplicate = OCRResult.objects.filter(file_hash=file_hash).exclude(document=medical_document).exists()
 
     try:
-        image = Image.open(image_path)
-        text = pytesseract.image_to_string(image)
+        # Use upgraded Cloud Vision Service
+        vision_service = CloudVisionService()
+        text = vision_service.extract_text_from_image(image_path)
     except Exception as e:
         text = f"OCR Error: {str(e)}"
 
@@ -85,9 +86,101 @@ def run_ocr(medical_document):
         }
     )
 
-    # Phase 4: Autonomous Approval Logic
-    # High confidence cases are auto-approved
-    if fraud["score"] < 10 and not fraud["is_duplicate"]:
+    evaluate_emergency_verification(emergency)
+
+
+def evaluate_emergency_verification(emergency):
+    """
+    Aggregates mandatory document OCR results and decides whether the emergency
+    can be auto-published or must enter the review queue.
+    """
+    mandatory_types = {
+        "MEDICAL_REPORT",
+        "DOCTOR_SIGNATURE",
+        "BILL",
+    }
+
+    documents = list(emergency.documents.select_related("ocr_result").all())
+    uploaded_types = {doc.document_type for doc in documents}
+
+    # Support for Combined Document (Phase 17/18 enhancement)
+    is_combined = "COMBINED_DOCUMENT" in uploaded_types
+    
+    if not is_combined and not mandatory_types.issubset(uploaded_types):
         if emergency.status == "PENDING":
-            emergency.status = "APPROVED"
-            emergency.save()
+            emergency.status = "OCR_PROCESSING"
+            emergency.save(update_fields=["status", "updated_at"])
+        return
+
+    mandatory_docs = [
+        doc for doc in documents
+        if doc.document_type in mandatory_types or doc.document_type == "COMBINED_DOCUMENT"
+    ]
+
+    if any(not hasattr(doc, "ocr_result") for doc in mandatory_docs):
+        emergency.status = "OCR_PROCESSING"
+        emergency.save(update_fields=["status", "updated_at"])
+        return
+
+    results = [doc.ocr_result for doc in mandatory_docs]
+    max_fraud_score = max(result.fraud_score for result in results)
+    min_verification_score = min(result.verification_score for result in results)
+    fraud_reasons = []
+    suspicious = False
+
+    for result in results:
+        fraud_reasons.extend(result.fraud_reasons)
+        if (
+            result.fraud_score >= 20
+            or result.is_duplicate
+            or result.ocr_form_mismatch
+            or not result.is_verified
+        ):
+            suspicious = True
+
+    if max_fraud_score >= 60:
+        fraud_level = "HIGH"
+    elif max_fraud_score >= 20:
+        fraud_level = "MEDIUM"
+    else:
+        fraud_level = "LOW"
+
+    emergency.verification_score = min_verification_score
+    emergency.fraud_score = max_fraud_score
+    emergency.fraud_level = fraud_level
+    emergency.fraud_summary = fraud_reasons
+
+    if suspicious:
+        emergency.status = "UNDER_REVIEW"
+        emergency.ai_verified = False
+        emergency.review_required = True
+        emergency.save(update_fields=[
+            "status",
+            "ai_verified",
+            "review_required",
+            "verification_score",
+            "fraud_score",
+            "fraud_level",
+            "fraud_summary",
+            "updated_at",
+        ])
+        return
+
+    emergency.status = "APPROVED"
+    emergency.ai_verified = True
+    emergency.review_required = False
+    emergency.reviewed_at = timezone.now()
+    emergency.save(update_fields=[
+        "status",
+        "ai_verified",
+        "review_required",
+        "verification_score",
+        "fraud_score",
+        "fraud_level",
+        "fraud_summary",
+        "reviewed_at",
+        "updated_at",
+    ])
+
+    from pool.services import run_autonomous_allocation
+    run_autonomous_allocation()

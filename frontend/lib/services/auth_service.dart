@@ -38,8 +38,11 @@ class AuthService {
       String message = "Registration Failed";
       if (e.response?.data is Map) {
         final data = e.response?.data as Map;
-        if (data.containsKey("username")) message = "Username already exists";
-        else if (data.containsKey("email")) message = "Email already exists";
+        if (data.containsKey("username")) {
+          message = "Username already exists";
+        } else if (data.containsKey("email")) {
+          message = "Email already exists";
+        }
       }
       throw Exception(message);
     } catch (e) {
@@ -56,6 +59,11 @@ class AuthService {
     required String email,
     required String phone,
     required File licenseFile,
+    required String accountHolderName,
+    required String bankName,
+    required String accountNumber,
+    required String ifscCode,
+    String upiId = "",
   }) async {
     try {
       String fileName = licenseFile.path.split('/').last;
@@ -68,6 +76,11 @@ class AuthService {
         "email": email,
         "phone": phone,
         "license": await MultipartFile.fromFile(licenseFile.path, filename: fileName),
+        "account_holder_name": accountHolderName,
+        "bank_name": bankName,
+        "account_number": accountNumber,
+        "ifsc_code": ifscCode,
+        "upi_id": upiId,
       });
 
       await ApiService.dio.post(
@@ -85,12 +98,11 @@ class AuthService {
       ) async {
 
     try {
-
-      print(
+      debugPrint(
         "LOGIN URL => ${ApiService.dio.options.baseUrl}/login/",
       );
 
-      print(
+      debugPrint(
         "USERNAME => $username",
       );
 
@@ -103,7 +115,7 @@ class AuthService {
         },
       );
 
-      print(
+      debugPrint(
         "LOGIN RESPONSE => ${response.data}",
       );
 
@@ -117,25 +129,25 @@ class AuthService {
         value: response.data["refresh"],
       );
 
-      print(
+      debugPrint(
         "TOKEN SAVED SUCCESSFULLY",
       );
 
     } on DioException catch (e) {
 
-      print(
+      debugPrint(
         "DIO ERROR TYPE => ${e.type}",
       );
 
-      print(
+      debugPrint(
         "DIO ERROR MESSAGE => ${e.message}",
       );
 
-      print(
+      debugPrint(
         "DIO ERROR STATUS => ${e.response?.statusCode}",
       );
 
-      print(
+      debugPrint(
         "DIO ERROR DATA => ${e.response?.data}",
       );
 
@@ -145,7 +157,7 @@ class AuthService {
 
     } on SocketException catch (e) {
 
-      print(
+      debugPrint(
         "SOCKET ERROR => $e",
       );
 
@@ -155,7 +167,7 @@ class AuthService {
 
     } catch (e) {
 
-      print(
+      debugPrint(
         "UNKNOWN ERROR => $e",
       );
 

@@ -28,9 +28,81 @@ class Hospital(BaseModel):
         max_length=20
     )
 
+    license_file = models.FileField(
+        upload_to="hospital_licenses/",
+        blank=True,
+        null=True
+    )
+
     verified = models.BooleanField(
         default=False
     )
 
+    verification_status = models.CharField(
+        max_length=20,
+        choices=[
+            ("PENDING", "Pending"),
+            ("VERIFIED", "Verified"),
+            ("REJECTED", "Rejected"),
+        ],
+        default="PENDING"
+    )
+
+    rejection_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
     def __str__(self):
         return self.name
+
+
+class HospitalBankAccount(BaseModel):
+
+    hospital = models.OneToOneField(
+        Hospital,
+        on_delete=models.CASCADE,
+        related_name="bank_account"
+    )
+
+    account_holder_name = models.CharField(
+        max_length=255
+    )
+
+    bank_name = models.CharField(
+        max_length=255
+    )
+
+    account_number = models.CharField(
+        max_length=64
+    )
+
+    ifsc_code = models.CharField(
+        max_length=32
+    )
+
+    upi_id = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    verified = models.BooleanField(
+        default=False
+    )
+
+    verification_status = models.CharField(
+        max_length=20,
+        choices=[
+            ("PENDING", "Pending"),
+            ("VERIFIED", "Verified"),
+            ("REJECTED", "Rejected"),
+        ],
+        default="PENDING"
+    )
+
+    def masked_account_number(self):
+        return f"****{self.account_number[-4:]}" if self.account_number else ""
+
+    def __str__(self):
+        return f"{self.hospital.name} - {self.masked_account_number()}"

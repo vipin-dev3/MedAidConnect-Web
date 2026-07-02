@@ -1,6 +1,7 @@
 from django.db import models
 from core.base_models import BaseModel
 from hospitals.models import Hospital
+from accounts.models import User
 
 
 class EmergencyRequest(BaseModel):
@@ -10,6 +11,8 @@ class EmergencyRequest(BaseModel):
         DRAFT = "DRAFT"
 
         PENDING = "PENDING"
+
+        OCR_PROCESSING = "OCR_PROCESSING"
 
         UNDER_REVIEW = "UNDER_REVIEW"
 
@@ -51,6 +54,12 @@ class EmergencyRequest(BaseModel):
         default=0
     )
 
+    amount_released = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0
+    )
+
     priority = models.CharField(
         max_length=20,
         choices=[("LOW", "Low"), ("MEDIUM", "Medium"), ("HIGH", "High"), ("CRITICAL", "Critical")],
@@ -61,6 +70,54 @@ class EmergencyRequest(BaseModel):
         max_length=30,
         choices=Status.choices,
         default=Status.DRAFT
+    )
+
+    ai_verified = models.BooleanField(
+        default=False
+    )
+
+    verification_score = models.IntegerField(
+        default=0
+    )
+
+    fraud_score = models.IntegerField(
+        default=0
+    )
+
+    fraud_level = models.CharField(
+        max_length=20,
+        default="LOW"
+    )
+
+    fraud_summary = models.JSONField(
+        default=list
+    )
+
+    review_required = models.BooleanField(
+        default=False
+    )
+
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_emergencies"
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    rejection_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    funded_at = models.DateTimeField(
+        null=True,
+        blank=True
     )
 
     # Phase 18: Recovery & Settlement

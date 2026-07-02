@@ -68,17 +68,18 @@ class AdminService {
   }
 
   Future<void> updateEmergencyStatus(String id, String status) async {
-    await ApiService.dio.patch(
-      "/emergencies/$id/",
-      data: {"status": status},
+    final action = status == "APPROVED" ? "approve" : "reject";
+    await ApiService.dio.post(
+      "/emergencies/$id/$action/",
+      data: status == "REJECTED" ? {"reason": "Administrative rejection"} : {},
       options: await _options(),
     );
   }
 
   Future<void> verifyHospital(String id, bool status) async {
-    await ApiService.dio.patch(
-      "/hospitals/$id/",
-      data: {"verified": status},
+    await ApiService.dio.post(
+      "/hospitals/$id/${status ? "approve" : "reject"}/",
+      data: status ? {} : {"reason": "Administrative rejection"},
       options: await _options(),
     );
   }
@@ -113,7 +114,7 @@ class AdminService {
   Future<List<EmergencyModel>> getPendingReviewQueue() async {
     try {
       final response = await ApiService.dio.get(
-        "/emergencies/?status=PENDING",
+        "/emergencies/?status=UNDER_REVIEW",
         options: await _options(),
       );
       return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
@@ -122,13 +123,24 @@ class AdminService {
     }
   }
 
+  Future<List<EmergencyModel>> getReviewAnalyticsQueue({String status = "UNDER_REVIEW"}) async {
+    try {
+      final response = await ApiService.dio.get(
+        "/emergencies/?status=$status",
+        options: await _options(),
+      );
+      return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<void> submitReviewDecision(String id, bool approved, String notes) async {
     try {
       await ApiService.dio.patch(
-        "/emergencies/$id/",
+        "/emergencies/$id/${approved ? "approve" : "reject"}/",
         data: {
-          "status": approved ? "APPROVED" : "REJECTED",
-          "admin_notes": notes,
+          if (!approved) "reason": notes,
         },
         options: await _options(),
       );

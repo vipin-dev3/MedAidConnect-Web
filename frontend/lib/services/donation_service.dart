@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 
 import 'api_service.dart';
@@ -21,11 +22,11 @@ class DonationService {
         key: "access",
       );
 
-      print(
+      debugPrint(
         "TOKEN => $token",
       );
 
-      print(
+      debugPrint(
         "EMERGENCY ID => $emergencyId",
       );
 
@@ -48,7 +49,7 @@ class DonationService {
         ),
       );
 
-      print(
+      debugPrint(
         "ORDER RESPONSE => ${response.data}",
       );
 
@@ -58,11 +59,11 @@ class DonationService {
 
     } on DioException catch (e) {
 
-      print(
+      debugPrint(
         "CREATE ORDER ERROR STATUS => ${e.response?.statusCode}",
       );
 
-      print(
+      debugPrint(
         "CREATE ORDER ERROR DATA => ${e.response?.data}",
       );
 
@@ -112,7 +113,7 @@ class DonationService {
         ),
       );
 
-      print(
+      debugPrint(
         "VERIFY RESPONSE => ${response.data}",
       );
 
@@ -121,11 +122,11 @@ class DonationService {
 
     } on DioException catch (e) {
 
-      print(
+      debugPrint(
         "VERIFY ERROR STATUS => ${e.response?.statusCode}",
       );
 
-      print(
+      debugPrint(
         "VERIFY ERROR DATA => ${e.response?.data}",
       );
 

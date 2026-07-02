@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/welcome/welcome_screen.dart';
+import 'screens/auth/login_screen.dart';
 
 void main() {
   runApp(
@@ -19,7 +20,11 @@ class MedAidConnect extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'MedAidConnect',
       theme: AppTheme.lightTheme,
-      home: const WelcomeScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const WelcomeScreen(),
+        '/login': (context) => const LoginScreen(),
+      },
     );
   }
 }

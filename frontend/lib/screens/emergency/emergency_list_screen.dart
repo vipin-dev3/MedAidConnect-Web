@@ -71,14 +71,14 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
       if (filter == "All") {
         filteredEmergencies = baseList;
       } else if (filter == "Verified") {
-        filteredEmergencies = baseList.where((e) => e.isAiVerified).toList();
+        filteredEmergencies = baseList.where((e) => e.status == "APPROVED" && e.isAiVerified).toList();
       } else if (filter == "Critical") {
-        filteredEmergencies = baseList.where((e) => (double.tryParse(e.amountNeeded) ?? 0) > 500000).toList();
+        filteredEmergencies = baseList.where((e) => e.priority == "CRITICAL").toList();
       } else if (filter == "Funded") {
         filteredEmergencies = baseList.where((e) {
           final n = double.tryParse(e.amountNeeded) ?? 0;
           final r = double.tryParse(e.amountRaised) ?? 0;
-          return n > 0 && r / n >= 0.8;
+          return e.status == "FUNDED" || (n > 0 && r >= n);
         }).toList();
       }
     });
@@ -100,24 +100,29 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Column(
-        children: [
-          _buildSearchBox(),
-          _buildFilterChips(),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: refreshData,
-              color: AppColors.primaryGold,
-              child: filteredEmergencies.isEmpty && _searchController.text.isNotEmpty
-                  ? _buildNoResults()
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(20),
-                      itemCount: filteredEmergencies.length,
-                      itemBuilder: (context, index) => _buildEmergencyCard(filteredEmergencies[index], index),
-                    ),
-            ),
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            children: [
+              _buildSearchBox(),
+              _buildFilterChips(),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: refreshData,
+                  color: AppColors.primaryGold,
+                  child: filteredEmergencies.isEmpty && _searchController.text.isNotEmpty
+                      ? _buildNoResults()
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: filteredEmergencies.length,
+                          itemBuilder: (context, index) => _buildEmergencyCard(filteredEmergencies[index], index),
+                        ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

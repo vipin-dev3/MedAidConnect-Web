@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.db import transaction
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncMonth
 from rest_framework import viewsets, status
@@ -11,6 +12,8 @@ from .serializers import DonationSerializer, CreateOrderSerializer, DonationHist
 from .services import create_order, verify_signature
 from accounts.permissions import IsDonor, IsSuperAdmin
 from emergency.models import EmergencyRequest
+from pool.models import EmergencyPool
+from pool.services import run_autonomous_allocation
 import logging
 
 logger = logging.getLogger(__name__)
@@ -18,6 +21,13 @@ logger = logging.getLogger(__name__)
 class DonationViewSet(viewsets.ModelViewSet):
     queryset = Donation.objects.all().order_by("-created_at")
     serializer_class = DonationSerializer
+
+    def create(self, request, *args, **kwargs):
+        return Response(
+            {"error": "Create donations through Razorpay payment verification."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsDonor()]
@@ -38,6 +48,24 @@ class CreateOrderView(APIView):
 
         try:
             emergency = EmergencyRequest.objects.get(id=emergency_id)
+            if emergency.status != EmergencyRequest.Status.APPROVED:
+                return Response(
+                    {"error": "Donations are allowed only for verified active emergencies."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            remaining = emergency.amount_needed - emergency.amount_raised
+            if remaining <= 0:
+                return Response(
+                    {"error": "Emergency is already fully funded."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if amount > remaining:
+                return Response(
+                    {"error": f"Donation exceeds remaining amount {remaining}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             order = create_order(amount)
             
             PendingDonation.objects.create(
@@ -65,25 +93,76 @@ class VerifyPaymentView(APIView):
                 return Response({"error": "Missing payment details"}, status=status.HTTP_400_BAD_REQUEST)
 
             verify_signature(order_id, payment_id, signature)
-            pending = PendingDonation.objects.get(razorpay_order_id=order_id, donor=request.user)
-            
-            donation = Donation.objects.create(
-                donor=request.user,
-                emergency=pending.emergency,
-                amount=pending.amount,
-                payment_status=Donation.PaymentStatus.SUCCESS,
-                transaction_id=payment_id,
-                payment_gateway="RAZORPAY",
-                razorpay_order_id=order_id,
-                razorpay_payment_id=payment_id,
-                razorpay_signature=signature,
-            )
-            
-            emergency = pending.emergency
-            emergency.amount_raised += pending.amount
-            emergency.save()
-            pending.delete()
-            return Response({"status": "verified", "donation_id": str(donation.id)}, status=status.HTTP_200_OK)
+
+            with transaction.atomic():
+                pending = PendingDonation.objects.select_for_update().get(
+                    razorpay_order_id=order_id,
+                    donor=request.user,
+                    verified=False,
+                )
+                emergency = EmergencyRequest.objects.select_for_update().get(
+                    id=pending.emergency_id
+                )
+
+                if emergency.status != EmergencyRequest.Status.APPROVED:
+                    return Response(
+                        {"error": "Emergency is no longer accepting donations."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                if Donation.objects.filter(razorpay_payment_id=payment_id).exists():
+                    return Response(
+                        {"error": "Payment already verified."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                remaining = emergency.amount_needed - emergency.amount_raised
+                if pending.amount > remaining:
+                    return Response(
+                        {"error": "Payment exceeds remaining emergency amount."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                emergency.amount_raised += pending.amount
+                if emergency.amount_raised >= emergency.amount_needed:
+                    emergency.amount_raised = emergency.amount_needed
+                emergency.save(update_fields=["amount_raised", "updated_at"])
+
+                pool = EmergencyPool.objects.select_for_update().first()
+                if not pool:
+                    pool = EmergencyPool.objects.create()
+                pool.current_balance += pending.amount
+                pool.total_donations += pending.amount
+                pool.save(update_fields=["current_balance", "total_donations", "updated_at"])
+
+                donation = Donation.objects.create(
+                    donor=request.user,
+                    emergency=emergency,
+                    amount=pending.amount,
+                    payment_status=Donation.PaymentStatus.SUCCESS,
+                    transaction_id=payment_id,
+                    payment_gateway="RAZORPAY",
+                    razorpay_order_id=order_id,
+                    razorpay_payment_id=payment_id,
+                    razorpay_signature=signature,
+                    added_to_pool=True,
+                )
+
+                pending.verified = True
+                pending.save(update_fields=["verified", "updated_at"])
+                pending.delete()
+
+                transaction.on_commit(run_autonomous_allocation)
+
+            return Response({
+                "status": "verified",
+                "donation_id": str(donation.id),
+                "emergency_id": str(emergency.id),
+                "amount_raised": emergency.amount_raised,
+                "amount_needed": emergency.amount_needed,
+                "progress_percentage": round(min((emergency.amount_raised / emergency.amount_needed) * 100, 100), 2),
+                "emergency_status": emergency.status,
+            }, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"status": "failed", "error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 

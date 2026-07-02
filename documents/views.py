@@ -12,6 +12,7 @@ from rest_framework.parsers import (
 from rest_framework.response import (
     Response
 )
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from drf_spectacular.utils import (
     extend_schema
@@ -51,6 +52,21 @@ class MedicalDocumentViewSet(
         FormParser,
     ]
 
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return MedicalDocument.objects.none()
+        role = getattr(user, "role", "")
+        if role in ["SUPER_ADMIN", "REVIEW_ADMIN"]:
+            return MedicalDocument.objects.all()
+        if role == "HOSPITAL_ADMIN" and hasattr(user, "hospital"):
+            return MedicalDocument.objects.filter(
+                emergency_request__hospital=user.hospital
+            )
+        return MedicalDocument.objects.filter(
+            emergency_request__status__in=["APPROVED", "FUNDED", "CLOSED"]
+        )
+
     @extend_schema(
         request={
             "multipart/form-data": {
@@ -86,6 +102,22 @@ class MedicalDocumentViewSet(
         *args,
         **kwargs
     ):
+        emergency_id = request.data.get("emergency_request")
+        if not emergency_id:
+            raise ValidationError("emergency_request is required.")
+
+        from emergency.models import EmergencyRequest
+        try:
+            emergency = EmergencyRequest.objects.get(id=emergency_id)
+        except EmergencyRequest.DoesNotExist:
+            raise ValidationError("Emergency request not found.")
+
+        if (
+            getattr(request.user, "role", "") != "HOSPITAL_ADMIN"
+            or not hasattr(request.user, "hospital")
+            or emergency.hospital_id != request.user.hospital.id
+        ):
+            raise PermissionDenied("Only the owning hospital can upload documents.")
 
         response = super().create(
             request,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/emergency_model.dart';
@@ -109,7 +108,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.auto_awesome_motion_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.2)),
+          Icon(Icons.auto_awesome_motion_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.2)),
           const SizedBox(height: 16),
           Text("No AI records found.", style: AppTextStyles.bodyMd),
           const SizedBox(height: 24),
@@ -129,7 +128,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: color.withOpacity(0.1), width: 2),
+        border: Border.all(color: color.withValues(alpha: 0.1), width: 2),
       ),
       child: Row(
         children: [
@@ -194,9 +193,9 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.05),
+          color: color.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.2)),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [
@@ -219,7 +218,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withOpacity(0.04)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
       ),
       child: Column(
         children: [
@@ -256,7 +255,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       children: reasons.map((r) => Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.danger.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
             const Icon(Icons.warning_rounded, color: AppColors.danger, size: 16),

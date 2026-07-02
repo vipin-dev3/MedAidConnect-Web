@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/hospital_model.dart';
 import '../../services/hospital_service.dart';
+import '../profile/feedback_screen.dart';
 
 class HospitalProfileScreen extends StatefulWidget {
   const HospitalProfileScreen({super.key});
@@ -54,6 +55,8 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
                 _buildInfoCard(hospital),
                 const SizedBox(height: 32),
                 _buildVerificationBadge(hospital.verified),
+                const SizedBox(height: 32),
+                _buildFeedbackTile(),
                 const SizedBox(height: 40),
                 _buildEditButton(),
               ],
@@ -143,6 +146,41 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
         ],
       ),
     ).animate().fadeIn(delay: const Duration(milliseconds: 400));
+  }
+
+  Widget _buildFeedbackTile() {
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen())),
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: const Icon(Icons.feedback_rounded, color: AppColors.primaryGold, size: 24),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Institution Feedback", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
+                  Text("Share suggestions for the platform", style: AppTextStyles.bodySm),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildEditButton() {

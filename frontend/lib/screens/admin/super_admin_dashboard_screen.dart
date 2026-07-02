@@ -5,13 +5,12 @@ import '../../services/admin_service.dart';
 import '../../services/auth_service.dart';
 import '../../models/user_model.dart';
 import '../../models/emergency_model.dart';
-import '../profile/profile_screen.dart';
 import 'admin_ocr_review_screen.dart';
-import 'platform_logs_screen.dart';
 import 'admin_revenue_screen.dart';
 import 'manage_hospitals_screen.dart';
 import 'manage_users_screen.dart';
 import 'platform_kpi_dashboard.dart';
+import 'admin_feedback_view_screen.dart';
 
 class SuperAdminDashboardScreen extends StatefulWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -105,8 +104,13 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         title: Text("Hello, ${user?.username ?? 'Admin'}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.primaryGold),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+            onPressed: () async {
+              await AuthService().logout();
+              if (mounted) {
+                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              }
+            },
           ),
           const SizedBox(width: 8),
         ],
@@ -148,7 +152,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         color: AppColors.primaryGold,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: AppColors.primaryGold.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
+          BoxShadow(color: AppColors.primaryGold.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))
         ],
       ),
       child: Column(
@@ -160,7 +164,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
             child: const Text("System Online", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
           ),
         ],
@@ -180,6 +184,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         _actionItem("Revenue", Icons.monetization_on_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminRevenueScreen()))),
         _actionItem("Hospitals", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageHospitalsScreen()))),
         _actionItem("Users", Icons.people_alt_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersScreen()))),
+        _actionItem("Feedback", Icons.feedback_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminFeedbackViewScreen()))),
         _actionItem("KPIs", Icons.analytics_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlatformKPIDashboard()))),
       ],
     );
@@ -192,7 +197,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withOpacity(0.05)),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -226,12 +231,12 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withOpacity(0.03)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
+            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
             child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
           ),
           const SizedBox(width: 16),

@@ -7,6 +7,7 @@ class EmergencyModel {
   final String amountRaised;
   final String status;
   final String hospital;
+  final String priority;
   final bool isAiVerified;
   final int verificationScore;
 
@@ -19,13 +20,14 @@ class EmergencyModel {
     required this.amountRaised,
     required this.status,
     required this.hospital,
+    required this.priority,
     this.isAiVerified = false,
     this.verificationScore = 0,
   });
 
   factory EmergencyModel.fromJson(Map<String, dynamic> json) {
-    bool verified = false;
-    int maxScore = 0;
+    bool verified = json['ai_verified'] == true;
+    int maxScore = json['verification_score'] ?? 0;
 
     if (json['documents'] != null && (json['documents'] as List).isNotEmpty) {
       for (var doc in json['documents']) {
@@ -37,9 +39,6 @@ class EmergencyModel {
       }
     }
 
-    final double neededVal = double.tryParse(json["amount_needed"]?.toString() ?? "0") ?? 0;
-    final double raisedVal = double.tryParse(json["amount_raised"]?.toString() ?? "0") ?? 0;
-
     return EmergencyModel(
       id: json["id"]?.toString() ?? "",
       patientName: json["patient_name"]?.toString() ?? "",
@@ -48,7 +47,8 @@ class EmergencyModel {
       amountNeeded: json["amount_needed"]?.toString() ?? "0",
       amountRaised: json["amount_raised"]?.toString() ?? "0",
       status: json["status"]?.toString() ?? "",
-      hospital: json["hospital"]?.toString() ?? "",
+      hospital: json["hospital_name"]?.toString() ?? json["hospital"]?.toString() ?? "",
+      priority: json["priority"]?.toString() ?? "",
       isAiVerified: verified,
       verificationScore: maxScore,
     );

@@ -5,7 +5,8 @@ from rest_framework.generics import (
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .serializers import RegisterSerializer, UserProfileSerializer
+from rest_framework.parsers import MultiPartParser, FormParser
+from .serializers import RegisterSerializer, HospitalRegisterSerializer, UserProfileSerializer
 from .permissions import IsSuperAdmin
 from django.contrib.auth import get_user_model
 
@@ -13,6 +14,10 @@ User = get_user_model()
 
 class RegisterView(CreateAPIView):
     serializer_class = RegisterSerializer
+
+class HospitalRegisterView(CreateAPIView):
+    serializer_class = HospitalRegisterSerializer
+    parser_classes = [MultiPartParser, FormParser]
 
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]

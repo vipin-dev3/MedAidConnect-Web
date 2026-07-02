@@ -65,7 +65,6 @@ class HospitalService {
           "description": description,
           "amount_needed": amountNeeded,
           "priority": priority,
-          "status": "PENDING",
         },
         options: await _options(),
       );
@@ -119,6 +118,37 @@ class HospitalService {
       );
       final hospitals = (response.data as List);
       return HospitalModel.fromJson(hospitals.first);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> settleEmergency({
+    required String id,
+    required String summary,
+    required double extraExpenses,
+  }) async {
+    try {
+      await ApiService.dio.post(
+        "/emergencies/$id/settle/",
+        data: {
+          "treatment_summary": summary,
+          "extra_expenses": extraExpenses,
+        },
+        options: await _options(),
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getReceivedPayments() async {
+    try {
+      final response = await ApiService.dio.get(
+        "/hospital/payments/",
+        options: await _options(),
+      );
+      return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       rethrow;
     }

@@ -71,6 +71,7 @@ class DonationHistorySerializer(serializers.ModelSerializer):
             "hospital",
             "amount",
             "payment_status",
+            "blockchain_transaction_hash",
             "created_at",
         ]
 

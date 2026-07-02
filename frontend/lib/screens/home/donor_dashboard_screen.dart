@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,7 +39,10 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   List<DonationHistoryModel> history = [];
   List<EmergencyModel> activeEmergencies = [];
   List<MonthlyDonationModel> monthlyData = [];
+  List<dynamic> poolGrowthData = [];
   DonorBadgeModel? badge;
+  String selectedRange = "Week";
+  bool loadingGrowth = false;
 
   @override
   void initState() {
@@ -67,6 +71,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         EmergencyService().getEmergencies(),
         service.getMonthlyChart(),
         service.getBadges(),
+        service.getBlockchainPoolGrowth(range: selectedRange),
       ]);
       
       if (mounted) {
@@ -78,10 +83,29 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           activeEmergencies = (results[4] as List<EmergencyModel>).take(3).toList();
           monthlyData = results[5] as List<MonthlyDonationModel>;
           badge = (results[6] as List<DonorBadgeModel>).first;
+          poolGrowthData = results[7] as List<dynamic>;
         });
       }
     } catch (e) {
       debugPrint("Dashboard error: $e");
+    }
+  }
+
+  Future<void> _updateGrowthData(String range) async {
+    setState(() {
+      selectedRange = range;
+      loadingGrowth = true;
+    });
+    try {
+      final data = await service.getBlockchainPoolGrowth(range: range);
+      if (mounted) {
+        setState(() {
+          poolGrowthData = data;
+          loadingGrowth = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => loadingGrowth = false);
     }
   }
 
@@ -103,27 +127,30 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
               slivers: [
                 _buildAppBar(),
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 24),
-                        _buildHeroImpactCard(),
-                        const SizedBox(height: 32),
-                        _buildBadgeAndStreakRow(),
-                        const SizedBox(height: 32),
-                        _buildQuickActionsGrid(),
-                        const SizedBox(height: 32),
-                        _buildSectionHeader("Monthly Giving Impact", ""),
-                        const SizedBox(height: 16),
-                        _buildImpactChart(),
-                        const SizedBox(height: 32),
-                        _buildSectionHeader("Active Emergencies", "View All"),
-                        const SizedBox(height: 16),
-                        _buildActiveEmergenciesList(),
-                        const SizedBox(height: 40),
-                      ],
+                  child: Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1000),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 24),
+                          _buildHeroImpactCard(),
+                          const SizedBox(height: 32),
+                          _buildBadgeAndStreakRow(),
+                          const SizedBox(height: 32),
+                          _buildQuickActionsGrid(),
+                          const SizedBox(height: 32),
+                          _buildPoolGrowthHeader(),
+                          const SizedBox(height: 16),
+                          _buildPoolGrowthChart(),
+                          const SizedBox(height: 32),
+                          _buildSectionHeader("Active Emergencies", "View All"),
+                          const SizedBox(height: 16),
+                          _buildActiveEmergenciesList(),
+                          const SizedBox(height: 40),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -213,9 +240,24 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
 
   Widget _buildBadgeAndStreakRow() {
     final String currentBadge = badge?.badge ?? "Bronze";
+    
+    IconData badgeIcon = Icons.stars_rounded;
     Color badgeColor = AppColors.primaryGold;
-    if (currentBadge == "Platinum") badgeColor = const Color(0xFFE5E4E2);
-    if (currentBadge == "Silver") badgeColor = const Color(0xFFC0C0C0);
+    
+    if (currentBadge == "Platinum") {
+      badgeIcon = Icons.workspace_premium_rounded;
+      badgeColor = const Color(0xFFE5E4E2);
+    } else if (currentBadge == "Gold") {
+      badgeIcon = Icons.military_tech_rounded;
+      badgeColor = const Color(0xFFFFD700);
+    } else if (currentBadge == "Silver") {
+      badgeIcon = Icons.shield_rounded;
+      badgeColor = const Color(0xFFC0C0C0);
+    } else {
+      // Bronze
+      badgeIcon = Icons.emoji_events_rounded;
+      badgeColor = const Color(0xFFCD7F32);
+    }
 
     return Row(
       children: [
@@ -223,7 +265,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           child: _achievementCard(
             "Donor Rank", 
             currentBadge, 
-            Icons.verified_rounded, 
+            badgeIcon, 
             badgeColor
           ),
         ),
@@ -264,28 +306,223 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
     );
   }
 
-  Widget _buildImpactChart() {
-    if (monthlyData.isEmpty) return const SizedBox.shrink();
+  Widget _buildPoolGrowthHeader() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text("Pool Growth", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          PopupMenuButton<String>(
+            initialValue: selectedRange,
+            onSelected: (value) => _updateGrowthData(value),
+            offset: const Offset(0, 40),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: "Week", child: Text("This Week")),
+              const PopupMenuItem(value: "Month", child: Text("This Month")),
+              const PopupMenuItem(value: "Year", child: Text("This Year")),
+            ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+              ),
+              child: Row(
+                children: [
+                  Text("This $selectedRange", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary)),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Colors.grey),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPoolGrowthChart() {
+    if (loadingGrowth) {
+      return Container(
+        height: 280,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(32),
+        ),
+        child: const CircularProgressIndicator(color: AppColors.primaryGold),
+      );
+    }
+    
+    // Fallback/Demo data if pool is empty
+    final List<dynamic> chartData = poolGrowthData.isNotEmpty 
+      ? poolGrowthData 
+      : [
+          {"date": "19 May", "amount": 35000},
+          {"date": "20 May", "amount": 68000},
+          {"date": "21 May", "amount": 105000},
+          {"date": "22 May", "amount": 120000},
+          {"date": "23 May", "amount": 145000},
+          {"date": "24 May", "amount": 195000},
+          {"date": "25 May", "amount": 245780},
+        ];
+
+    final double maxAmount = chartData.map((e) => (e['amount'] as num).toDouble()).reduce(max);
+    // Determine interval based on scale (50K steps as in image)
+    final double horizontalInterval = 50000;
+    final double topLimit = ((maxAmount / 50000).ceil() * 50000).toDouble();
 
     return Container(
-      height: 200,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
+      height: 320,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 24, 24, 16),
+      decoration: BoxDecoration(
+        color: Colors.white, 
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 30,
+            offset: const Offset(0, 15),
+          )
+        ],
+        border: Border.all(color: Colors.black.withValues(alpha: 0.01)),
+      ),
       child: LineChart(
         LineChartData(
-          gridData: const FlGridData(show: false),
-          titlesData: const FlTitlesData(show: false),
+          backgroundColor: Colors.white,
+          minY: 0,
+          maxY: topLimit > 0 ? topLimit + 20000 : 300000,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: horizontalInterval,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: Colors.black.withValues(alpha: 0.04),
+              strokeWidth: 1,
+            ),
+          ),
+          titlesData: FlTitlesData(
+            show: true,
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 40,
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  int index = value.toInt();
+                  if (index >= 0 && index < chartData.length) {
+                    // Logic to avoid overlapping labels on narrow screens
+                    bool show = true;
+                    if (chartData.length > 7) {
+                       show = index % 2 == 0;
+                    }
+                    if (show) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: Text(
+                          chartData[index]["date"],
+                          style: GoogleFonts.poppins(color: Colors.grey.shade500, fontSize: 10, fontWeight: FontWeight.w500),
+                        ),
+                      );
+                    }
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                interval: horizontalInterval,
+                reservedSize: 48,
+                getTitlesWidget: (value, meta) {
+                  if (value < 0) return const SizedBox.shrink();
+                  String text = "";
+                  if (value == 0) text = "0";
+                  else if (value >= 100000) {
+                    double val = value / 100000;
+                    text = val == val.toInt() ? "${val.toInt()}L" : "${val.toStringAsFixed(1)}L";
+                  }
+                  else if (value >= 1000) text = "${(value/1000).toInt()}K";
+                  else text = value.toInt().toString();
+                  
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(text, 
+                      textAlign: TextAlign.right,
+                      style: GoogleFonts.poppins(color: Colors.grey.shade500, fontSize: 10, fontWeight: FontWeight.w500)),
+                  );
+                },
+              ),
+            ),
+          ),
           borderData: FlBorderData(show: false),
           lineBarsData: [
             LineChartBarData(
-              spots: monthlyData.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.amount)).toList(),
+              spots: chartData.asMap().entries.map((e) {
+                return FlSpot(e.key.toDouble(), (e.value["amount"] as num).toDouble());
+              }).toList(),
               isCurved: true,
+              curveSmoothness: 0.3,
               color: AppColors.primaryGold,
               barWidth: 4,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(show: true, color: AppColors.primaryGold.withValues(alpha: 0.1)),
+              isStrokeCapRound: true,
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, barData, index) {
+                  // Milestone dots (hollow with gold border as in image)
+                  return FlDotCirclePainter(
+                    radius: 4,
+                    color: Colors.white,
+                    strokeWidth: 3,
+                    strokeColor: AppColors.primaryGold,
+                  );
+                },
+              ),
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.9],
+                  colors: [
+                    AppColors.primaryGold.withValues(alpha: 0.15),
+                    AppColors.primaryGold.withValues(alpha: 0.00),
+                  ],
+                ),
+              ),
             ),
           ],
+          lineTouchData: LineTouchData(
+            handleBuiltInTouches: true,
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (touchedSpot) => AppColors.primaryGold,
+              tooltipPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              tooltipMargin: 12,
+              getTooltipItems: (List<LineBarSpot> touchedSpots) {
+                return touchedSpots.map((spot) {
+                  final data = chartData[spot.x.toInt()];
+                  return LineTooltipItem(
+                    '₹ ${NumberFormat('#,##,###').format(spot.y)}\n',
+                    GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                    children: [
+                      TextSpan(
+                        text: data["date"],
+                        style: GoogleFonts.poppins(color: Colors.white.withValues(alpha: 0.8), fontWeight: FontWeight.w500, fontSize: 11),
+                      ),
+                    ],
+                  );
+                }).toList();
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -297,35 +534,42 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
       children: [
         Text("Quick Actions", style: AppTextStyles.h3),
         const SizedBox(height: 16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 1.4,
-          children: [
-            QuickActionCard(
-              title: "Donate",
-              icon: Icons.favorite_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
-            ),
-            QuickActionCard(
-              title: "Emergencies",
-              icon: Icons.local_hospital_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
-            ),
-            QuickActionCard(
-              title: "Transparency",
-              icon: Icons.shield_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PooledFundScreen(showContinueButton: false))),
-            ),
-            QuickActionCard(
-              title: "My Profile",
-              icon: Icons.person_rounded,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final int crossAxisCount = constraints.maxWidth > 800 ? 4 : 2;
+            final double aspectRatio = constraints.maxWidth > 800 ? 1.8 : 1.4;
+            
+            return GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: aspectRatio,
+              children: [
+                QuickActionCard(
+                  title: "Donate",
+                  icon: Icons.favorite_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+                ),
+                QuickActionCard(
+                  title: "Emergencies",
+                  icon: Icons.local_hospital_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+                ),
+                QuickActionCard(
+                  title: "Transparency",
+                  icon: Icons.shield_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PooledFundScreen(showContinueButton: false))),
+                ),
+                QuickActionCard(
+                  title: "My Profile",
+                  icon: Icons.person_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );

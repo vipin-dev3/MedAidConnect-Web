@@ -200,7 +200,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: docs.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
           final doc = docs[index];
           final type = doc['document_type'];
@@ -257,7 +257,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
               child: Image.network(
                 url,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Center(child: Text("Unable to load preview")),
+                errorBuilder: (context, error, stackTrace) => const Center(child: Text("Unable to load preview")),
               ),
             ),
           ],

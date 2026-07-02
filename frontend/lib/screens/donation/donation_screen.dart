@@ -193,9 +193,9 @@ class _DonationScreenState extends State<DonationScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: isSelected ? AppColors.primaryGold.withOpacity(0.1) : Colors.white,
+              color: isSelected ? AppColors.primaryGold.withValues(alpha: 0.1) : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
+              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
             ),
             child: Text(
               "₹$amt",
@@ -229,14 +229,14 @@ class _DonationScreenState extends State<DonationScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.04)),
-              boxShadow: isSelected ? [BoxShadow(color: AppColors.primaryGold.withOpacity(0.1), blurRadius: 10)] : null,
+              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.04)),
+              boxShadow: isSelected ? [BoxShadow(color: AppColors.primaryGold.withValues(alpha: 0.1), blurRadius: 10)] : null,
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.08), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.08), shape: BoxShape.circle),
                   child: Icon(m['icon'] as IconData, color: AppColors.primaryGold, size: 24),
                 ),
                 const SizedBox(width: 16),
@@ -263,7 +263,7 @@ class _DonationScreenState extends State<DonationScreen> {
       onPressed: createOrderAndPay,
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primaryGold,
-        shadowColor: AppColors.primaryGold.withOpacity(0.4),
+        shadowColor: AppColors.primaryGold.withValues(alpha: 0.4),
         elevation: 10,
       ),
       child: Text("Proceed to Pay ₹${NumberFormat('#,##,###').format(selectedAmount)}"),

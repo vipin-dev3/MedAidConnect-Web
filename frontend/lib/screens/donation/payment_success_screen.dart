@@ -252,13 +252,24 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               children: [
                 Text("Added to Emergency Pool", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(
-                  format.format(widget.amount),
-                  style: AppTextStyles.bodyMd.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkGold,
-                    fontSize: 18,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      format.format(widget.amount),
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkGold,
+                        fontSize: 18,
+                      ),
+                    ),
+                    if (!_isLoadingBalance) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        "(New Pool: ${format.format(_livePoolBalance)})",
+                        style: const TextStyle(fontSize: 10, color: Colors.grey, fontStyle: FontStyle.italic),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

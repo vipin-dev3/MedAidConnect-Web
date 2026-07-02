@@ -69,6 +69,11 @@ urlpatterns = [
     ),
 
     path(
+        'api/',
+        include('feedback.urls')
+    ),
+
+    path(
         'api/schema/',
         SpectacularAPIView.as_view(),
         name='schema'

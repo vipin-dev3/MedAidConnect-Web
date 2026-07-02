@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../services/hospital_service.dart';
 import '../../models/emergency_model.dart';
 import '../../models/user_model.dart';
-import '../profile/profile_screen.dart';
 import 'create_emergency_screen.dart';
 import 'upload_reports_screen.dart';
 import 'hospital_ocr_history_screen.dart';
 import 'hospital_profile_screen.dart';
+import 'emergency_settlement_screen.dart';
+import 'hospital_payments_hub_screen.dart';
 
 class HospitalDashboardScreen extends StatefulWidget {
   const HospitalDashboardScreen({super.key});
@@ -105,7 +105,16 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalProfileScreen())),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+            onPressed: () async {
+              await AuthService().logout();
+              if (mounted) {
+                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              }
+            },
           ),
           const SizedBox(width: 8),
         ],
@@ -149,7 +158,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withOpacity(0.05)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,6 +183,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         _actionBtn("New Case", Icons.add_box_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateEmergencyScreen()))),
         _actionBtn("Uploads", Icons.upload_file_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadReportsScreen()))),
         _actionBtn("OCR History", Icons.document_scanner_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalOCRHistoryScreen()))),
+        _actionBtn("Payments Hub", Icons.payments_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalPaymentsHubScreen()))),
         _actionBtn("Profile", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalProfileScreen()))),
       ],
     );
@@ -186,7 +196,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withOpacity(0.05)),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -224,29 +234,47 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   }
 
   Widget _caseItem(EmergencyModel e) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withOpacity(0.03)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.medical_information_rounded, color: AppColors.primaryGold),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: (e.status == "APPROVED" || e.status == "FUNDED") 
+        ? () async {
+            final result = await Navigator.push(context, MaterialPageRoute(builder: (_) => EmergencySettlementScreen(emergency: e)));
+            if (result == true) loadDashboard();
+          }
+        : null,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.medical_information_rounded, color: AppColors.primaryGold),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(e.patientName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(e.disease, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(e.patientName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(e.disease, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                _statusBadge(e.status),
+                if (e.status == "APPROVED" || e.status == "FUNDED") 
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text("Tap to Settle", style: TextStyle(fontSize: 8, color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+                  ),
               ],
             ),
-          ),
-          _statusBadge(e.status),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -254,7 +282,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   Widget _statusBadge(String status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
       child: Text(status, style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }

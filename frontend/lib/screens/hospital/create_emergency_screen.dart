@@ -24,6 +24,7 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
   File? _reportFile;
   File? _signatureFile;
   File? _billFile;
+  File? _combinedFile;
   File? _optionalFile;
 
   bool _loading = false;
@@ -38,10 +39,11 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
     if (result != null) {
       setState(() {
         final file = File(result.files.single.path!);
-        if (type == "REPORT") _reportFile = file;
-        if (type == "SIGNATURE") _signatureFile = file;
+        if (type == "MEDICAL_REPORT") _reportFile = file;
+        if (type == "DOCTOR_SIGNATURE") _signatureFile = file;
         if (type == "BILL") _billFile = file;
-        if (type == "OPTIONAL") _optionalFile = file;
+        if (type == "COMBINED_DOCUMENT") _combinedFile = file;
+        if (type == "SUPPORTING_DOCUMENT") _optionalFile = file;
       });
     }
   }
@@ -49,9 +51,12 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
   Future<void> _submitRequest() async {
     if (!_formKey.currentState!.validate()) return;
     
-    if (_reportFile == null || _signatureFile == null || _billFile == null) {
+    bool hasIndividual = _reportFile != null && _signatureFile != null && _billFile != null;
+    bool hasCombined = _combinedFile != null;
+
+    if (!hasIndividual && !hasCombined) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please upload all mandatory documents (Report, Signature, Bills)")),
+        const SnackBar(content: Text("Please upload either all individual mandatory documents OR a single Combined Document.")),
       );
       return;
     }
@@ -59,7 +64,7 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
     setState(() => _loading = true);
 
     try {
-      // 1. Create Case - Passing all required arguments including priority
+      // 1. Create Case
       final String emergencyId = await _hospitalService.createEmergencyRequest(
         patientName: _patientNameController.text.trim(),
         disease: _diseaseController.text.trim(),
@@ -68,13 +73,17 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
         priority: _priority,
       );
 
-      // 2. Upload Documents sequentially for stability
-      await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "REPORT", file: _reportFile!);
-      await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "TEST_RESULT", file: _signatureFile!);
-      await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "BILL", file: _billFile!);
+      // 2. Upload Documents
+      if (hasCombined) {
+        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "COMBINED_DOCUMENT", file: _combinedFile!);
+      } else {
+        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "MEDICAL_REPORT", file: _reportFile!);
+        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "DOCTOR_SIGNATURE", file: _signatureFile!);
+        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "BILL", file: _billFile!);
+      }
       
       if (_optionalFile != null) {
-        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "PRESCRIPTION", file: _optionalFile!);
+        await _hospitalService.uploadMedicalDocument(emergencyId: emergencyId, documentType: "SUPPORTING_DOCUMENT", file: _optionalFile!);
       }
 
       if (!mounted) return;
@@ -122,13 +131,19 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
 
               const SizedBox(height: 32),
               _buildSectionTitle("Mandatory Uploads (M)"),
-              _uploadTile("Medical Report", _reportFile, () => _pickFile("REPORT")),
-              _uploadTile("Doctor Signature", _signatureFile, () => _pickFile("SIGNATURE")),
+              _uploadTile("Medical Report", _reportFile, () => _pickFile("MEDICAL_REPORT")),
+              _uploadTile("Doctor Signature", _signatureFile, () => _pickFile("DOCTOR_SIGNATURE")),
               _uploadTile("Current Bills", _billFile, () => _pickFile("BILL")),
+
+              const SizedBox(height: 16),
+              const Center(child: Text("— OR —", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold))),
+              const SizedBox(height: 16),
+              
+              _uploadTile("Combined Document (PDF/PNG)", _combinedFile, () => _pickFile("COMBINED_DOCUMENT")),
 
               const SizedBox(height: 24),
               _buildSectionTitle("Supporting Docs (O)"),
-              _uploadTile("Other Documents", _optionalFile, () => _pickFile("OPTIONAL")),
+              _uploadTile("Other Documents", _optionalFile, () => _pickFile("SUPPORTING_DOCUMENT")),
 
               const SizedBox(height: 48),
               _buildSubmitButton(),
