@@ -10,6 +10,9 @@ import '../../models/donor_badge_model.dart';
 import '../../models/user_model.dart';
 import '../../services/donor_dashboard_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/dashboard_refresh_service.dart';
+import '../../core/widgets/gold_button.dart';
+import '../main/main_navigation_screen.dart';
 import 'feedback_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -35,6 +38,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     loadProfileData();
+    DashboardRefreshService.refreshNotifier.addListener(_onRefresh);
+  }
+
+  @override
+  void dispose() {
+    DashboardRefreshService.refreshNotifier.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) loadProfileData();
   }
 
   Future<void> loadProfileData() async {
@@ -130,10 +144,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withOpacity(0.02),
             blurRadius: 20,
             offset: const Offset(0, 10),
           )
@@ -143,7 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           CircleAvatar(
             radius: 35,
-            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
             child: Text(
               user?.username.substring(0, 1).toUpperCase() ?? "D",
               style: AppTextStyles.h1.copyWith(color: AppColors.primaryGold),
@@ -161,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.1),
+                    color: badgeColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -218,22 +232,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             Expanded(
               child: _analyticCard(
-                "Hospitals",
-                stats?.hospitalsSupported.toString() ?? "0",
-                Icons.local_hospital_rounded,
+                "Pool Impact",
+                fmt.format(stats?.poolDonations ?? 0),
+                Icons.waves_rounded,
                 Colors.blue,
               ),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: _analyticCard(
-                "Donations",
-                stats?.totalDonations.toString() ?? "0",
+                "Direct Cases",
+                fmt.format(stats?.emergencyDonations ?? 0),
                 Icons.volunteer_activism_rounded,
                 Colors.green,
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 32),
+        GoldButton(
+          title: "View Blockchain Ledger",
+          onPressed: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => MainNavigationScreen()),
+              (route) => false,
+            );
+          },
         ),
         const SizedBox(height: 32),
         _buildFeedbackTile(),
@@ -247,7 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -277,13 +302,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+          border: Border.all(color: AppColors.primaryGold.withOpacity(0.1)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
               child: const Icon(Icons.feedback_rounded, color: AppColors.primaryGold, size: 24),
             ),
             const SizedBox(width: 20),
@@ -321,7 +346,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primaryGold : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
+                border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
               ),
               child: Center(
                 child: Text(
@@ -356,7 +381,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.history_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
+              Icon(Icons.history_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.3)),
               const SizedBox(height: 16),
               Text("No $activeTab transactions found", 
                 style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
@@ -387,7 +412,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,7 +424,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(item.patientName, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                  Text(item.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
+                  Row(
+                    children: [
+                      Text(item.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (item.type == "POOL" ? Colors.blue : AppColors.primaryGold).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          item.type,
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                            color: item.type == "POOL" ? Colors.blue : AppColors.primaryGold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
               Text(fmt.format(item.amount), style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
@@ -460,7 +505,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

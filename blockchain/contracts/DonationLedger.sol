@@ -2,101 +2,114 @@
 pragma solidity ^0.8.0;
 
 contract DonationLedger {
-    struct Donation {
-        string donationId;
+    enum TransactionType { POOL_DEPOSIT, EMERGENCY_DONATION, POOL_ALLOCATION }
+
+    struct Transaction {
+        string txId;
+        TransactionType txType;
         string donorName;
         string hospitalName;
+        string emergencyId;
+        string emergencyTitle;
         uint256 amount;
         uint256 timestamp;
-        string emergencyId;
+        string approvedBy; // For Pool Allocation
     }
 
-    struct Disbursement {
-        string emergencyId;
-        string hospitalName;
-        uint256 amount;
-        uint256 timestamp;
-    }
+    Transaction[] public transactions;
+    mapping(string => bool) public recordedTxs;
 
-    mapping(string => Donation) public donations;
-    string[] public donationIds;
-
-    Disbursement[] public disbursements;
-
-    event DonationRecorded(
-        string indexed donationId,
+    event TransactionRecorded(
+        string indexed txId,
+        TransactionType indexed txType,
         string donorName,
-        string hospitalName,
-        uint256 amount,
-        uint256 timestamp,
-        string indexed emergencyId
-    );
-
-    event FundsDisbursed(
-        string indexed emergencyId,
-        string hospitalName,
+        string emergencyId,
         uint256 amount,
         uint256 timestamp
     );
 
-    function recordDonation(
-        string memory _donationId,
+    function recordPoolDeposit(
+        string memory _txId,
         string memory _donorName,
-        string memory _hospitalName,
-        uint256 _amount,
-        string memory _emergencyId
-    ) public {
-        require(bytes(donations[_donationId].donationId).length == 0, "Donation already recorded");
-
-        Donation memory newDonation = Donation({
-            donationId: _donationId,
-            donorName: _donorName,
-            hospitalName: _hospitalName,
-            amount: _amount,
-            timestamp: block.timestamp,
-            emergencyId: _emergencyId
-        });
-
-        donations[_donationId] = newDonation;
-        donationIds.push(_donationId);
-
-        emit DonationRecorded(
-            _donationId,
-            _donorName,
-            _hospitalName,
-            _amount,
-            block.timestamp,
-            _emergencyId
-        );
-    }
-
-    function recordDisbursement(
-        string memory _emergencyId,
-        string memory _hospitalName,
         uint256 _amount
     ) public {
-        Disbursement memory newDisbursement = Disbursement({
-            emergencyId: _emergencyId,
-            hospitalName: _hospitalName,
+        require(!recordedTxs[_txId], "Transaction already recorded");
+
+        Transaction memory newTx = Transaction({
+            txId: _txId,
+            txType: TransactionType.POOL_DEPOSIT,
+            donorName: _donorName,
+            hospitalName: "MedAid Pool",
+            emergencyId: "POOL",
+            emergencyTitle: "Global Emergency Pool",
             amount: _amount,
-            timestamp: block.timestamp
+            timestamp: block.timestamp,
+            approvedBy: ""
         });
 
-        disbursements.push(newDisbursement);
+        transactions.push(newTx);
+        recordedTxs[_txId] = true;
 
-        emit FundsDisbursed(
-            _emergencyId,
-            _hospitalName,
-            _amount,
-            block.timestamp
-        );
+        emit TransactionRecorded(_txId, TransactionType.POOL_DEPOSIT, _donorName, "POOL", _amount, block.timestamp);
     }
 
-    function getDonationCount() public view returns (uint256) {
-        return donationIds.length;
+    function recordEmergencyDonation(
+        string memory _txId,
+        string memory _donorName,
+        string memory _hospitalName,
+        string memory _emergencyId,
+        string memory _emergencyTitle,
+        uint256 _amount
+    ) public {
+        require(!recordedTxs[_txId], "Transaction already recorded");
+
+        Transaction memory newTx = Transaction({
+            txId: _txId,
+            txType: TransactionType.EMERGENCY_DONATION,
+            donorName: _donorName,
+            hospitalName: _hospitalName,
+            emergencyId: _emergencyId,
+            emergencyTitle: _emergencyTitle,
+            amount: _amount,
+            timestamp: block.timestamp,
+            approvedBy: ""
+        });
+
+        transactions.push(newTx);
+        recordedTxs[_txId] = true;
+
+        emit TransactionRecorded(_txId, TransactionType.EMERGENCY_DONATION, _donorName, _emergencyId, _amount, block.timestamp);
     }
 
-    function getDisbursementCount() public view returns (uint256) {
-        return disbursements.length;
+    function recordPoolAllocation(
+        string memory _txId,
+        string memory _hospitalName,
+        string memory _emergencyId,
+        string memory _emergencyTitle,
+        uint256 _amount,
+        string memory _approvedBy
+    ) public {
+        require(!recordedTxs[_txId], "Transaction already recorded");
+
+        Transaction memory newTx = Transaction({
+            txId: _txId,
+            txType: TransactionType.POOL_ALLOCATION,
+            donorName: "Medical Emergency Pool",
+            hospitalName: _hospitalName,
+            emergencyId: _emergencyId,
+            emergencyTitle: _emergencyTitle,
+            amount: _amount,
+            timestamp: block.timestamp,
+            approvedBy: _approvedBy
+        });
+
+        transactions.push(newTx);
+        recordedTxs[_txId] = true;
+
+        emit TransactionRecorded(_txId, TransactionType.POOL_ALLOCATION, "POOL", _emergencyId, _amount, block.timestamp);
+    }
+
+    function getTransactionCount() public view returns (uint256) {
+        return transactions.length;
     }
 }

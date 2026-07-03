@@ -19,7 +19,7 @@ class HospitalService {
       int pendingOCR = 0;
 
       for (var e in emergencies) {
-        totalRaised += double.tryParse(e.amountRaised) ?? 0;
+        totalRaised += e.amountRaised;
         if (e.status == "PENDING" || e.status == "APPROVED" || e.status == "UNDER_REVIEW") {
           activeCases++;
         }

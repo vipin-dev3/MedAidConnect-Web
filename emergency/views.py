@@ -8,7 +8,7 @@ from .models import EmergencyRequest
 from .serializers import EmergencyRequestSerializer
 from accounts.permissions import IsHospitalAdmin, IsSuperAdmin, IsReviewAdmin
 from rest_framework.exceptions import ValidationError
-from donations.models import Donation
+from donations.models import EmergencyDonation
 from notifications.models import Notification
 
 class EmergencyRequestViewSet(viewsets.ModelViewSet):
@@ -121,9 +121,9 @@ class EmergencySettlementView(APIView):
 
             # Phase 18: Impact Notifications
             # Find all unique donors for this case
-            donor_ids = Donation.objects.filter(
+            donor_ids = EmergencyDonation.objects.filter(
                 emergency=emergency, 
-                payment_status="SUCCESS"
+                status="SUCCESS"
             ).values_list('donor', flat=True).distinct()
 
             # Send personalized impact messages

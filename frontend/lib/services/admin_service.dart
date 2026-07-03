@@ -27,7 +27,10 @@ class AdminService {
         "verified_hospitals": hospitals.where((h) => h['verified'] == true).length,
         "total_emergencies": emergencies.length,
         "pending_emergencies": emergencies.where((e) => e['status'] == 'PENDING').length,
+        "active_emergencies": emergencies.where((e) => e['status'] == 'APPROVED').length,
         "pool_balance": poolData['current_balance'],
+        "total_pool_donations": poolData['total_received'],
+        "total_disbursed": poolData['total_disbursed'],
       };
     } catch (e) {
       rethrow;
@@ -224,6 +227,22 @@ class AdminService {
         "active_cases": 12,
         "total_donors": 1248,
       };
+    }
+  }
+
+  Future<bool> allocatePoolFunds(String emergencyId, double amount) async {
+    try {
+      await ApiService.dio.post(
+        "/pool/allocate/",
+        data: {
+          "emergency_id": emergencyId,
+          "amount": amount,
+        },
+        options: await _options(),
+      );
+      return true;
+    } catch (e) {
+      rethrow;
     }
   }
 }

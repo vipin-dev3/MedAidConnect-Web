@@ -80,6 +80,8 @@ class _DonationScreenState extends State<DonationScreen> {
         orderId: response.orderId ?? "",
         paymentId: response.paymentId ?? "",
         signature: response.signature ?? "",
+        amount: double.parse(amountController.text),
+        emergencyId: widget.emergency.id,
       );
       DashboardRefreshService.notifyDonationSuccess();
       _showSuccessScreen(response.paymentId ?? "N/A");

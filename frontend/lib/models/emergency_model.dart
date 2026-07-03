@@ -3,10 +3,13 @@ class EmergencyModel {
   final String patientName;
   final String disease;
   final String description;
-  final String amountNeeded;
-  final String amountRaised;
+  final double amountNeeded;
+  final double amountRaised;
+  final double amountDirect;
+  final double amountPool;
   final String status;
   final String hospital;
+  final String hospitalName;
   final String priority;
   final bool isAiVerified;
   final int verificationScore;
@@ -18,8 +21,11 @@ class EmergencyModel {
     required this.description,
     required this.amountNeeded,
     required this.amountRaised,
+    required this.amountDirect,
+    required this.amountPool,
     required this.status,
     required this.hospital,
+    required this.hospitalName,
     required this.priority,
     this.isAiVerified = false,
     this.verificationScore = 0,
@@ -39,15 +45,20 @@ class EmergencyModel {
       }
     }
 
+    final hospitalName = json["hospital_name"]?.toString() ?? json["hospital"]?.toString() ?? "";
+
     return EmergencyModel(
       id: json["id"]?.toString() ?? "",
       patientName: json["patient_name"]?.toString() ?? "",
       disease: json["disease"]?.toString() ?? "",
       description: json["description"]?.toString() ?? "",
-      amountNeeded: json["amount_needed"]?.toString() ?? "0",
-      amountRaised: json["amount_raised"]?.toString() ?? "0",
+      amountNeeded: double.tryParse(json["amount_needed"]?.toString() ?? "0") ?? 0,
+      amountRaised: double.tryParse(json["amount_raised"]?.toString() ?? "0") ?? 0,
+      amountDirect: double.tryParse(json["amount_direct"]?.toString() ?? "0") ?? 0,
+      amountPool: double.tryParse(json["amount_pool"]?.toString() ?? "0") ?? 0,
       status: json["status"]?.toString() ?? "",
-      hospital: json["hospital_name"]?.toString() ?? json["hospital"]?.toString() ?? "",
+      hospital: json["hospital"]?.toString() ?? "",
+      hospitalName: hospitalName,
       priority: json["priority"]?.toString() ?? "",
       isAiVerified: verified,
       verificationScore: maxScore,

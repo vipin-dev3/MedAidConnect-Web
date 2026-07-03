@@ -38,7 +38,7 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
 
         # 1. Update Pool
         pool.current_balance -= amount_val
-        pool.total_released += amount_val
+        pool.total_disbursed += amount_val
         pool.save()
 
         # 2. Update Emergency Progress

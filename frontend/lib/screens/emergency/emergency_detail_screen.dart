@@ -40,8 +40,8 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    final double needed = double.tryParse(widget.emergency.amountNeeded) ?? 0;
-    final double raised = double.tryParse(widget.emergency.amountRaised) ?? 0;
+    final double needed = widget.emergency.amountNeeded;
+    final double raised = widget.emergency.amountRaised;
     final double remaining = (needed - raised).clamp(0, needed);
     final double progress = needed == 0 ? 0.0 : (raised / needed).clamp(0.0, 1.0);
 
@@ -163,8 +163,16 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _amountCol("Raised", fmt.format(raised), AppColors.success),
-              _amountCol("Goal", fmt.format(needed), AppColors.darkGold),
+              _amountCol("Direct Donations", fmt.format(widget.emergency.amountDirect), AppColors.success),
+              _amountCol("Pool Allocation", fmt.format(widget.emergency.amountPool), Colors.blue),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _amountCol("Remaining", fmt.format(remaining), AppColors.danger),
+              _amountCol("Total Goal", fmt.format(needed), AppColors.darkGold),
             ],
           ),
         ],

@@ -11,6 +11,7 @@ import 'manage_hospitals_screen.dart';
 import 'manage_users_screen.dart';
 import 'platform_kpi_dashboard.dart';
 import 'admin_feedback_view_screen.dart';
+import 'pool_allocation_dialog.dart';
 
 class SuperAdminDashboardScreen extends StatefulWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -24,6 +25,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
   UserModel? user;
   Map<String, dynamic>? stats;
   List<EmergencyModel> pendingEmergencies = [];
+  List<EmergencyModel> allocationQueue = [];
   bool isLoading = true;
   String? errorMessage;
 
@@ -49,6 +51,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           user = profile;
           stats = platformStats;
           pendingEmergencies = allEmergencies.where((e) => e.status == 'PENDING').toList();
+          allocationQueue = allEmergencies.where((e) => e.status == 'APPROVED' && e.amountRaised < e.amountNeeded).toList();
           isLoading = false;
         });
       }
@@ -122,21 +125,22 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildFundCard(currencyFormat),
+              _buildPoolManagementHeader(),
+              const SizedBox(height: 16),
+              _buildPoolStatsGrid(currencyFormat),
               const SizedBox(height: 32),
               const Text("Management Console", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               _buildQuickActions(),
               const SizedBox(height: 32),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Pending Approvals", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text("View All", style: TextStyle(color: AppColors.primaryGold, fontSize: 13, fontWeight: FontWeight.bold)),
-                ],
-              ),
+              _buildSectionHeader("Pending Approvals", stats?['pending_emergencies']?.toString() ?? '0'),
               const SizedBox(height: 16),
               _buildPendingList(),
+              const SizedBox(height: 32),
+              _buildSectionHeader("Allocation Queue", stats?['active_emergencies']?.toString() ?? '0'),
+              const SizedBox(height: 16),
+              _buildAllocationQueue(currencyFormat),
+              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -144,31 +148,79 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
     );
   }
 
-  Widget _buildFundCard(NumberFormat format) {
+  Widget _buildPoolManagementHeader() {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
+          child: const Icon(Icons.waves_rounded, color: AppColors.primaryGold, size: 20),
+        ),
+        const SizedBox(width: 12),
+        const Text("Emergency Pool Management", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
+  Widget _buildPoolStatsGrid(NumberFormat format) {
+    return Row(
+      children: [
+        Expanded(
+          child: _poolStatCard(
+            "Current Balance", 
+            format.format(stats?['pool_balance'] ?? 0), 
+            AppColors.primaryGold, 
+            isHero: true
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            children: [
+              _poolStatCard("Total Pool Donations", format.format(stats?['total_pool_donations'] ?? 0), Colors.green),
+              const SizedBox(height: 12),
+              _poolStatCard("Total Disbursed", format.format(stats?['total_disbursed'] ?? 0), Colors.blue),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _poolStatCard(String label, String value, Color color, {bool isHero = false}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isHero ? 24 : 16),
       decoration: BoxDecoration(
-        color: AppColors.primaryGold,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: AppColors.primaryGold.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))
-        ],
+        color: isHero ? color : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: isHero ? null : Border.all(color: Colors.black.withOpacity(0.05)),
+        boxShadow: isHero ? [BoxShadow(color: color.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))] : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Total Platform Funds", style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(format.format(stats?['pool_balance'] ?? 0), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
-            child: const Text("System Online", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-          ),
+          Text(label, style: TextStyle(color: isHero ? Colors.white70 : Colors.grey, fontSize: isHero ? 12 : 10, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(color: isHero ? Colors.white : Colors.black87, fontSize: isHero ? 24 : 16, fontWeight: FontWeight.bold)),
         ],
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, String count) {
+    return Row(
+      children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(width: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+          child: Text(count, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+        ),
+        const Spacer(),
+        const Text("View All", style: TextStyle(color: AppColors.primaryGold, fontSize: 13, fontWeight: FontWeight.bold)),
+      ],
     );
   }
 
@@ -197,7 +249,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+          border: Border.all(color: Colors.black.withOpacity(0.05)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -231,12 +283,12 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
             child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
           ),
           const SizedBox(width: 16),
@@ -269,6 +321,111 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAllocationQueue(NumberFormat format) {
+    if (allocationQueue.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(40),
+        child: const Text("All approved cases are fully funded", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+      );
+    }
+    return Column(
+      children: allocationQueue.take(5).map((e) => _allocationCard(e, format)).toList(),
+    );
+  }
+
+  Widget _allocationCard(EmergencyModel e, NumberFormat format) {
+    final remaining = e.amountNeeded - e.amountRaised;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: Colors.blue.withOpacity(0.1),
+                child: const Icon(Icons.medical_services_rounded, color: Colors.blue, size: 20),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.patientName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(e.hospitalName, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  ],
+                ),
+              ),
+              _priorityBadge(e.priority),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _detailItem("Required", format.format(e.amountNeeded)),
+              _detailItem("Direct", format.format(e.amountDirect)),
+              _detailItem("Remaining", format.format(remaining), color: AppColors.primaryGold),
+            ],
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () async {
+                final poolBalance = double.tryParse(stats?['pool_balance']?.toString() ?? '0') ?? 0;
+                final refresh = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => PoolAllocationDialog(
+                    emergency: e,
+                    poolBalance: poolBalance,
+                  ),
+                );
+                if (refresh == true) loadDashboard();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text("Allocate Pool Funds", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _priorityBadge(String p) {
+    Color color = Colors.grey;
+    if (p == "CRITICAL") color = Colors.red;
+    if (p == "HIGH") color = Colors.orange;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      child: Text(p, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget _detailItem(String label, String value, {Color? color}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 4),
+        Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color ?? Colors.black87)),
+      ],
     );
   }
 }

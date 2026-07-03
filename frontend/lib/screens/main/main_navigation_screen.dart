@@ -17,11 +17,11 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int currentIndex = 0;
 
-  final List<Widget> pages = const [
-    DonorDashboardScreen(),
-    EmergencyListScreen(),
-    PooledFundScreen(showContinueButton: false),
-    ProfileScreen(),
+  final List<Widget> pages = [
+    const DonorDashboardScreen(),
+    const EmergencyListScreen(),
+    const PooledFundScreen(showContinueButton: false),
+    const ProfileScreen(),
   ];
 
   @override
@@ -43,7 +43,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               labelType: NavigationRailLabelType.all,
               destinations: const [
                 NavigationRailDestination(icon: Icon(Icons.home_rounded), label: Text("Home")),
-                NavigationRailDestination(icon: Icon(Icons.local_hospital_rounded), label: Text("Emergencies")),
+                NavigationRailDestination(icon: Icon(Icons.add_box_rounded), label: Text("Emergencies")),
                 NavigationRailDestination(icon: Icon(Icons.shield_rounded), label: Text("Transparency")),
                 NavigationRailDestination(icon: Icon(Icons.history_rounded), label: Text("Profile")),
               ],
@@ -55,7 +55,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ? null
           : Container(
               decoration: BoxDecoration(
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20)],
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20)],
               ),
               child: BottomNavigationBar(
                 currentIndex: currentIndex,
@@ -68,7 +68,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
                 items: const [
                   BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: "Home"),
-                  BottomNavigationBarItem(icon: Icon(Icons.local_hospital_rounded), label: "Emergencies"),
+                  BottomNavigationBarItem(icon: Icon(Icons.add_box_rounded), label: "Emergencies"),
                   BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: "Transparency"),
                   BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: "Profile"),
                 ],

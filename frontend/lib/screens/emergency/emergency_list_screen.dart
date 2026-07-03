@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -15,78 +16,40 @@ class EmergencyListScreen extends StatefulWidget {
 }
 
 class _EmergencyListScreenState extends State<EmergencyListScreen> {
-  late Future<List<EmergencyModel>> emergenciesFuture;
-  List<EmergencyModel> allEmergencies = [];
-  List<EmergencyModel> filteredEmergencies = [];
-  String selectedFilter = "All";
-  final List<String> filters = ["All", "Critical", "Verified", "Funded"];
+  final EmergencyService _service = EmergencyService();
+  late Future<List<EmergencyModel>> _emergenciesFuture;
+  String _selectedCategory = "All";
   final TextEditingController _searchController = TextEditingController();
+  List<EmergencyModel> _allEmergencies = [];
+  List<EmergencyModel> _filteredEmergencies = [];
 
   @override
   void initState() {
     super.initState();
-    loadEmergencies();
+    _loadEmergencies();
   }
 
-  void loadEmergencies() {
-    emergenciesFuture = EmergencyService().getEmergencies();
-    emergenciesFuture.then((data) {
-      setState(() {
-        allEmergencies = data;
-        filteredEmergencies = data;
-      });
+  void _loadEmergencies() {
+    _emergenciesFuture = _service.getEmergencies();
+    _emergenciesFuture.then((data) {
+      if (mounted) {
+        setState(() {
+          _allEmergencies = data;
+          _applyFilters();
+        });
+      }
     });
   }
 
-  void _onSearch(String query) {
+  void _applyFilters() {
     setState(() {
-      filteredEmergencies = allEmergencies.where((e) {
-        final matchesName = e.patientName.toLowerCase().contains(query.toLowerCase());
-        final matchesDisease = e.disease.toLowerCase().contains(query.toLowerCase());
-        final matchesHospital = e.hospital.toLowerCase().contains(query.toLowerCase());
-        return matchesName || matchesDisease || matchesHospital;
+      _filteredEmergencies = _allEmergencies.where((e) {
+        final matchesSearch = e.patientName.toLowerCase().contains(_searchController.text.toLowerCase()) ||
+            e.disease.toLowerCase().contains(_searchController.text.toLowerCase());
+        final matchesCategory = _selectedCategory == "All" || e.priority == _selectedCategory.toUpperCase();
+        return matchesSearch && matchesCategory;
       }).toList();
-      
-      if (selectedFilter != "All") {
-        _applyFilter(selectedFilter);
-      }
     });
-  }
-
-  void _applyFilter(String filter) {
-    setState(() {
-      selectedFilter = filter;
-      List<EmergencyModel> baseList = allEmergencies;
-      
-      // Re-apply search query if exists
-      if (_searchController.text.isNotEmpty) {
-        baseList = baseList.where((e) {
-          final q = _searchController.text.toLowerCase();
-          return e.patientName.toLowerCase().contains(q) || 
-                 e.disease.toLowerCase().contains(q) || 
-                 e.hospital.toLowerCase().contains(q);
-        }).toList();
-      }
-
-      if (filter == "All") {
-        filteredEmergencies = baseList;
-      } else if (filter == "Verified") {
-        filteredEmergencies = baseList.where((e) => e.status == "APPROVED" && e.isAiVerified).toList();
-      } else if (filter == "Critical") {
-        filteredEmergencies = baseList.where((e) => e.priority == "CRITICAL").toList();
-      } else if (filter == "Funded") {
-        filteredEmergencies = baseList.where((e) {
-          final n = double.tryParse(e.amountNeeded) ?? 0;
-          final r = double.tryParse(e.amountRaised) ?? 0;
-          return e.status == "FUNDED" || (n > 0 && r >= n);
-        }).toList();
-      }
-    });
-  }
-
-  Future<void> refreshData() async {
-    loadEmergencies();
-    await emergenciesFuture;
   }
 
   @override
@@ -94,120 +57,108 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text("Emergencies", style: AppTextStyles.h2),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Column(
-            children: [
-              _buildSearchBox(),
-              _buildFilterChips(),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: refreshData,
-                  color: AppColors.primaryGold,
-                  child: filteredEmergencies.isEmpty && _searchController.text.isNotEmpty
-                      ? _buildNoResults()
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: filteredEmergencies.length,
-                          itemBuilder: (context, index) => _buildEmergencyCard(filteredEmergencies[index], index),
-                        ),
-                ),
-              ),
-            ],
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Text("Active Emergencies", style: AppTextStyles.h3),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primaryGold),
+            onPressed: _loadEmergencies,
           ),
-        ),
+          const SizedBox(width: 8),
+        ],
       ),
-    );
-  }
-
-  Widget _buildSearchBox() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 15,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: _onSearch,
-          decoration: InputDecoration(
-            hintText: "Search patient, disease or hospital...",
-            hintStyle: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
-            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryGold, size: 22),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 15),
-          ),
-        ),
-      ),
-    ).animate().fadeIn().moveY(begin: -10, end: 0);
-  }
-
-  Widget _buildNoResults() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      body: Column(
         children: [
-          Icon(Icons.search_off_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
-          Text("No results found for \"${_searchController.text}\"", style: AppTextStyles.bodyMd),
+          _buildSearchAndFilter(),
+          Expanded(
+            child: _filteredEmergencies.isEmpty
+                ? _buildEmptyState()
+                : ListView.builder(
+                    padding: const EdgeInsets.all(24),
+                    itemCount: _filteredEmergencies.length,
+                    itemBuilder: (context, index) => _buildEmergencyCard(_filteredEmergencies[index], index),
+                  ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildFilterChips() {
+  Widget _buildSearchAndFilter() {
     return Container(
-      height: 50,
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        scrollDirection: Axis.horizontal,
-        itemCount: filters.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final isSelected = selectedFilter == filters[index];
-          return FilterChip(
-            label: Text(filters[index]),
-            selected: isSelected,
-            onSelected: (val) => _applyFilter(filters[index]),
-            selectedColor: AppColors.primaryGold,
-            checkmarkColor: Colors.white,
-            labelStyle: AppTextStyles.bodySm.copyWith(
-              color: isSelected ? Colors.white : AppColors.textSecondary,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(bottomLeft: Radius.circular(32), bottomRight: Radius.circular(32)),
+      ),
+      child: Column(
+        children: [
+          TextField(
+            controller: _searchController,
+            onChanged: (v) => _applyFilters(),
+            decoration: InputDecoration(
+              hintText: "Search patient or disease...",
+              prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryGold),
+              filled: true,
+              fillColor: Colors.black.withOpacity(0.03),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
+          ),
+          const SizedBox(height: 16),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ["All", "Critical", "High", "Medium", "Low"].map((cat) => _filterChip(cat)).toList(),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildEmergencyCard(EmergencyModel emergency, int index) {
-    final needed = double.tryParse(emergency.amountNeeded) ?? 0;
-    final raised = double.tryParse(emergency.amountRaised) ?? 0;
+  Widget _filterChip(String label) {
+    final isSelected = _selectedCategory == label;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (val) {
+          setState(() {
+            _selectedCategory = label;
+            _applyFilters();
+          });
+        },
+        selectedColor: AppColors.primaryGold,
+        labelStyle: TextStyle(
+          color: isSelected ? Colors.white : AppColors.textSecondary,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          fontSize: 12,
+        ),
+        backgroundColor: Colors.white,
+        side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.3)),
+          const SizedBox(height: 16),
+          Text("No emergencies found", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmergencyCard(EmergencyModel e, int index) {
+    final needed = e.amountNeeded;
+    final raised = e.amountRaised;
     final progress = needed == 0 ? 0.0 : (raised / needed).clamp(0.0, 1.0);
 
     return Container(
@@ -215,20 +166,11 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 20, offset: const Offset(0, 10))],
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => EmergencyDetailScreen(emergency: emergency)),
-        ),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmergencyDetailScreen(emergency: e))),
         borderRadius: BorderRadius.circular(28),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -238,43 +180,40 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
-                    child: const Icon(Icons.emergency_rounded, color: AppColors.primaryGold, size: 22),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
+                    child: const Icon(Icons.emergency_rounded, color: AppColors.primaryGold, size: 24),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          emergency.disease,
-                          style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          emergency.hospital,
-                          style: AppTextStyles.bodySm,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(e.disease, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
+                        Text(e.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
                       ],
                     ),
                   ),
-                  _buildVerifiedBadge(emergency),
+                  _priorityBadge(e.priority),
                 ],
               ),
               const SizedBox(height: 20),
-              Text("Funds Needed", style: AppTextStyles.label.copyWith(fontSize: 10)),
-              const SizedBox(height: 4),
+              Text(
+                "Patient: ${e.patientName}",
+                style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                e.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    "₹ ${NumberFormat('#,##,###').format(needed)}",
-                    style: AppTextStyles.h3.copyWith(color: AppColors.darkGold),
-                  ),
+                  Text("₹ ${NumberFormat('#,##,###').format(needed)}", style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
                   Text("${(progress * 100).toInt()}%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
                 ],
               ),
@@ -284,61 +223,50 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFF3F4F6),
+                  backgroundColor: AppColors.background,
                   valueColor: const AlwaysStoppedAnimation(AppColors.primaryGold),
                 ),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Text("Posted 2h ago", style: AppTextStyles.bodySm), 
+                  Icon(Icons.people_outline_rounded, size: 14, color: AppColors.textMuted),
+                  const SizedBox(width: 6),
+                  Text("Blockchain Verified", style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.bold)),
                   const Spacer(),
-                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Text("Delhi", style: AppTextStyles.bodySm), 
+                  if (e.isAiVerified) 
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.auto_awesome_rounded, size: 10, color: AppColors.success),
+                          SizedBox(width: 4),
+                          Text("AI AUDITED", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ],
           ),
         ),
       ),
-    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveY(begin: 10, end: 0);
+    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveY(begin: 20, end: 0);
   }
 
-  Widget _buildVerifiedBadge(EmergencyModel caseModel) {
-    if (!caseModel.isAiVerified) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline_rounded, color: AppColors.warning, size: 12),
-            const SizedBox(width: 4),
-            Text("Pending AI",
-                style: AppTextStyles.bodySm.copyWith(color: AppColors.warning, fontWeight: FontWeight.bold, fontSize: 10)),
-          ],
-        ),
-      );
-    }
+  Widget _priorityBadge(String priority) {
+    Color color = Colors.grey;
+    if (priority == "CRITICAL") color = AppColors.danger;
+    if (priority == "HIGH") color = Colors.orange;
+    if (priority == "MEDIUM") color = Colors.blue;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle, color: AppColors.success, size: 12),
-          const SizedBox(width: 4),
-          Text("AI Verified (${caseModel.verificationScore}%)",
-              style: AppTextStyles.bodySm.copyWith(color: AppColors.success, fontWeight: FontWeight.bold, fontSize: 10)),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+      child: Text(
+        priority,
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
       ),
     );
   }
