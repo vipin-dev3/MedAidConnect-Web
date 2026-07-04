@@ -156,13 +156,22 @@ class AdminService {
     try {
       final response = await ApiService.dio.get("/emergencies/$emergencyId/", options: await _options());
       final data = response.data;
+      
+      List<Map<String, dynamic>> results = [];
+      
+      // 1. Check for older documents list
       if (data['documents'] != null) {
-        return (data['documents'] as List)
+        results.addAll((data['documents'] as List)
             .where((doc) => doc['ocr_result'] != null)
-            .map((doc) => doc['ocr_result'] as Map<String, dynamic>)
-            .toList();
+            .map((doc) => doc['ocr_result'] as Map<String, dynamic>));
       }
-      return [];
+      
+      // 2. Check for newer verification_record
+      if (data['verification_record'] != null) {
+        results.add(data['verification_record'] as Map<String, dynamic>);
+      }
+      
+      return results;
     } catch (e) {
       return [];
     }

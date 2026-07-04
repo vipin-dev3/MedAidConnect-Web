@@ -1,6 +1,25 @@
 from rest_framework import serializers
 
-from .models import Hospital, HospitalBankAccount
+from .models import Hospital, HospitalBankAccount, Doctor
+
+
+class DoctorSerializer(serializers.ModelSerializer):
+    hospital_name = serializers.CharField(source="hospital.name", read_only=True)
+
+    class Meta:
+        model = Doctor
+        fields = (
+            "id",
+            "hospital",
+            "hospital_name",
+            "doctor_name",
+            "registration_number",
+            "department",
+            "signature_image",
+            "status",
+            "created_at",
+        )
+        read_only_fields = ("id", "created_at")
 
 
 class HospitalBankAccountSerializer(serializers.ModelSerializer):

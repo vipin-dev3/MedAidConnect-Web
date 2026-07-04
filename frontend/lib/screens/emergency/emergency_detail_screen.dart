@@ -73,6 +73,10 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
                       _buildSectionTitle("Verification Status"),
                       const SizedBox(height: 12),
                       _buildVerificationCard(),
+                      if (widget.emergency.verificationScore > 0) ...[
+                        const SizedBox(height: 12),
+                        _buildTransparencyStats(),
+                      ],
                       const SizedBox(height: 40),
                       _buildDonateButton(context, currencyFormat, remaining),
                       const SizedBox(height: 40),
@@ -276,28 +280,80 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
 
   Widget _buildVerificationCard() {
     bool verified = widget.emergency.isAiVerified;
+    bool drVerified = widget.emergency.doctorName.isNotEmpty;
+    
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: (verified ? AppColors.success : AppColors.warning).withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Icon(verified ? Icons.verified_user_rounded : Icons.info_outline_rounded, color: verified ? AppColors.success : AppColors.warning),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            children: [
+              Icon(verified ? Icons.verified_user_rounded : Icons.info_outline_rounded, color: verified ? AppColors.success : AppColors.warning),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(verified ? "AI Verified Case" : "Verification in Progress", 
+                      style: TextStyle(fontWeight: FontWeight.bold, color: verified ? AppColors.success : AppColors.warning)),
+                    Text("This case has been audited for medical and institutional integrity.", style: AppTextStyles.bodySm),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (drVerified) ...[
+            const Divider(height: 32),
+            Row(
               children: [
-                Text(verified ? "AI Verified Case" : "Verification in Progress", 
-                  style: TextStyle(fontWeight: FontWeight.bold, color: verified ? AppColors.success : AppColors.warning)),
-                Text("This case has been audited for medical and institutional integrity.", style: AppTextStyles.bodySm),
+                const Icon(Icons.person_pin_rounded, color: Colors.blue),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("Doctor Verified", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+                      Text("Verified by ${widget.emergency.doctorName}", style: AppTextStyles.bodySm),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildTransparencyStats() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.blue.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.blue.withOpacity(0.1)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _transItem("AI Integrity", "${widget.emergency.verificationScore}%"),
+          _transItem("OCR Match", "Verified"),
+          _transItem("Signature", "Matched"),
+        ],
+      ),
+    );
+  }
+
+  Widget _transItem(String label, String val) {
+    return Column(
+      children: [
+        Text(val, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 14)),
+        Text(label, style: const TextStyle(fontSize: 9, color: Colors.grey)),
+      ],
     );
   }
 

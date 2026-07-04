@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -238,11 +237,17 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.auto_awesome_rounded, size: 10, color: AppColors.success),
-                          SizedBox(width: 4),
-                          Text("AI AUDITED", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
+                          const Icon(Icons.auto_awesome_rounded, size: 10, color: AppColors.success),
+                          const SizedBox(width: 4),
+                          const Text("AI AUDITED", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
+                          if (e.doctorName.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.verified_user_rounded, size: 10, color: Colors.blue),
+                            const SizedBox(width: 4),
+                            const Text("DR VERIFIED", style: TextStyle(color: Colors.blue, fontSize: 8, fontWeight: FontWeight.bold)),
+                          ],
                         ],
                       ),
                     ),

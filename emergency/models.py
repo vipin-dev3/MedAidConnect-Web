@@ -1,6 +1,6 @@
 from django.db import models
 from core.base_models import BaseModel
-from hospitals.models import Hospital
+from hospitals.models import Hospital, Doctor
 from accounts.models import User
 
 class EmergencyRequest(BaseModel):
@@ -39,5 +39,47 @@ class EmergencyRequest(BaseModel):
     extra_expenses = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_settled = models.BooleanField(default=False)
 
+    # Step 8: Verification Database
+    doctor = models.ForeignKey(
+        Doctor, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name="emergency_requests"
+    )
+
     def __str__(self):
         return self.patient_name
+
+class EmergencyVerification(BaseModel):
+    class Status(models.TextChoices):
+        VERIFIED = "VERIFIED", "Verified"
+        REJECTED = "REJECTED", "Rejected"
+        PENDING = "PENDING", "Pending"
+
+    emergency = models.OneToOneField(
+        EmergencyRequest,
+        on_delete=models.CASCADE,
+        related_name="verification_record"
+    )
+
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="verifications"
+    )
+
+    ocr_score = models.IntegerField(default=0)
+    signature_score = models.IntegerField(default=0)
+    overall_score = models.IntegerField(default=0)
+    verification_status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    metadata = models.JSONField(default=dict) # To store matched/missing fields
+
+    def __str__(self):
+        return f"Verification for {self.emergency.patient_name}"

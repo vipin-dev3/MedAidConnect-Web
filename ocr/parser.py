@@ -108,6 +108,30 @@ def extract_diagnosis(text):
     return ""
 
 
+def extract_registration_number(text):
+    patterns = [
+        r"Reg(?:istration)?(?:\s+No\.?|ist)?[:\s]+([A-Za-z0-9\-]+)",
+        r"Hospital\s+Reg[:\s]+([A-Za-z0-9\-]+)"
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+    return ""
+
+
+def extract_date(text, keyword):
+    patterns = [
+        rf"{keyword}[:\s]+(\d{{1,2}}[/\-]\d{{1,2}}[/\-]\d{{2,4}})",
+        rf"{keyword}[:\s]+(\d{{1,2}}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{{2,4}})"
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+    return ""
+
+
 def calculate_score(
     patient_name,
     hospital_name,

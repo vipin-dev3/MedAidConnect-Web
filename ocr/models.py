@@ -30,6 +30,21 @@ class OCRResult(BaseModel):
         blank=True
     )
 
+    registration_number = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    admission_date = models.CharField( # Storing as CharField for flexibility if date extraction fails
+        max_length=50,
+        blank=True
+    )
+
+    discharge_date = models.CharField(
+        max_length=50,
+        blank=True
+    )
+
     diagnosis = models.TextField(
         blank=True
     )

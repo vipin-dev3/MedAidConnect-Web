@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../models/user_model.dart';
 import '../../models/emergency_model.dart';
 import 'admin_ocr_review_screen.dart';
+import 'admin_verification_detail_screen.dart';
 import 'admin_revenue_screen.dart';
 import 'manage_hospitals_screen.dart';
 import 'manage_users_screen.dart';
@@ -305,9 +306,14 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
             width: 80,
             child: ElevatedButton(
               onPressed: () async {
+                // If it has a verification record, show the detail screen
                 final refresh = await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => AdminOCRReviewScreen(emergency: e)),
+                  MaterialPageRoute(
+                    builder: (_) => e.id.contains("-") // Crude check for UUID vs mock
+                        ? AdminVerificationDetailScreen(emergency: e)
+                        : AdminOCRReviewScreen(emergency: e),
+                  ),
                 );
                 if (refresh == true) loadDashboard();
               },

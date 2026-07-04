@@ -10,6 +10,7 @@ import 'hospital_ocr_history_screen.dart';
 import 'hospital_profile_screen.dart';
 import 'emergency_settlement_screen.dart';
 import 'hospital_payments_hub_screen.dart';
+import 'manage_doctors_screen.dart';
 
 class HospitalDashboardScreen extends StatefulWidget {
   const HospitalDashboardScreen({super.key});
@@ -183,6 +184,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         _actionBtn("New Case", Icons.add_box_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateEmergencyScreen()))),
         _actionBtn("Uploads", Icons.upload_file_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadReportsScreen()))),
         _actionBtn("OCR History", Icons.document_scanner_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalOCRHistoryScreen()))),
+        _actionBtn("Manage Doctors", Icons.people_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageDoctorsScreen()))),
         _actionBtn("Payments Hub", Icons.payments_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalPaymentsHubScreen()))),
         _actionBtn("Profile", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalProfileScreen()))),
       ],

@@ -1,4 +1,5 @@
 import hashlib
+import os
 from django.utils import timezone
 from .models import OCRResult
 from .parser import (
@@ -7,9 +8,11 @@ from .parser import (
     extract_doctor_name,
     extract_amount,
     extract_diagnosis,
+    extract_registration_number,
+    extract_date,
     calculate_score
 )
-from .cloud_vision_service import CloudVisionService
+from .offline_ocr_service import OfflineOCRService
 from .fraud_engine import (
     detect_fraud
 )
@@ -23,16 +26,16 @@ def get_file_hash(file_path):
     return sha256_hash.hexdigest()
 
 def run_ocr(medical_document):
-    image_path = medical_document.file.path
+    file_path = medical_document.file.path
     
     # 1. Phase 17: Duplicate Detection (Hashing)
-    file_hash = get_file_hash(image_path)
+    file_hash = get_file_hash(file_path)
     is_duplicate = OCRResult.objects.filter(file_hash=file_hash).exclude(document=medical_document).exists()
 
     try:
-        # Use upgraded Cloud Vision Service
-        vision_service = CloudVisionService()
-        text = vision_service.extract_text_from_image(image_path)
+        # Use Offline OCR Service (EasyOCR + OpenCV)
+        ocr_service = OfflineOCRService()
+        text = ocr_service.get_text(file_path)
     except Exception as e:
         text = f"OCR Error: {str(e)}"
 
@@ -42,6 +45,9 @@ def run_ocr(medical_document):
     doctor_name = extract_doctor_name(text)
     diagnosis = extract_diagnosis(text)
     amount = extract_amount(text)
+    reg_number = extract_registration_number(text)
+    admission_date = extract_date(text, "Admission")
+    discharge_date = extract_date(text, "Discharge")
 
     # 3. Preparation for Advanced Fraud Checks
     emergency = medical_document.emergency_request
@@ -70,6 +76,9 @@ def run_ocr(medical_document):
             "patient_name": patient_name,
             "hospital_name": hospital_name,
             "doctor_name": doctor_name,
+            "registration_number": reg_number,
+            "admission_date": admission_date,
+            "discharge_date": discharge_date,
             "diagnosis": diagnosis,
             "bill_amount": amount if amount else None,
             "verification_score": calculate_score(patient_name, hospital_name, diagnosis, amount),

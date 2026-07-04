@@ -3,8 +3,8 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Hospital
-from .serializers import HospitalSerializer
+from .models import Hospital, Doctor
+from .serializers import HospitalSerializer, DoctorSerializer
 from accounts.permissions import IsHospitalAdmin, IsSuperAdmin
 
 class HospitalViewSet(viewsets.ModelViewSet):
@@ -61,3 +61,30 @@ class HospitalViewSet(viewsets.ModelViewSet):
             hospital.bank_account.save(update_fields=["verified", "verification_status", "updated_at"])
 
         return Response(self.get_serializer(hospital).data, status=status.HTTP_200_OK)
+
+
+class DoctorViewSet(viewsets.ModelViewSet):
+    queryset = Doctor.objects.all().order_by("-created_at")
+    serializer_class = DoctorSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        if getattr(user, "role", "") == "SUPER_ADMIN":
+            return Doctor.objects.all().order_by("-created_at")
+        if getattr(user, "role", "") == "HOSPITAL_ADMIN" and hasattr(user, "hospital"):
+            return Doctor.objects.filter(hospital=user.hospital).order_by("-created_at")
+        return Doctor.objects.none()
+
+    def get_permissions(self):
+        if self.request.method in ["POST", "PUT", "PATCH", "DELETE"]:
+            return [IsHospitalAdmin()]
+        return [IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        # Automatically assign the hospital if the user is a Hospital Admin
+        user = self.request.user
+        if getattr(user, "role", "") == "HOSPITAL_ADMIN" and hasattr(user, "hospital"):
+            serializer.save(hospital=user.hospital)
+        else:
+            serializer.save()

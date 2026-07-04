@@ -55,6 +55,7 @@ class HospitalService {
     required String description,
     required double amountNeeded,
     required String priority,
+    String? doctorId,
   }) async {
     try {
       final response = await ApiService.dio.post(
@@ -65,10 +66,32 @@ class HospitalService {
           "description": description,
           "amount_needed": amountNeeded,
           "priority": priority,
+          if (doctorId != null) "doctor": doctorId,
         },
         options: await _options(),
       );
       return response.data['id'].toString();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyDocument({
+    required String emergencyId,
+    required String doctorId,
+    required String documentId,
+  }) async {
+    try {
+      final response = await ApiService.dio.post(
+        "/verify-document/",
+        data: {
+          "emergency_id": emergencyId,
+          "doctor_id": doctorId,
+          "document_id": documentId,
+        },
+        options: await _options(),
+      );
+      return response.data;
     } catch (e) {
       rethrow;
     }

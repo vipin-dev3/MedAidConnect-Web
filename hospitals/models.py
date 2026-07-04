@@ -106,3 +106,42 @@ class HospitalBankAccount(BaseModel):
 
     def __str__(self):
         return f"{self.hospital.name} - {self.masked_account_number()}"
+
+
+class Doctor(BaseModel):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        VERIFIED = "VERIFIED", "Verified"
+        REJECTED = "REJECTED", "Rejected"
+
+    hospital = models.ForeignKey(
+        Hospital,
+        on_delete=models.CASCADE,
+        related_name="doctors"
+    )
+
+    doctor_name = models.CharField(
+        max_length=255
+    )
+
+    registration_number = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    department = models.CharField(
+        max_length=255
+    )
+
+    signature_image = models.ImageField(
+        upload_to="signatures/"
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.VERIFIED  # Defaulting to verified as admin registers them
+    )
+
+    def __str__(self):
+        return f"{self.doctor_name} ({self.registration_number})"

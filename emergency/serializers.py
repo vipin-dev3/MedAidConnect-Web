@@ -1,9 +1,19 @@
 from rest_framework import serializers
 
 from .models import (
-    EmergencyRequest
+    EmergencyRequest,
+    EmergencyVerification
 )
 from documents.serializers import MedicalDocumentSerializer
+from hospitals.serializers import DoctorSerializer
+
+
+class EmergencyVerificationSerializer(serializers.ModelSerializer):
+    doctor_details = DoctorSerializer(source="doctor", read_only=True)
+
+    class Meta:
+        model = EmergencyVerification
+        fields = "__all__"
 
 
 class EmergencyRequestSerializer(
@@ -12,6 +22,8 @@ class EmergencyRequestSerializer(
     documents = MedicalDocumentSerializer(many=True, read_only=True)
     hospital_name = serializers.CharField(source="hospital.name", read_only=True)
     progress_percentage = serializers.SerializerMethodField()
+    verification_record = EmergencyVerificationSerializer(read_only=True)
+    doctor_name = serializers.CharField(source="doctor.doctor_name", read_only=True)
 
     class Meta:
 

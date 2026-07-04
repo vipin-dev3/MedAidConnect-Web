@@ -1,3 +1,23 @@
+class MedicalDocumentModel {
+  final String id;
+  final String documentType;
+  final String file;
+
+  MedicalDocumentModel({
+    required this.id,
+    required this.documentType,
+    required this.file,
+  });
+
+  factory MedicalDocumentModel.fromJson(Map<String, dynamic> json) {
+    return MedicalDocumentModel(
+      id: json["id"]?.toString() ?? "",
+      documentType: json["document_type"]?.toString() ?? "",
+      file: json["file"]?.toString() ?? "",
+    );
+  }
+}
+
 class EmergencyModel {
   final String id;
   final String patientName;
@@ -13,6 +33,8 @@ class EmergencyModel {
   final String priority;
   final bool isAiVerified;
   final int verificationScore;
+  final String doctorName;
+  final List<MedicalDocumentModel> documents;
 
   EmergencyModel({
     required this.id,
@@ -29,13 +51,18 @@ class EmergencyModel {
     required this.priority,
     this.isAiVerified = false,
     this.verificationScore = 0,
+    required this.doctorName,
+    required this.documents,
   });
 
   factory EmergencyModel.fromJson(Map<String, dynamic> json) {
     bool verified = json['ai_verified'] == true;
     int maxScore = json['verification_score'] ?? 0;
 
-    if (json['documents'] != null && (json['documents'] as List).isNotEmpty) {
+    List<MedicalDocumentModel> docs = [];
+    if (json['documents'] != null) {
+      docs = (json['documents'] as List).map((d) => MedicalDocumentModel.fromJson(d)).toList();
+      
       for (var doc in json['documents']) {
         if (doc['ocr_result'] != null) {
           if (doc['ocr_result']['is_verified'] == true) verified = true;
@@ -62,6 +89,8 @@ class EmergencyModel {
       priority: json["priority"]?.toString() ?? "",
       isAiVerified: verified,
       verificationScore: maxScore,
+      doctorName: json["doctor_name"]?.toString() ?? "",
+      documents: docs,
     );
   }
 }
