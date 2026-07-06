@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:path/path.dart' as path;
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
 import 'api_service.dart';
@@ -57,6 +58,7 @@ class HospitalService {
           "description": description,
           "amount_needed": amountNeeded,
           "priority": priority,
+          // ignore: use_null_aware_elements
           if (doctorId != null) "doctor": doctorId,
         },
       );
@@ -92,7 +94,7 @@ class HospitalService {
     required File file,
   }) async {
     try {
-      String fileName = file.path.split('/').last;
+      String fileName = path.basename(file.path);
       FormData formData = FormData.fromMap({
         "emergency_request": emergencyId,
         "document_type": documentType,

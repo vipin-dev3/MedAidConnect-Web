@@ -25,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primaryGold.withOpacity(0.08),
+                    AppColors.primaryGold.withValues(alpha: 0.08),
                     Colors.transparent,
                   ],
                 ),
@@ -33,11 +33,11 @@ class WelcomeScreen extends StatelessWidget {
             ),
           ),
           SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
               child: Column(
                 children: [
-                  const Spacer(),
+                  const SizedBox(height: 40),
                   
                   // 1. Premium Gold & White Logo (Standardized)
                   _buildStandardLogo(),
@@ -70,7 +70,7 @@ class WelcomeScreen extends StatelessWidget {
                   // 2. Hospital Transparency Features (The "Third Photo" features)
                   _buildTransparencyFeatureList(),
 
-                  const Spacer(),
+                  const SizedBox(height: 60),
 
                   // Get Started Button
                   SizedBox(
@@ -86,7 +86,7 @@ class WelcomeScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGold,
                         elevation: 4,
-                        shadowColor: AppColors.primaryGold.withOpacity(0.3),
+                        shadowColor: AppColors.primaryGold.withValues(alpha: 0.3),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                       child: Text("Get Started", style: AppTextStyles.button.copyWith(fontSize: 18)),
@@ -112,12 +112,12 @@ class WelcomeScreen extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryGold.withOpacity(0.15),
+            color: AppColors.primaryGold.withValues(alpha: 0.15),
             blurRadius: 40,
             spreadRadius: 5,
           )
         ],
-        border: Border.all(color: AppColors.primaryGold.withOpacity(0.1), width: 1.5),
+        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1), width: 1.5),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -133,7 +133,7 @@ class WelcomeScreen extends StatelessWidget {
             width: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primaryGold.withOpacity(0.05), width: 8),
+              border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.05), width: 8),
             ),
           ),
         ],
@@ -148,7 +148,7 @@ class WelcomeScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFAFAFA),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.black.withOpacity(0.03)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
       ),
       child: Column(
         children: [
@@ -172,7 +172,7 @@ class WelcomeScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10)],
           ),
           child: Icon(icon, color: AppColors.primaryGold, size: 20),
         ),

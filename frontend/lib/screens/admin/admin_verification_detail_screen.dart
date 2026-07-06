@@ -73,7 +73,7 @@ class _AdminVerificationDetailScreenState extends State<AdminVerificationDetailS
         children: [
           Row(
             children: [
-              CircleAvatar(backgroundColor: AppColors.primaryGold.withOpacity(0.1), child: const Icon(Icons.person, color: AppColors.primaryGold)),
+              CircleAvatar(backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1), child: const Icon(Icons.person, color: AppColors.primaryGold)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -208,9 +208,13 @@ class _AdminVerificationDetailScreenState extends State<AdminVerificationDetailS
       } else {
         await _adminService.rejectEmergencyRequest(widget.emergency.id, "Verification Failed");
       }
-      Navigator.pop(context, true);
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
     } catch (e) {
-      setState(() => _processing = false);
+      if (mounted) {
+        setState(() => _processing = false);
+      }
     }
   }
 }

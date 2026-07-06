@@ -9,6 +9,8 @@ import '../hospital/hospital_dashboard_screen.dart';
 import '../review/review_dashboard_screen.dart';
 import '../admin/super_admin_dashboard_screen.dart';
 import '../../models/user_model.dart';
+import 'register_donor_screen.dart';
+import 'register_hospital_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -43,7 +45,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Widget destination;
       
-      // Robust role-based routing
       if (role.contains("HOSPITAL")) {
         destination = const HospitalDashboardScreen();
       } else if (role.contains("REVIEW")) {
@@ -55,8 +56,6 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         destination = const MainNavigationScreen();
       }
-
-      debugPrint("NAVIGATING TO => ${destination.runtimeType}");
 
       Navigator.pushAndRemoveUntil(
         context,
@@ -76,6 +75,28 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> loginWithGoogle() async {
+    try {
+      setState(() => loading = true);
+      await AuthService().loginWithGoogle();
+      
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   @override
   void dispose() {
     usernameController.dispose();
@@ -89,7 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          // Golden Wave Background
           Positioned(
             top: -100,
             right: -100,
@@ -113,9 +133,8 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  const SizedBox(height: 60),
+                  const SizedBox(height: 40),
 
-                  // Logo & Motto
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -158,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 48),
 
-                  // Welcome Section
+                  // 1. Traditional Login Section (Welcome Back)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Column(
@@ -170,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          "Login to continue your journey",
+                          "Login with your credentials",
                           style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
@@ -189,7 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ).animate().fadeIn(delay: const Duration(milliseconds: 600)),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
                   TextField(
                     controller: passwordController,
@@ -206,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => obscurePassword = !obscurePassword),
                       ),
                     ),
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 700)),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 650)),
 
                   const SizedBox(height: 16),
 
@@ -241,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 800)),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 700)),
 
                   const SizedBox(height: 32),
 
@@ -264,27 +283,65 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 24,
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
                             )
-                          : Text("Login", style: AppTextStyles.button),
+                          : Text("Login to Account", style: AppTextStyles.button),
                     ),
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 900)).scale(begin: const Offset(0.9, 0.9)),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 800)).scale(begin: const Offset(0.9, 0.9)),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 32),
 
-                  // Sign Up Link
+                  // 2. Google Login Section
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text("OR", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 850)),
+
+                  const SizedBox(height: 32),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: OutlinedButton.icon(
+                      onPressed: loading ? null : loginWithGoogle,
+                      icon: Image.network(
+                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_Logo.svg/24px-Google_Logo.svg.png',
+                        height: 24,
+                        errorBuilder: (context, error, stackTrace) => const Icon(Icons.login, color: AppColors.primaryGold),
+                      ),
+                      label: Text(
+                        "Continue with Google",
+                        style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        side: BorderSide(color: Colors.black.withValues(alpha: 0.1)),
+                      ),
+                    ),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 900)),
+
+                  const SizedBox(height: 48),
+
+                  // 3. Registration Section
+                  Text("New to MedAidConnect?", style: AppTextStyles.bodyMd),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text("Don't have an account? ", style: AppTextStyles.bodyMd),
-                      GestureDetector(
-                        onTap: () {},
-                        child: Text(
-                          "Sign Up",
-                          style: AppTextStyles.bodyMd.copyWith(
-                            color: AppColors.primaryGold,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      _registerLink("Register as Donor", () {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterDonorScreen()));
+                      }),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text("|", style: TextStyle(color: Colors.grey)),
                       ),
+                      _registerLink("Hospital Partner", () {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterHospitalScreen()));
+                      }),
                     ],
                   ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
 
@@ -294,6 +351,19 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _registerLink(String text, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Text(
+        text,
+        style: AppTextStyles.bodyMd.copyWith(
+          color: AppColors.primaryGold,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

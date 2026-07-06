@@ -90,7 +90,7 @@ class _PoolAllocationDialogState extends State<PoolAllocationDialog> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
                   child: const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primaryGold, size: 20),
                 ),
                 const SizedBox(width: 12),

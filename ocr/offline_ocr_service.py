@@ -5,11 +5,16 @@ from pdf2image import convert_from_path
 import os
 from django.conf import settings
 
-class OfflineOCRService:
-    def __init__(self):
-        # Initialize EasyOCR reader for English
-        self.reader = easyocr.Reader(['en'])
+# Initialize EasyOCR reader globally for English to avoid overhead
+_READER = None
 
+def _get_reader():
+    global _READER
+    if _READER is None:
+        _READER = easyocr.Reader(['en'])
+    return _READER
+
+class OfflineOCRService:
     def preprocess_image(self, image_path):
         """
         Preprocesses the image using OpenCV to enhance OCR results.
@@ -31,6 +36,9 @@ class OfflineOCRService:
 
         # 4. Deskew (Rotation correction)
         coords = np.column_stack(np.where(thresh > 0))
+        if coords.size == 0:
+            return thresh
+            
         angle = cv2.minAreaRect(coords)[-1]
         
         # minAreaRect angle logic
@@ -50,15 +58,16 @@ class OfflineOCRService:
         """
         Extracts text from an image file using EasyOCR.
         """
+        reader = _get_reader()
         # Option A: Use original image (EasyOCR often handles noise well)
         # Option B: Use preprocessed image
         processed_img = self.preprocess_image(image_path)
         
         if processed_img is not None:
             # EasyOCR can take numpy arrays directly
-            results = self.reader.readtext(processed_img, detail=0)
+            results = reader.readtext(processed_img, detail=0)
         else:
-            results = self.reader.readtext(image_path, detail=0)
+            results = reader.readtext(image_path, detail=0)
             
         return " ".join(results)
 

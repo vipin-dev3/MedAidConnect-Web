@@ -100,7 +100,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
               hintText: "Search patient or disease...",
               prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryGold),
               filled: true,
-              fillColor: Colors.black.withOpacity(0.03),
+              fillColor: Colors.black.withValues(alpha: 0.03),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
           ),
@@ -136,7 +136,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
           fontSize: 12,
         ),
         backgroundColor: Colors.white,
-        side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
+        side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
@@ -147,7 +147,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search_off_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.3)),
+          Icon(Icons.search_off_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text("No emergencies found", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
         ],
@@ -165,8 +165,8 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 20, offset: const Offset(0, 10))],
-        border: Border.all(color: Colors.black.withOpacity(0.04)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 20, offset: const Offset(0, 10))],
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
       ),
       child: InkWell(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EmergencyDetailScreen(emergency: e))),
@@ -180,7 +180,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
                     child: const Icon(Icons.emergency_rounded, color: AppColors.primaryGold, size: 24),
                   ),
                   const SizedBox(width: 16),
@@ -236,7 +236,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                   if (e.isAiVerified) 
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                       child: Row(
                         children: [
                           const Icon(Icons.auto_awesome_rounded, size: 10, color: AppColors.success),
@@ -268,7 +268,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
       child: Text(
         priority,
         style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),

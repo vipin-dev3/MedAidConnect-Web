@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/donor_dashboard_service.dart';
+import '../../services/dashboard_refresh_service.dart';
 import 'role_selection_screen.dart';
 
 class PooledFundScreen extends StatefulWidget {
@@ -34,12 +35,18 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
     _loadAllTransparencyData();
+    DashboardRefreshService.refreshNotifier.addListener(_onRefresh);
   }
 
   @override
   void dispose() {
+    DashboardRefreshService.refreshNotifier.removeListener(_onRefresh);
     _pulseController.dispose();
     super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) _loadAllTransparencyData();
   }
 
   Future<void> _loadAllTransparencyData() async {

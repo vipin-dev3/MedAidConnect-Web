@@ -1,8 +1,5 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/auth_service.dart';
@@ -196,6 +193,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
 
   Widget _buildBadgeAndStreakRow() {
     final String currentBadge = badge?.badge ?? "Bronze";
+    final int streakDays = badge?.streak ?? 0;
     
     return Row(
       children: [
@@ -211,7 +209,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         Expanded(
           child: _achievementCard(
             "Impact Streak", 
-            "0 Days", 
+            "$streakDays Days",
             Icons.local_fire_department_rounded, 
             Colors.orange
           ),
@@ -228,7 +226,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           )
@@ -293,7 +291,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           borderRadius: BorderRadius.circular(32),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 15,
               offset: const Offset(0, 8),
             )
@@ -305,7 +303,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.primaryGold.withOpacity(0.08),
+                color: AppColors.primaryGold.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: AppColors.primaryGold, size: 32),

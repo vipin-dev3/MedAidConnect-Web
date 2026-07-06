@@ -1,6 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from .models import FundRelease
 from emergency.models import EmergencyRequest
@@ -9,7 +9,7 @@ from django.db.models import Sum
 from .services import disburse_funds_to_hospital
 
 class PlatformTransparencyStatsView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
         total_disbursed = FundRelease.objects.aggregate(total=Sum("amount"))["total"] or 0

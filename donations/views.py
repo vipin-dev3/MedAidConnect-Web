@@ -173,7 +173,41 @@ class MonthlyDonationChartView(APIView):
 class DonorBadgesView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
-        return Response({"badge": "Bronze", "total_contributed": 0})
+        # 1. Rank based on total amount
+        pool_sum = PoolDonation.objects.filter(donor=request.user).aggregate(Sum('amount'))['amount__sum'] or 0
+        direct_sum = EmergencyDonation.objects.filter(donor=request.user).aggregate(Sum('amount'))['amount__sum'] or 0
+        total = float(pool_sum + direct_sum)
+        
+        badge = "Bronze"
+        if total >= 50000: badge = "Platinum"
+        elif total >= 10000: badge = "Gold"
+        elif total >= 5000: badge = "Silver"
+
+        # 2. Streak Calculation (Consecutive days of donation)
+        pool_dates = set(PoolDonation.objects.filter(donor=request.user).values_list('created_at__date', flat=True))
+        direct_dates = set(EmergencyDonation.objects.filter(donor=request.user).values_list('created_at__date', flat=True))
+        all_dates = sorted(pool_dates.union(direct_dates), reverse=True)
+        
+        streak = 0
+        if all_dates:
+            from datetime import date, timedelta
+            today = date.today()
+            # If the user hasn't donated today or yesterday, streak is broken
+            if all_dates[0] >= today - timedelta(days=1):
+                streak = 1
+                current = all_dates[0]
+                for d in all_dates[1:]:
+                    if d == current - timedelta(days=1):
+                        streak += 1
+                        current = d
+                    else:
+                        break
+        
+        return Response({
+            "badge": badge,
+            "total_contributed": total,
+            "streak": streak
+        })
 
 class PaymentFailedView(APIView):
     permission_classes = [IsAuthenticated, IsDonor]

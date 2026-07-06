@@ -75,7 +75,7 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
                       height: 250,
                       width: 220,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: AppColors.primaryGold, width: 3),
                         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],

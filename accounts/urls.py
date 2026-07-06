@@ -6,6 +6,7 @@ from .views import (
     ProfileView,
     AdminUserListView
 )
+from .google_auth_view import GoogleLoginView
 
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -46,5 +47,10 @@ urlpatterns = [
     path(
         "admin/users/",
         AdminUserListView.as_view()
+    ),
+    path(
+        "login/google/",
+        GoogleLoginView.as_view(),
+        name="google-login"
     ),
 ]

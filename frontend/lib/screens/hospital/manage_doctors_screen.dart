@@ -85,8 +85,10 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                     department: deptController.text,
                     signature: signatureFile!,
                   );
-                  Navigator.pop(context);
-                  _fetchDoctors();
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    _fetchDoctors();
+                  }
                 }
               },
               child: const Text("Register"),
@@ -115,7 +117,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.primaryGold.withOpacity(0.1),
+                          backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
                           child: const Icon(Icons.person, color: AppColors.primaryGold),
                         ),
                         title: Text(doctor['doctor_name'], style: const TextStyle(fontWeight: FontWeight.bold)),

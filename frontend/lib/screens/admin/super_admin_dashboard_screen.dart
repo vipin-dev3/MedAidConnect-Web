@@ -111,7 +111,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
             icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
             onPressed: () async {
               await AuthService().logout();
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
               }
             },
@@ -154,7 +154,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
           child: const Icon(Icons.waves_rounded, color: AppColors.primaryGold, size: 20),
         ),
         const SizedBox(width: 12),
@@ -195,8 +195,8 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       decoration: BoxDecoration(
         color: isHero ? color : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: isHero ? null : Border.all(color: Colors.black.withOpacity(0.05)),
-        boxShadow: isHero ? [BoxShadow(color: color.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))] : null,
+        border: isHero ? null : Border.all(color: Colors.black.withValues(alpha: 0.05)),
+        boxShadow: isHero ? [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8))] : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,7 +250,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withOpacity(0.05)),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -284,12 +284,12 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withOpacity(0.03)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
+            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
             child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
           ),
           const SizedBox(width: 16),
@@ -351,7 +351,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withOpacity(0.04)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,7 +359,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: Colors.blue.withOpacity(0.1),
+                backgroundColor: Colors.blue.withValues(alpha: 0.1),
                 child: const Icon(Icons.medical_services_rounded, color: Colors.blue, size: 20),
               ),
               const SizedBox(width: 16),
@@ -419,7 +419,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
     if (p == "HIGH") color = Colors.orange;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
       child: Text(p, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold)),
     );
   }

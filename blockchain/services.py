@@ -30,7 +30,7 @@ class BlockchainService:
             for d in PoolDonation.objects.all().order_by('-created_at')[:10]:
                 combined.append({
                     "type": "POOL_DEPOSIT",
-                    "donor": d.donor.username,
+                    "donor": d.donor.username if d.donor else "Anonymous",
                     "amount": float(d.amount),
                     "timestamp": int(d.created_at.timestamp()),
                     "tx_hash": d.blockchain_hash or f"0xsim_{str(d.id)[:8]}",
@@ -39,6 +39,7 @@ class BlockchainService:
             for d in EmergencyDonation.objects.all().order_by('-created_at')[:10]:
                 combined.append({
                     "type": "EMERGENCY_DONATION",
+                    "donor": d.donor.username if d.donor else "Anonymous",
                     "emergency": d.emergency.patient_name,
                     "hospital": d.hospital.name,
                     "amount": float(d.amount),

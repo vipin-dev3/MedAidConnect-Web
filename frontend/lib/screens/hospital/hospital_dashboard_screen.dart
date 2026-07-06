@@ -112,7 +112,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
             icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
             onPressed: () async {
               await AuthService().logout();
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
               }
             },

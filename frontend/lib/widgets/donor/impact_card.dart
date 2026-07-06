@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_colors.dart';
 
 class ImpactCard extends StatelessWidget {
   final double totalDonated;
@@ -36,7 +35,7 @@ class ImpactCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFD4A017).withOpacity(0.3),
+            color: const Color(0xFFD4A017).withValues(alpha: 0.3),
             blurRadius: 30,
             offset: const Offset(0, 15),
           )
@@ -48,7 +47,7 @@ class ImpactCard extends StatelessWidget {
           Text(
             "Your Impact",
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.8),
+              color: Colors.white.withValues(alpha: 0.8),
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -66,7 +65,7 @@ class ImpactCard extends StatelessWidget {
           Text(
             "Total Donated",
             style: GoogleFonts.poppins(
-              color: Colors.white.withOpacity(0.6),
+              color: Colors.white.withValues(alpha: 0.6),
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
@@ -96,7 +95,7 @@ class ImpactCard extends StatelessWidget {
                   Text(
                     "Lives Saved",
                     style: GoogleFonts.poppins(
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -106,7 +105,7 @@ class ImpactCard extends StatelessWidget {
               const SizedBox(width: 12),
               Icon(
                 Icons.verified_user_rounded,
-                color: Colors.white.withOpacity(0.4),
+                color: Colors.white.withValues(alpha: 0.4),
                 size: 20,
               ),
             ],
@@ -131,7 +130,7 @@ class ImpactCard extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.7),
+            color: Colors.white.withValues(alpha: 0.7),
             fontSize: 10,
             fontWeight: FontWeight.w500,
           ),

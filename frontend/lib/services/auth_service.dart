@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as path;
 // import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
@@ -66,7 +67,7 @@ class AuthService {
     String upiId = "",
   }) async {
     try {
-      String fileName = licenseFile.path.split('/').last;
+      String fileName = path.basename(licenseFile.path);
       FormData formData = FormData.fromMap({
         "username": username,
         "password": password,

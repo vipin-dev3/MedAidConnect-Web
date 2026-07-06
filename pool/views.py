@@ -3,7 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from .models import EmergencyPool, PoolAllocation
 from emergency.models import EmergencyRequest
 from accounts.permissions import IsSuperAdmin
@@ -11,7 +11,7 @@ from blockchain.services import BlockchainService
 from notifications.services import send_notification
 
 class PoolStatusView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
         pool = EmergencyPool.objects.first()
