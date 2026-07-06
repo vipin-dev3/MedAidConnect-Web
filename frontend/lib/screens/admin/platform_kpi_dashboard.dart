@@ -56,25 +56,25 @@ class _PlatformKPIDashboardState extends State<PlatformKPIDashboard> {
                   children: [
                     PremiumStatCard(
                       title: "Avg. Funding Time",
-                      value: kpis['avg_funding_time'],
+                      value: kpis['avg_funding_time']?.toString() ?? "N/A",
                       icon: Icons.timer_rounded,
                       color: Colors.blue,
                     ),
                     PremiumStatCard(
                       title: "AI Efficiency",
-                      value: kpis['verification_efficiency'],
+                      value: kpis['verification_efficiency']?.toString() ?? "N/A",
                       icon: Icons.bolt_rounded,
                       color: AppColors.success,
                     ),
                     PremiumStatCard(
                       title: "Active Cases",
-                      value: kpis['active_cases'].toString(),
+                      value: kpis['active_cases']?.toString() ?? "0",
                       icon: Icons.emergency_rounded,
                       color: Colors.redAccent,
                     ),
                     PremiumStatCard(
                       title: "Total Donors",
-                      value: kpis['total_donors'].toString(),
+                      value: kpis['total_donors']?.toString() ?? "0",
                       icon: Icons.people_rounded,
                       color: AppColors.primaryGold,
                     ),

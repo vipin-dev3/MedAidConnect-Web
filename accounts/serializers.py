@@ -1,6 +1,8 @@
+from django.db.models import Sum
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from hospitals.models import Hospital, HospitalBankAccount
+from donations.models import PoolDonation, EmergencyDonation
 
 User = get_user_model()
 
@@ -112,6 +114,8 @@ class HospitalRegisterSerializer(serializers.Serializer):
 class UserProfileSerializer(
     serializers.ModelSerializer
 ):
+    donated = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -123,5 +127,27 @@ class UserProfileSerializer(
             "phone",
             "role",
             "is_verified",
+            "donated",
+            "status",
             "created_at"
         ]
+
+    def get_donated(self, obj):
+        pool_total = PoolDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+        emergency_total = EmergencyDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+        total = pool_total + emergency_total
+        return f"₹{total:,.0f}"
+
+    def get_status(self, obj):
+        if obj.is_staff or obj.role == User.Role.SUPER_ADMIN:
+            return "Admin"
+        
+        # Calculate rank based on total donated
+        pool_total = PoolDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+        emergency_total = EmergencyDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+        total = pool_total + emergency_total
+        
+        if total >= 100000: return "Platinum"
+        if total >= 50000: return "Gold"
+        if total >= 10000: return "Silver"
+        return "Active"

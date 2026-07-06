@@ -70,6 +70,9 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
 
   Widget _buildHeroStats(Map<String, dynamic> data) {
     final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
+    final double revenue = double.tryParse(data['total_revenue']?.toString() ?? "0") ?? 0;
+    final String trend = data['revenue_trend']?.toString() ?? "0%";
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
@@ -93,7 +96,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            currencyFormat.format(data['total_revenue']),
+            currencyFormat.format(revenue),
             style: AppTextStyles.h1.copyWith(color: Colors.white, fontSize: 40),
           ),
           const SizedBox(height: 12),
@@ -109,7 +112,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
                 const Icon(Icons.trending_up_rounded, color: Colors.white, size: 16),
                 const SizedBox(width: 4),
                 Text(
-                  "${data['revenue_trend']} vs last month",
+                  "$trend vs last month",
                   style: AppTextStyles.bodySm.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -145,8 +148,8 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
               series: <CartesianSeries>[
                 SplineAreaSeries<dynamic, String>(
                   dataSource: dailyData,
-                  xValueMapper: (data, _) => data['day'],
-                  yValueMapper: (data, _) => data['value'],
+                  xValueMapper: (data, _) => data['day']?.toString() ?? "",
+                  yValueMapper: (data, _) => double.tryParse(data['value']?.toString() ?? "0") ?? 0,
                   gradient: LinearGradient(
                     colors: [AppColors.primaryGold.withValues(alpha: 0.3), AppColors.primaryGold.withValues(alpha: 0.0)],
                     begin: Alignment.topCenter,

@@ -185,26 +185,8 @@ class AuthService {
   }
 
   Future<UserModel> getProfile() async {
-
-    String? token =
-    await storage.read(
-      key: "access",
-    );
-
-    Response response =
-    await ApiService.dio.get(
-      "/profile/",
-      options: Options(
-        headers: {
-          "Authorization":
-          "Bearer $token",
-        },
-      ),
-    );
-
-    return UserModel.fromJson(
-      response.data,
-    );
+    Response response = await ApiService.dio.get("/profile/");
+    return UserModel.fromJson(response.data);
   }
 
   Future<void> logout() async {

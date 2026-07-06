@@ -7,6 +7,7 @@ import '../../core/constants/api_constants.dart';
 import '../../services/donation_service.dart';
 import '../../services/dashboard_refresh_service.dart';
 import '../../widgets/common/loading_overlay.dart';
+import '../../widgets/donation/payment_failed_dialog.dart';
 import 'payment_success_screen.dart';
 
 class GeneralPoolDonationScreen extends StatefulWidget {
@@ -22,13 +23,45 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
   final TextEditingController amountController = TextEditingController(text: "5000");
   bool loading = false;
   int selectedAmount = 5000;
+  String? lastOrderId;
 
   @override
   void initState() {
     super.initState();
     razorpay = Razorpay();
     razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (e) => {});
+    razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) async {
+    final String reason = response.message ?? "Payment unsuccessful.";
+    final int? code = response.code;
+
+    if (lastOrderId != null) {
+      String status = (code == 2) ? "CANCELLED" : "FAILED";
+      await donationService.paymentFailed(
+        orderId: lastOrderId!,
+        reason: reason,
+        status: status
+      );
+    }
+
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PaymentFailedDialog(
+          reason: reason,
+          onRetry: () {
+            Navigator.pop(context);
+            _pay();
+          },
+          onCancel: () {
+            Navigator.pop(context);
+          },
+        ),
+      );
+    }
   }
 
   @override
@@ -45,6 +78,7 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
     setState(() => loading = true);
     try {
       final order = await donationService.createOrder(amount: amount, emergencyId: null); // null means POOL
+      lastOrderId = order["id"];
       
       final options = {
         "key": ApiConstants.razorpayKey,

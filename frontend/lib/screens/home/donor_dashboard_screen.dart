@@ -20,6 +20,7 @@ import '../profile/profile_screen.dart';
 import '../main/notification_screen.dart';
 import '../../widgets/donor/impact_card.dart';
 import '../donation/general_pool_donation_screen.dart';
+import '../../services/donation_service.dart';
 
 class DonorDashboardScreen extends StatefulWidget {
   const DonorDashboardScreen({super.key});
@@ -30,6 +31,7 @@ class DonorDashboardScreen extends StatefulWidget {
 
 class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   final DonorDashboardService service = DonorDashboardService();
+  final DonationService _donationService = DonationService();
   late Future<void> dashboardData;
   
   DonorStatsModel? stats;
@@ -37,11 +39,13 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   List<DonationHistoryModel> history = [];
   List<EmergencyModel> activeEmergencies = [];
   DonorBadgeModel? badge;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
     dashboardData = loadAllData();
+    _donationService.retryPendingVerifications();
     DashboardRefreshService.refreshNotifier.addListener(_onRefresh);
   }
 
@@ -57,6 +61,8 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
 
   Future<void> loadAllData() async {
     try {
+      if (mounted) setState(() => _hasError = false);
+      
       final results = await Future.wait([
         AuthService().getProfile(),
         service.getStats(),
@@ -72,10 +78,12 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           history = results[2] as List<DonationHistoryModel>;
           activeEmergencies = (results[3] as List<EmergencyModel>).take(3).toList();
           badge = (results[4] as List<DonorBadgeModel>).first;
+          _hasError = false;
         });
       }
     } catch (e) {
       debugPrint("Dashboard error: $e");
+      if (mounted) setState(() => _hasError = true);
     }
   }
 
@@ -88,6 +96,26 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting && user == null) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primaryGold));
+          }
+
+          if (_hasError && user == null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
+                    const SizedBox(height: 16),
+                    const Text("Session Expired or Connection Error", style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    const Text("Please check your internet or log in again.", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                    const SizedBox(height: 24),
+                    ElevatedButton(onPressed: _onRefresh, child: const Text("Retry")),
+                  ],
+                ),
+              ),
+            );
           }
 
           return RefreshIndicator(

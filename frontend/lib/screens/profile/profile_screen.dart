@@ -370,7 +370,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (activeTab == "All") return true;
       if (activeTab == "Successful") return donation.paymentStatus.toUpperCase() == "SUCCESS";
       if (activeTab == "Pending") return donation.paymentStatus.toUpperCase() == "PENDING";
-      if (activeTab == "Failed") return donation.paymentStatus.toUpperCase() == "FAILED";
+      if (activeTab == "Failed") {
+        final s = donation.paymentStatus.toUpperCase();
+        return s == "FAILED" || s == "CANCELLED";
+      }
       return true;
     }).toList();
 
@@ -404,7 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildHistoryCard(DonationHistoryModel item, int index) {
     final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    final date = DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt);
+    final date = DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt.toLocal());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -499,8 +502,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _statusBadge(String status) {
     Color color = AppColors.success;
-    if (status.toUpperCase() == "PENDING") color = AppColors.warning;
-    if (status.toUpperCase() == "FAILED") color = AppColors.danger;
+    final s = status.toUpperCase();
+    if (s == "PENDING") color = AppColors.warning;
+    if (s == "FAILED" || s == "CANCELLED") color = AppColors.danger;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -509,7 +513,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        status.toUpperCase(),
+        s,
         style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
       ),
     );

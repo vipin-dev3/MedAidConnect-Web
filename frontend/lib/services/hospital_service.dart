@@ -3,14 +3,8 @@ import 'package:dio/dio.dart';
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
 import 'api_service.dart';
-import 'auth_service.dart';
 
 class HospitalService {
-  Future<Options> _options() async {
-    final token = await AuthService.storage.read(key: "access");
-    return Options(headers: {"Authorization": "Bearer $token"});
-  }
-
   Future<Map<String, dynamic>> getHospitalDashboardStats() async {
     try {
       final emergencies = await getHospitalEmergencies();
@@ -37,10 +31,7 @@ class HospitalService {
 
   Future<List<EmergencyModel>> getHospitalEmergencies() async {
     try {
-      final response = await ApiService.dio.get(
-        "/emergencies/",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/emergencies/");
       return (response.data as List)
           .map((item) => EmergencyModel.fromJson(item))
           .toList();
@@ -68,7 +59,6 @@ class HospitalService {
           "priority": priority,
           if (doctorId != null) "doctor": doctorId,
         },
-        options: await _options(),
       );
       return response.data['id'].toString();
     } catch (e) {
@@ -89,7 +79,6 @@ class HospitalService {
           "doctor_id": doctorId,
           "document_id": documentId,
         },
-        options: await _options(),
       );
       return response.data;
     } catch (e) {
@@ -113,20 +102,15 @@ class HospitalService {
       await ApiService.dio.post(
         "/documents/",
         data: formData,
-        options: await _options(),
       );
     } catch (e) {
       rethrow;
     }
   }
 
-  // Restoring missing method for Phase 3/4 history views
   Future<List<Map<String, dynamic>>> getOCRHistory() async {
     try {
-      final response = await ApiService.dio.get(
-        "/ocr-results/",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/ocr-results/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       rethrow;
@@ -135,10 +119,7 @@ class HospitalService {
 
   Future<HospitalModel> getHospitalProfile() async {
     try {
-      final response = await ApiService.dio.get(
-        "/hospitals/",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/hospitals/");
       final hospitals = (response.data as List);
       return HospitalModel.fromJson(hospitals.first);
     } catch (e) {
@@ -158,7 +139,6 @@ class HospitalService {
           "treatment_summary": summary,
           "extra_expenses": extraExpenses,
         },
-        options: await _options(),
       );
     } catch (e) {
       rethrow;
@@ -167,10 +147,7 @@ class HospitalService {
 
   Future<List<Map<String, dynamic>>> getReceivedPayments() async {
     try {
-      final response = await ApiService.dio.get(
-        "/hospital/payments/",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/hospital/payments/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       rethrow;

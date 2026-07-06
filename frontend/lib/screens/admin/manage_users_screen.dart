@@ -56,6 +56,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   }
 
   Widget _buildUserTile(Map<String, dynamic> u, int index) {
+    final String username = u['username']?.toString() ?? "User";
+    final String role = u['role']?.toString() ?? "N/A";
+    final String donated = u['donated']?.toString() ?? "₹0";
+    final String status = u['status']?.toString() ?? (u['is_verified'] == true ? "Verified" : "Active");
+    final String initial = username.isNotEmpty ? username[0].toUpperCase() : "U";
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -67,23 +73,23 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
         children: [
           CircleAvatar(
             backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
-            child: Text(u['username'][0].toUpperCase(), style: const TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+            child: Text(initial, style: const TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(u['username'], style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
-                Text(u['role'], style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary, fontSize: 10)),
+                Text(username, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+                Text(role, style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary, fontSize: 10)),
               ],
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(u['donated'], style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.bold, color: AppColors.darkGold)),
-              Text(u['status'], style: AppTextStyles.bodySm.copyWith(fontSize: 10, color: AppColors.success)),
+              Text(donated, style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.bold, color: AppColors.darkGold)),
+              Text(status, style: AppTextStyles.bodySm.copyWith(fontSize: 10, color: AppColors.success)),
             ],
           ),
           const SizedBox(width: 12),

@@ -1,21 +1,14 @@
-import 'package:dio/dio.dart';
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
 import 'api_service.dart';
-import 'auth_service.dart';
 
 class AdminService {
-  Future<Options> _options() async {
-    final token = await AuthService.storage.read(key: "access");
-    return Options(headers: {"Authorization": "Bearer $token"});
-  }
-
   Future<Map<String, dynamic>> getPlatformStats() async {
     try {
       final results = await Future.wait([
-        ApiService.dio.get("/hospitals/", options: await _options()),
-        ApiService.dio.get("/emergencies/", options: await _options()),
-        ApiService.dio.get("/pool/status/", options: await _options()),
+        ApiService.dio.get("/hospitals/"),
+        ApiService.dio.get("/emergencies/"),
+        ApiService.dio.get("/pool/status/"),
       ]);
 
       final hospitals = results[0].data as List;
@@ -39,7 +32,7 @@ class AdminService {
 
   Future<List<HospitalModel>> getAllHospitals() async {
     try {
-      final response = await ApiService.dio.get("/hospitals/", options: await _options());
+      final response = await ApiService.dio.get("/hospitals/");
       return (response.data as List).map((e) => HospitalModel.fromJson(e)).toList();
     } catch (e) {
       return [
@@ -66,7 +59,7 @@ class AdminService {
   }
 
   Future<List<EmergencyModel>> getAllEmergencies() async {
-    final response = await ApiService.dio.get("/emergencies/", options: await _options());
+    final response = await ApiService.dio.get("/emergencies/");
     return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
   }
 
@@ -75,7 +68,6 @@ class AdminService {
     await ApiService.dio.post(
       "/emergencies/$id/$action/",
       data: status == "REJECTED" ? {"reason": "Administrative rejection"} : {},
-      options: await _options(),
     );
   }
 
@@ -83,16 +75,12 @@ class AdminService {
     await ApiService.dio.post(
       "/hospitals/$id/${status ? "approve" : "reject"}/",
       data: status ? {} : {"reason": "Administrative rejection"},
-      options: await _options(),
     );
   }
 
   Future<List<Map<String, dynamic>>> getAuditLogs() async {
     try {
-      final response = await ApiService.dio.get(
-        "/audit-logs/",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/audit-logs/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       return [
@@ -116,10 +104,7 @@ class AdminService {
 
   Future<List<EmergencyModel>> getPendingReviewQueue() async {
     try {
-      final response = await ApiService.dio.get(
-        "/emergencies/?status=UNDER_REVIEW",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/emergencies/?status=UNDER_REVIEW");
       return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
     } catch (e) {
       rethrow;
@@ -128,10 +113,7 @@ class AdminService {
 
   Future<List<EmergencyModel>> getReviewAnalyticsQueue({String status = "UNDER_REVIEW"}) async {
     try {
-      final response = await ApiService.dio.get(
-        "/emergencies/?status=$status",
-        options: await _options(),
-      );
+      final response = await ApiService.dio.get("/emergencies/?status=$status");
       return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
     } catch (e) {
       return [];
@@ -145,7 +127,6 @@ class AdminService {
         data: {
           if (!approved) "reason": notes,
         },
-        options: await _options(),
       );
     } catch (e) {
       rethrow;
@@ -154,19 +135,17 @@ class AdminService {
 
   Future<List<Map<String, dynamic>>> getOCRResultsByEmergency(String emergencyId) async {
     try {
-      final response = await ApiService.dio.get("/emergencies/$emergencyId/", options: await _options());
+      final response = await ApiService.dio.get("/emergencies/$emergencyId/");
       final data = response.data;
       
       List<Map<String, dynamic>> results = [];
       
-      // 1. Check for older documents list
       if (data['documents'] != null) {
         results.addAll((data['documents'] as List)
             .where((doc) => doc['ocr_result'] != null)
             .map((doc) => doc['ocr_result'] as Map<String, dynamic>));
       }
       
-      // 2. Check for newer verification_record
       if (data['verification_record'] != null) {
         results.add(data['verification_record'] as Map<String, dynamic>);
       }
@@ -178,7 +157,7 @@ class AdminService {
   }
 
   Future<Map<String, dynamic>> getOCRResults(String documentId) async {
-    final response = await ApiService.dio.get("/ocr-results/", options: await _options());
+    final response = await ApiService.dio.get("/ocr-results/");
     final results = response.data as List;
     return results.firstWhere((r) => r['document'] == documentId, orElse: () => {});
   }
@@ -193,7 +172,7 @@ class AdminService {
 
   Future<Map<String, dynamic>> getRevenueStats() async {
     try {
-      final response = await ApiService.dio.get("/admin/revenue-stats/", options: await _options());
+      final response = await ApiService.dio.get("/admin/revenue-stats/");
       return response.data;
     } catch (e) {
       return {
@@ -214,7 +193,7 @@ class AdminService {
 
   Future<List<Map<String, dynamic>>> getAllUsers() async {
     try {
-      final response = await ApiService.dio.get("/admin/users/", options: await _options());
+      final response = await ApiService.dio.get("/admin/users/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       return [
@@ -227,7 +206,7 @@ class AdminService {
 
   Future<Map<String, dynamic>> getPlatformKPIs() async {
     try {
-      final response = await ApiService.dio.get("/admin/kpis/", options: await _options());
+      final response = await ApiService.dio.get("/admin/kpis/");
       return response.data;
     } catch (e) {
       return {
@@ -247,7 +226,6 @@ class AdminService {
           "emergency_id": emergencyId,
           "amount": amount,
         },
-        options: await _options(),
       );
       return true;
     } catch (e) {

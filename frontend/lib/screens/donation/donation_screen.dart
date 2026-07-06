@@ -10,6 +10,7 @@ import '../../models/emergency_model.dart';
 import '../../services/donation_service.dart';
 import '../../services/dashboard_refresh_service.dart';
 import '../../widgets/common/loading_overlay.dart';
+import '../../widgets/donation/payment_failed_dialog.dart';
 import 'payment_success_screen.dart';
 
 class DonationScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _DonationScreenState extends State<DonationScreen> {
   bool loading = false;
   int selectedAmount = 1000;
   String selectedMethod = "Razorpay";
+  String? lastOrderId;
 
   final List<int> presetAmounts = [500, 1000, 2000, 5000];
 
@@ -54,6 +56,7 @@ class _DonationScreenState extends State<DonationScreen> {
     try {
       setState(() => loading = true);
       final order = await donationService.createOrder(amount: amount, emergencyId: widget.emergency.id);
+      lastOrderId = order["id"];
       
       final options = {
         "key": ApiConstants.razorpayKey,
@@ -92,8 +95,40 @@ class _DonationScreenState extends State<DonationScreen> {
     }
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response.message ?? "Payment Failed")));
+  void _handlePaymentError(PaymentFailureResponse response) async {
+    final String reason = response.message ?? "Payment was unsuccessful. Please try again.";
+    final int? code = response.code;
+    
+    debugPrint("Razorpay Error: Code: $code, Message: $reason, Metadata: ${response.error}");
+
+    if (lastOrderId != null) {
+      String status = "FAILED";
+      // Razorpay code 2 is user cancelled/closed
+      if (code == 2) status = "CANCELLED";
+
+      await donationService.paymentFailed(
+        orderId: lastOrderId!,
+        reason: reason,
+        status: status
+      );
+    }
+
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PaymentFailedDialog(
+          reason: reason,
+          onRetry: () {
+            Navigator.pop(context);
+            createOrderAndPay();
+          },
+          onCancel: () {
+            Navigator.pop(context);
+          },
+        ),
+      );
+    }
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {

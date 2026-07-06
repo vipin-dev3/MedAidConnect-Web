@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
-from .models import PoolDonation, EmergencyDonation
+from .models import PoolDonation, EmergencyDonation, PendingDonation
 from .serializers import PoolDonationSerializer, EmergencyDonationSerializer, CreateOrderSerializer
 from .services import create_order, verify_signature
 from accounts.permissions import IsDonor, IsSuperAdmin
@@ -41,7 +41,20 @@ class CreateOrderView(APIView):
                 emergency = EmergencyRequest.objects.get(id=emergency_id)
                 if emergency.status != EmergencyRequest.Status.APPROVED:
                     return Response({"error": "Case is not active."}, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                emergency = None
+            
             order = create_order(amount)
+            
+            # Record Pending Donation
+            PendingDonation.objects.create(
+                donor=request.user,
+                emergency=emergency,
+                amount=Decimal(str(amount)),
+                razorpay_order_id=order["id"],
+                status=PendingDonation.Status.PENDING
+            )
+
             return Response(order)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -57,10 +70,22 @@ class VerifyPaymentView(APIView):
         if not all([order_id, payment_id, signature, amount]):
             return Response({"error": "Missing data"}, status=status.HTTP_400_BAD_REQUEST)
         try:
+            # Prevent Duplicate Verification
+            if PoolDonation.objects.filter(payment_id=payment_id).exists() or \
+               EmergencyDonation.objects.filter(payment_id=payment_id).exists():
+                return Response({"status": "Already Verified"}, status=status.HTTP_200_OK)
+
             verify_signature(order_id, payment_id, signature)
             decimal_amount = Decimal(str(amount))
             
             with transaction.atomic():
+                # Update Pending record
+                pending = PendingDonation.objects.filter(razorpay_order_id=order_id).first()
+                if pending:
+                    pending.status = PendingDonation.Status.SUCCESS
+                    pending.verified = True
+                    pending.save()
+
                 if emergency_id and str(emergency_id).strip():
                     emergency = EmergencyRequest.objects.select_for_update().get(id=emergency_id)
                     EmergencyDonation.objects.create(
@@ -110,11 +135,33 @@ class UnifiedDonationHistoryView(APIView):
     def get(self, request):
         pool_donations = PoolDonation.objects.filter(donor=request.user).order_by("-created_at")
         emergency_donations = EmergencyDonation.objects.filter(donor=request.user).select_related('emergency', 'emergency__hospital').order_by("-created_at")
+        
+        # Include Pending, Failed and Cancelled attempts from PendingDonation
+        other_attempts = PendingDonation.objects.filter(
+            donor=request.user
+        ).exclude(status=PendingDonation.Status.SUCCESS).order_by("-created_at")
+
         history = []
         for d in pool_donations:
             history.append({"id": str(d.id), "patient_name": "Global Emergency Pool", "disease": "General Platform Support", "hospital": "MedAidConnect", "amount": float(d.amount), "payment_status": d.status, "type": "POOL", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
         for d in emergency_donations:
             history.append({"id": str(d.id), "patient_name": d.emergency.patient_name, "disease": d.emergency.disease, "hospital": d.hospital.name, "amount": float(d.amount), "payment_status": d.status, "type": "EMERGENCY", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
+        
+        for f in other_attempts:
+            name = f.emergency.patient_name if f.emergency else "Global Emergency Pool"
+            hosp = f.emergency.hospital.name if f.emergency else "MedAidConnect"
+            history.append({
+                "id": str(f.id), 
+                "patient_name": name, 
+                "disease": "Payment Attempt", 
+                "hospital": hosp, 
+                "amount": float(f.amount), 
+                "payment_status": f.status, 
+                "type": "POOL" if not f.emergency else "EMERGENCY", 
+                "blockchain_transaction_hash": None, 
+                "created_at": f.created_at
+            })
+
         history.sort(key=lambda x: x['created_at'], reverse=True)
         return Response(history)
 
@@ -127,3 +174,20 @@ class DonorBadgesView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         return Response({"badge": "Bronze", "total_contributed": 0})
+
+class PaymentFailedView(APIView):
+    permission_classes = [IsAuthenticated, IsDonor]
+
+    def post(self, request):
+        order_id = request.data.get("order_id")
+        reason = request.data.get("reason", "Unknown failure")
+        status_val = request.data.get("status", "FAILED")
+
+        pending = PendingDonation.objects.filter(razorpay_order_id=order_id).first()
+        if pending:
+            pending.status = status_val
+            pending.failure_reason = reason
+            pending.save()
+            logger.warning(f"Payment {status_val}: Order {order_id}, Reason: {reason}")
+        
+        return Response({"status": "recorded"})
