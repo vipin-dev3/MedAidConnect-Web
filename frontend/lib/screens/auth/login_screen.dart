@@ -320,6 +320,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ).animate().fadeIn(delay: const Duration(milliseconds: 900)),
 
+                  const SizedBox(height: 12),
+
+                  Text(
+                    "Note: Google Login is reserved for Donors",
+                    style: AppTextStyles.label.copyWith(color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 950)),
+
                   const SizedBox(height: 48),
 
                   // 3. Registration Section

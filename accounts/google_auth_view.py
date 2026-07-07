@@ -26,17 +26,26 @@ class GoogleLoginView(APIView):
             first_name = idinfo.get('given_name', '')
             last_name = idinfo.get('family_name', '')
             
-            # Check if user exists, otherwise create
-            user, created = User.objects.get_or_create(
-                email=email,
-                defaults={
-                    'username': email.split('@')[0], # Fallback username
-                    'first_name': first_name,
-                    'last_name': last_name,
-                    'role': User.Role.DONOR, # Google login defaults to Donor
-                    'is_verified': True
-                }
-            )
+            # Check if user exists
+            user = User.objects.filter(email=email).first()
+            
+            if user:
+                # If user exists but is NOT a donor, reject Google login
+                if user.role != User.Role.DONOR:
+                    return Response(
+                        {'error': 'Google login is only available for Donors. Please use your credentials.'}, 
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+            else:
+                # Create new user as Donor
+                user = User.objects.create(
+                    email=email,
+                    username=email.split('@')[0],
+                    first_name=first_name,
+                    last_name=last_name,
+                    role=User.Role.DONOR,
+                    is_verified=True
+                )
 
             # Generate JWT tokens
             refresh = RefreshToken.for_user(user)

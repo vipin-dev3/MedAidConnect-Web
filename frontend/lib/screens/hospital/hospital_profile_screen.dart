@@ -58,7 +58,8 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
                 const SizedBox(height: 32),
                 _buildFeedbackTile(),
                 const SizedBox(height: 40),
-                _buildEditButton(),
+                // Hospital Admins cannot edit their own profile directly.
+                // They must request changes from the Super Admin.
               ],
             ),
           );
@@ -172,7 +173,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text("Institution Feedback", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                  Text("Share suggestions for the platform", style: AppTextStyles.bodySm),
+                  Text("Share suggestions or request profile changes", style: AppTextStyles.bodySm),
                 ],
               ),
             ),
@@ -180,18 +181,6 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildEditButton() {
-    return OutlinedButton(
-      onPressed: () {},
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        side: const BorderSide(color: AppColors.primaryGold),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      child: const Text("Edit Details", style: TextStyle(color: AppColors.primaryGold)),
     );
   }
 }

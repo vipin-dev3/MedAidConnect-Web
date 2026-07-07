@@ -175,19 +175,7 @@ class AdminService {
       final response = await ApiService.dio.get("/admin/revenue-stats/");
       return response.data;
     } catch (e) {
-      return {
-        "total_revenue": 125400.0,
-        "revenue_trend": "+12.5%",
-        "daily_data": [
-          {"day": "Mon", "value": 12000},
-          {"day": "Tue", "value": 15000},
-          {"day": "Wed", "value": 8000},
-          {"day": "Thu", "value": 22000},
-          {"day": "Fri", "value": 18000},
-          {"day": "Sat", "value": 25000},
-          {"day": "Sun", "value": 25400},
-        ]
-      };
+      rethrow;
     }
   }
 

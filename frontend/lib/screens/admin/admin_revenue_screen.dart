@@ -46,6 +46,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
 
           final data = snapshot.data!;
           final dailyData = data['daily_data'] as List;
+          final recentTransactions = data['recent_transactions'] as List;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -58,7 +59,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
                 const SizedBox(height: 32),
                 _buildSectionTitle("Transaction History"),
                 const SizedBox(height: 16),
-                _buildRecentTransactions(),
+                _buildRecentTransactions(recentTransactions),
                 const SizedBox(height: 40),
               ],
             ),
@@ -170,12 +171,8 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
     return Text(title, style: AppTextStyles.h3);
   }
 
-  Widget _buildRecentTransactions() {
-    final transactions = [
-      {"user": "VIPIN1", "amount": 5000, "tip": 500, "date": "10:45 AM"},
-      {"user": "USER12", "amount": 12000, "tip": 1200, "date": "09:30 AM"},
-      {"user": "ANON", "amount": 1000, "tip": 50, "date": "Yesterday"},
-    ];
+  Widget _buildRecentTransactions(List transactions) {
+    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
 
     return Column(
       children: transactions.map((t) => Container(
@@ -197,16 +194,16 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t['user'] as String, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
-                  Text("Total: ₹${t['amount']}", style: AppTextStyles.bodySm),
+                  Text(t['user']?.toString() ?? "ANON", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+                  Text("Total: ${currencyFormat.format(double.tryParse(t['amount']?.toString() ?? "0") ?? 0)}", style: AppTextStyles.bodySm),
                 ],
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text("+₹${t['tip']}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.success, fontWeight: FontWeight.bold)),
-                Text(t['date'] as String, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
+                Text("+${currencyFormat.format(double.tryParse(t['tip']?.toString() ?? "0") ?? 0)}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.success, fontWeight: FontWeight.bold)),
+                Text(t['date']?.toString() ?? "", style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
               ],
             ),
           ],

@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/admin_service.dart';
 import '../../models/hospital_model.dart';
+import 'admin_edit_hospital_screen.dart';
 
 class ManageHospitalsScreen extends StatefulWidget {
   const ManageHospitalsScreen({super.key});
@@ -98,7 +99,17 @@ class _ManageHospitalsScreenState extends State<ManageHospitalsScreen> {
               _buildMiniMetric("Reg No", h.registrationNumber),
               _buildMiniMetric("Contact", h.contactPhone),
               TextButton(
-                onPressed: () {},
+                onPressed: () async {
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => AdminEditHospitalScreen(hospital: h)),
+                  );
+                  if (result == true) {
+                    setState(() {
+                      _hospitalsFuture = _adminService.getAllHospitals();
+                    });
+                  }
+                },
                 child: Text("Manage", style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
               ),
             ],
