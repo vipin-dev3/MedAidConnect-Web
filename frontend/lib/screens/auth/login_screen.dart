@@ -36,31 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
         passwordController.text.trim(),
       );
 
-      final UserModel user = await AuthService().getProfile();
-      final String role = user.role.toUpperCase();
-      debugPrint("SUCCESSFUL LOGIN. ROLE: $role");
-
-      if (!mounted) return;
-
-      Widget destination;
-      
-      if (role.contains("HOSPITAL")) {
-        destination = const HospitalDashboardScreen();
-      } else if (role.contains("REVIEW")) {
-        destination = const ReviewDashboardScreen();
-      } else if (role.contains("ADMIN")) {
-        destination = const SuperAdminDashboardScreen();
-      } else if (role.contains("DONOR")) {
-        destination = const MainNavigationScreen();
-      } else {
-        destination = const MainNavigationScreen();
-      }
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => destination),
-        (route) => false,
-      );
+      await _navigateToDashboard();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -78,14 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       setState(() => loading = true);
       await AuthService().loginWithGoogle();
-      
-      if (!mounted) return;
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-        (route) => false,
-      );
+      await _navigateToDashboard();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,6 +63,34 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  Future<void> _navigateToDashboard() async {
+    final UserModel user = await AuthService().getProfile();
+    final String role = user.role.toUpperCase();
+    debugPrint("SUCCESSFUL LOGIN. ROLE: $role");
+
+    if (!mounted) return;
+
+    Widget destination;
+
+    if (role.contains("HOSPITAL")) {
+      destination = const HospitalDashboardScreen();
+    } else if (role.contains("REVIEW")) {
+      destination = const ReviewDashboardScreen();
+    } else if (role.contains("ADMIN")) {
+      destination = const SuperAdminDashboardScreen();
+    } else if (role.contains("DONOR")) {
+      destination = const MainNavigationScreen();
+    } else {
+      destination = const MainNavigationScreen();
+    }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
   }
 
   @override

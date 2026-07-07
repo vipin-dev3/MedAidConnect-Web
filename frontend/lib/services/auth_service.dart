@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as path;
-// import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
 
@@ -11,8 +11,37 @@ class AuthService {
   static const FlutterSecureStorage storage = FlutterSecureStorage();
 
   Future<void> loginWithGoogle() async {
-    // SSO logic temporarily disabled for stabilization
-    throw UnimplementedError("Google Login is being updated.");
+    try {
+      // Updated with the Client ID provided by the user (from the active project)
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        serverClientId: '862595503802-lcj44tvdp2i8acdn99scfn4uq2942vbf.apps.googleusercontent.com',
+      );
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+      
+      if (googleUser == null) return; // User cancelled
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        throw Exception("Failed to get ID Token from Google");
+      }
+
+      // Send token to backend
+      Response response = await ApiService.dio.post(
+        "/login/google/",
+        data: {"token": idToken},
+      );
+
+      // Save JWT tokens
+      await storage.write(key: "access", value: response.data["access"]);
+      await storage.write(key: "refresh", value: response.data["refresh"]);
+
+      debugPrint("GOOGLE LOGIN SUCCESSFUL");
+    } catch (e) {
+      debugPrint("GOOGLE LOGIN ERROR => $e");
+      throw Exception("Google Login Failed: ${e.toString()}");
+    }
   }
 
   Future<void> registerDonor({

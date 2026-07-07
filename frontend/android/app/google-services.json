@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "177047582793",
+    "project_id": "medaidconnect-7dfe0",
+    "storage_bucket": "medaidconnect-7dfe0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:177047582793:android:419933ef365db2edc36798",
+        "android_client_info": {
+          "package_name": "com.example.frontend"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTM-LDE_ydqvv7pN_qOKUnWvxsdirOYpk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
