@@ -9,8 +9,7 @@ import '../hospital/hospital_dashboard_screen.dart';
 import '../review/review_dashboard_screen.dart';
 import '../admin/super_admin_dashboard_screen.dart';
 import '../../models/user_model.dart';
-import 'register_donor_screen.dart';
-import 'register_hospital_screen.dart';
+import '../welcome/role_selection_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -329,21 +328,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   // 3. Registration Section
                   Text("New to MedAidConnect?", style: AppTextStyles.bodyMd),
                   const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _registerLink("Register as Donor", () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterDonorScreen()));
-                      }),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text("|", style: TextStyle(color: Colors.grey)),
-                      ),
-                      _registerLink("Hospital Partner", () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterHospitalScreen()));
-                      }),
-                    ],
-                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
+                  _registerLink("Sign Up", () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                    );
+                  }).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
 
                   const SizedBox(height: 40),
                 ],
