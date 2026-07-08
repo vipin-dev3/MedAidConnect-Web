@@ -49,7 +49,12 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error loading queue: $e"), backgroundColor: AppColors.danger),
+        );
+      }
     }
   }
 

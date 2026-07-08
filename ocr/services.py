@@ -81,7 +81,7 @@ def run_ocr(medical_document):
             "discharge_date": discharge_date,
             "diagnosis": diagnosis,
             "bill_amount": amount if amount else None,
-            "verification_score": calculate_score(patient_name, hospital_name, diagnosis, amount),
+            "verification_score": calculate_score(patient_name, hospital_name, diagnosis, amount, form_data=form_data),
             "is_verified": not fraud["is_duplicate"] and fraud["score"] < 20,
             "fraud_score": fraud["score"],
             "fraud_level": fraud["level"],

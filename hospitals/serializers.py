@@ -20,6 +20,9 @@ class DoctorSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("id", "created_at")
+        extra_kwargs = {
+            'hospital': {'required': False, 'allow_null': True}
+        }
 
 
 class HospitalBankAccountSerializer(serializers.ModelSerializer):

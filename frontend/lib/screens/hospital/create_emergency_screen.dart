@@ -117,14 +117,8 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
       }
       
       // 3. Trigger Offline AI Audit (Step 12 logic)
-      // Note: In a real flow, we'd wait for document IDs to be returned by the upload API.
-      // Since current uploadMedicalDocument returns void, we trigger verification via the backend signals 
-      // or a separate consolidated call if we had the IDs.
-      // For now, the backend 'run_ocr' already triggers evaluation. 
-      // I will add a call to our new '/api/verify-document/' if we want frontend-driven progress.
-      
-      // Let's assume the user wants the UI to wait for the result.
-      // We'll fetch the document list to get an ID for the AI Audit call.
+      // Optimized: Use the created ID directly for verification
+      // First, get document list for THIS specific emergency
       final emergencies = await _hospitalService.getHospitalEmergencies();
       final latest = emergencies.firstWhere((e) => e.id == emergencyId);
       
@@ -322,7 +316,14 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
       child: ElevatedButton(
         onPressed: _loading ? null : _submitRequest,
         child: _loading 
-          ? const CircularProgressIndicator(color: Colors.white) 
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                const SizedBox(width: 16),
+                Text("Running AI Audit...", style: AppTextStyles.button),
+              ],
+            )
           : Text("Run AI Audit & Submit", style: AppTextStyles.button),
       ),
     );

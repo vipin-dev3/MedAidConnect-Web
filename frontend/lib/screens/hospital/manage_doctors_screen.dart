@@ -37,65 +37,159 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
     final regController = TextEditingController();
     final deptController = TextEditingController();
     File? signatureFile;
+    bool registering = false;
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text("Register Doctor", style: AppTextStyles.h3),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(controller: nameController, decoration: const InputDecoration(labelText: "Doctor Name")),
-                TextField(controller: regController, decoration: const InputDecoration(labelText: "Registration Number")),
-                TextField(controller: deptController, decoration: const InputDecoration(labelText: "Department")),
-                const SizedBox(height: 20),
-                signatureFile == null
-                    ? ElevatedButton.icon(
-                        onPressed: () async {
-                          FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image);
-                          if (result != null) {
-                            setDialogState(() => signatureFile = File(result.files.single.path!));
-                          }
-                        },
-                        icon: const Icon(Icons.upload),
-                        label: const Text("Upload Signature"),
-                      )
-                    : Column(
-                        children: [
-                          Image.file(signatureFile!, height: 100),
-                          TextButton(
-                            onPressed: () => setDialogState(() => signatureFile = null),
-                            child: const Text("Remove"),
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F1E8), // Match the cream background in screenshot
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Register Doctor", style: AppTextStyles.h3.copyWith(color: AppColors.textPrimary)),
+                  const SizedBox(height: 24),
+                  _buildDialogField("Doctor Name", nameController),
+                  const SizedBox(height: 16),
+                  _buildDialogField("Registration Number", regController),
+                  const SizedBox(height: 16),
+                  _buildDialogField("Department", deptController),
+                  const SizedBox(height: 24),
+                  signatureFile == null
+                      ? GestureDetector(
+                          onTap: () async {
+                            FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image);
+                            if (result != null) {
+                              setDialogState(() => signatureFile = File(result.files.single.path!));
+                            }
+                          },
+                          child: Container(
+                            height: 120,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.upload_file_rounded, color: AppColors.primaryGold, size: 32),
+                                SizedBox(height: 8),
+                                Text("Upload Signature", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                              ],
+                            ),
                           ),
-                        ],
+                        )
+                      : Column(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.file(signatureFile!, height: 100, fit: BoxFit.cover),
+                            ),
+                            TextButton(
+                              onPressed: () => setDialogState(() => signatureFile = null),
+                              child: const Text("Remove", style: TextStyle(color: AppColors.primaryGold)),
+                            ),
+                          ],
+                        ),
+                  const SizedBox(height: 32),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: registering ? null : () => Navigator.pop(context),
+                        child: const Text("Cancel", style: TextStyle(color: AppColors.primaryGold)),
                       ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: registering ? null : () async {
+                        if (nameController.text.trim().isEmpty || 
+                            regController.text.trim().isEmpty || 
+                            deptController.text.trim().isEmpty || 
+                            signatureFile == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Please fill all fields and upload signature")),
+                          );
+                          return;
+                        }
+
+                        setDialogState(() => registering = true);
+                        try {
+                          await _doctorService.registerDoctor(
+                            name: nameController.text.trim(),
+                            regNo: regController.text.trim(),
+                            department: deptController.text.trim(),
+                            signature: signatureFile!,
+                          );
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            _fetchDoctors();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text("Doctor registered successfully"), backgroundColor: AppColors.success),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            setDialogState(() => registering = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Registration Failed: ${e.toString().replaceAll("Exception: ", "")}"), backgroundColor: AppColors.danger),
+                            );
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGold,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        elevation: 0,
+                      ),
+                      child: registering 
+                        ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text("Register", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
-            ElevatedButton(
-              onPressed: () async {
-                if (nameController.text.isNotEmpty && signatureFile != null) {
-                  await _doctorService.registerDoctor(
-                    name: nameController.text,
-                    regNo: regController.text,
-                    department: deptController.text,
-                    signature: signatureFile!,
-                  );
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    _fetchDoctors();
-                  }
-                }
-              },
-              child: const Text("Register"),
-            ),
-          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDialogField(String label, TextEditingController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 4),
+          child: Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        ),
+        TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.05))),
+          ),
+        ),
+      ],
     );
   }
 

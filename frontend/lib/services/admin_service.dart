@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
 import 'api_service.dart';
@@ -114,8 +115,10 @@ class AdminService {
   Future<List<EmergencyModel>> getReviewAnalyticsQueue({String status = "UNDER_REVIEW"}) async {
     try {
       final response = await ApiService.dio.get("/emergencies/?status=$status");
+      debugPrint("ReviewQueue API: Status=$status, StatusCode=${response.statusCode}, Length=${(response.data as List).length}");
       return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
     } catch (e) {
+      debugPrint("ReviewQueue API Error: $e");
       return [];
     }
   }
