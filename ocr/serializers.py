@@ -20,7 +20,8 @@ class OCRResultSummarySerializer(serializers.ModelSerializer):
             "hospital_trust_score",
             "doctor_verified",
             "signature_detected",
-            "signatory_verified"
+            "signatory_verified",
+            "extracted_text"
         )
 
 class OCRResultSerializer(serializers.ModelSerializer):

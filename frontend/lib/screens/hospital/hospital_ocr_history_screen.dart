@@ -190,6 +190,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
             ),
           ],
           const Divider(height: 32),
+          _buildDebugView(data),
           Row(
             children: [
               Icon(Icons.analytics_outlined, size: 14, color: AppColors.primaryGold.withValues(alpha: 0.6)),
@@ -208,9 +209,9 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
   Widget _buildStructuredDetails(Map<String, dynamic> data) {
     return Column(
       children: [
-        _detailRow(Icons.person_rounded, "Patient", data['patient_name'] ?? "Not found"),
+        _detailRow(Icons.person_rounded, "Patient", data['patient_name']?.toString().isEmpty == true ? "Not found" : data['patient_name']),
         _detailRow(Icons.local_hospital_rounded, "Hospital", data['hospital_name'] ?? "Not found"),
-        _detailRow(Icons.medical_services_rounded, "Doctor", data['doctor_name'] ?? "Not found"),
+        _detailRow(Icons.medical_services_rounded, "Doctor", data['doctor_name']?.toString().isEmpty == true ? "Not found" : data['doctor_name']),
         _detailRow(Icons.description_rounded, "Diagnosis", data['diagnosis'] ?? "Not found"),
         _detailRow(
           Icons.draw_rounded, 
@@ -219,6 +220,28 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
           isStatus: true,
           statusColor: data['signature_detected'] == true ? AppColors.success : AppColors.danger,
         ),
+      ],
+    );
+  }
+
+  Widget _buildDebugView(Map<String, dynamic> data) {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text("Debug: Raw AI Data", style: AppTextStyles.bodySm.copyWith(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 10)),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            data['extracted_text'] ?? "No raw data captured.",
+            style: TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.grey.shade700),
+          ),
+        ),
+        const SizedBox(height: 16),
       ],
     );
   }

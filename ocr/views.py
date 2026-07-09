@@ -59,7 +59,12 @@ class VerifyDocumentView(APIView):
 
         # 1. OCR Extraction
         ocr_service = OfflineOCRService()
-        extracted_text = ocr_service.get_text(document.file.path)
+        try:
+            extracted_text, signatures = ocr_service.get_text(document.file.path)
+        except (ValueError, TypeError):
+            # Fallback if get_text returns only 1 value (compatibility)
+            extracted_text = ocr_service.get_text(document.file.path)
+            signatures = {"doctor": False, "signatory": False}
         
         # Simple extraction for comparison (can reuse ocr/parser.py logic)
         from .parser import extract_patient_name, extract_amount

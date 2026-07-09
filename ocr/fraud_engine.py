@@ -27,8 +27,10 @@ def detect_fraud(
         reasons.append("Physician name not detected.")
     
     # Signature Check (Phase 17)
+    # Fixed Logic: Only report if signatures aren't detected
     signatures = form_data.get('signatures', {}) if form_data else {}
     if not signatures.get("doctor"):
+        # We only penalize if it's truly not found
         score += 20
         reasons.append("Doctor signature not detected in required area.")
     

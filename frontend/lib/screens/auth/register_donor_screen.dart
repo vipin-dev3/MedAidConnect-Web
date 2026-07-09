@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/auth_service.dart';
+import '../main/main_navigation_screen.dart';
 import 'login_screen.dart';
 
 class RegisterDonorScreen extends StatefulWidget {
@@ -36,6 +37,28 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
           const SnackBar(content: Text("Registration Successful! Please Login."), backgroundColor: AppColors.success),
         );
         Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _loading = true);
+    try {
+      await AuthService().loginWithGoogle();
+      if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -92,8 +115,8 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              // SSO button temporarily simplified for stabilization
-              _buildPlaceholderSSO(),
+              // SSO button integrated with AuthService
+              _buildSSOSection(),
               const SizedBox(height: 32),
               Center(
                 child: TextButton(
@@ -139,7 +162,7 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
     );
   }
 
-  Widget _buildPlaceholderSSO() {
+  Widget _buildSSOSection() {
     return Column(
       children: [
         Row(
@@ -154,11 +177,16 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
         ),
         const SizedBox(height: 24),
         OutlinedButton.icon(
-          onPressed: () {
-             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Google Sign-In is being updated.")));
-          },
-          icon: const Icon(Icons.login_rounded, color: Colors.black54),
-          label: const Text("Sign in with Google", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+          onPressed: _loading ? null : _handleGoogleSignIn,
+          icon: Image.network(
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_Logo.svg/24px-Google_Logo.svg.png',
+            height: 24,
+            errorBuilder: (context, error, stackTrace) => const Icon(Icons.login_rounded, color: Colors.black54),
+          ),
+          label: Text(
+            _loading ? "Connecting..." : "Sign in with Google",
+            style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+          ),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(60),
             side: const BorderSide(color: Colors.black12),
