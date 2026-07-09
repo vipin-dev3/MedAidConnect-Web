@@ -6,7 +6,7 @@ from .views import (
     ProfileView,
     AdminUserListView
 )
-from .admin_views import AdminRevenueStatsView
+from .admin_views import AdminRevenueStatsView, AdminKPIView
 from .google_auth_view import GoogleLoginView
 
 from rest_framework_simplejwt.views import (
@@ -53,6 +53,11 @@ urlpatterns = [
         "admin/revenue-stats/",
         AdminRevenueStatsView.as_view(),
         name="admin-revenue-stats"
+    ),
+    path(
+        "admin/kpis/",
+        AdminKPIView.as_view(),
+        name="admin-kpis"
     ),
     path(
         "login/google/",

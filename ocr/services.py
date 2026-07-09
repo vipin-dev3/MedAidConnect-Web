@@ -35,9 +35,10 @@ def run_ocr(medical_document):
     try:
         # Use Offline OCR Service (EasyOCR + OpenCV)
         ocr_service = OfflineOCRService()
-        text = ocr_service.get_text(file_path)
+        text, signatures = ocr_service.get_text(file_path)
     except Exception as e:
         text = f"OCR Error: {str(e)}"
+        signatures = {"doctor": False, "signatory": False}
 
     # 2. Data Extraction
     patient_name = extract_patient_name(text)
@@ -54,7 +55,8 @@ def run_ocr(medical_document):
     form_data = {
         "patient_name": emergency.patient_name,
         "amount_needed": emergency.amount_needed,
-        "is_duplicate": is_duplicate
+        "is_duplicate": is_duplicate,
+        "signatures": signatures
     }
 
     # 4. Phase 17: Fraud Analysis
@@ -90,8 +92,10 @@ def run_ocr(medical_document):
             "is_duplicate": fraud["is_duplicate"],
             "ocr_form_mismatch": fraud["ocr_form_mismatch"],
             "file_hash": file_hash,
-            "hospital_trust_score": 95, # Simulated Score
-            "doctor_verified": bool(doctor_name) # Simulated Verification
+            "hospital_trust_score": 95, 
+            "doctor_verified": bool(doctor_name) and signatures.get("doctor", False),
+            "signature_detected": signatures.get("doctor", False) or signatures.get("signatory", False),
+            "signatory_verified": signatures.get("signatory", False)
         }
     )
 

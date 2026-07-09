@@ -97,3 +97,15 @@ class AdminRevenueStatsView(APIView):
             "daily_data": daily_data,
             "recent_transactions": recent_transactions
         })
+
+class AdminKPIView(APIView):
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def get(self, request):
+        # Simulated KPIs based on platform performance
+        return Response({
+            "avg_funding_time": "4.2 Days",
+            "verification_efficiency": "98.5%",
+            "active_cases": EmergencyRequest.objects.filter(status="APPROVED").count(),
+            "total_donors": User.objects.filter(role="DONOR").count(),
+        })

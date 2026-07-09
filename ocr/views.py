@@ -12,9 +12,20 @@ from .offline_ocr_service import OfflineOCRService
 from .verification_service import VerificationService
 from documents.models import MedicalDocument
 
-class OCRResultViewSet(viewsets.ReadOnlyModelViewSet):
+from rest_framework import viewsets, permissions, status
+from rest_framework.response import Response
+from .models import OCRResult
+from .serializers import OCRResultSerializer, OCRResultSummarySerializer
+from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
+
+class OCRResultViewSet(viewsets.ModelViewSet):
     queryset = OCRResult.objects.all().order_by("-created_at")
     serializer_class = OCRResultSerializer
+
+    def get_permissions(self):
+        if self.action in ["destroy"]:
+            return [permissions.IsAuthenticated(), (IsSuperAdmin | IsHospitalAdmin)()]
+        return [permissions.IsAuthenticated()]
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):

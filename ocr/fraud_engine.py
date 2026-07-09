@@ -24,7 +24,17 @@ def detect_fraud(
     
     if not doctor_name:
         score += 15
-        reasons.append("Physician signature/name not detected.")
+        reasons.append("Physician name not detected.")
+    
+    # Signature Check (Phase 17)
+    signatures = form_data.get('signatures', {}) if form_data else {}
+    if not signatures.get("doctor"):
+        score += 20
+        reasons.append("Doctor signature not detected in required area.")
+    
+    if not signatures.get("signatory"):
+        score += 15
+        reasons.append("Authorized signatory stamp/signature missing.")
 
     if not patient_name:
         score += 20

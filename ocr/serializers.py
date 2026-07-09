@@ -18,7 +18,9 @@ class OCRResultSummarySerializer(serializers.ModelSerializer):
             "is_duplicate",
             "ocr_form_mismatch",
             "hospital_trust_score",
-            "doctor_verified"
+            "doctor_verified",
+            "signature_detected",
+            "signatory_verified"
         )
 
 class OCRResultSerializer(serializers.ModelSerializer):

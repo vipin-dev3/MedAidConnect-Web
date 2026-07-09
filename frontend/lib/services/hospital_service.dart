@@ -119,6 +119,14 @@ class HospitalService {
     }
   }
 
+  Future<void> deleteOCRResult(String id) async {
+    try {
+      await ApiService.dio.delete("/ocr-results/$id/");
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   Future<HospitalModel> getHospitalProfile() async {
     try {
       final response = await ApiService.dio.get("/hospitals/");

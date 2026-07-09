@@ -1,31 +1,10 @@
 import re
 
 
-def extract_patient_name(text):
-    """
-    Improved extraction to handle noisy OCR like 'INFORMATION Patient Name Arjun Patel'
-    """
-    patterns = [
-        # Match "Patient Name" or "Name" followed by colon/space and then characters
-        r"Patient\s*Name\s*[:\s]*([A-Za-z ]+)",
-        r"Name\s*[:\s]*([A-Za-z ]+)",
-        # Specific match for the noisy pattern seen in screenshot
-        r"INFORMATION\s*Patient\s*Name\s*([A-Za-z ]+)",
-    ]
-
-    for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            name = match.group(1).strip()
-            # Clean up potential remaining noise like 'Age Gender' or 'Age /'
-            noise_pattern = r'\s+(?:Age|Gender|UHID|PAT|Gendcr)\b'
-            name = re.split(noise_pattern, name, flags=re.IGNORECASE)[0].strip()
-            return name
-
-    return ""
-
-
 def extract_hospital_name(text):
+    """
+    Extracts hospital name by matching against known list.
+    """
     hospitals = [
         "Apollo",
         "Fortis",
@@ -42,34 +21,108 @@ def extract_hospital_name(text):
     return ""
 
 
-def extract_doctor_name(text):
+def extract_patient_name(text):
+    """
+    Final refinement for patient name extraction.
+    Ensures 'Arjun Patel' is not truncated to just 'Patel'.
+    """
+    normalized = re.sub(r'\s+', ' ', text)
+    
     patterns = [
-        r"Dr\.?\s+([A-Za-z ]+)",
-        r"Doctor[:\s]+([A-Za-z ]+)"
+        # Explicit labels (Highest priority)
+        r"Patient\s*Name\s*[:\-\s]+([A-Za-z ]+)",
+        r"Name\s*[:\-\s]+([A-Za-z ]+)",
+        # Noisy pattern seen in screenshots
+        r"INFORMATION\s*Patient\s*Name\s*([A-Za-z ]+)",
     ]
 
     for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
+        match = re.search(pattern, normalized, re.IGNORECASE)
         if match:
-            return match.group(1).strip()
+            name = match.group(1).strip()
+            
+            # Use specific boundary list for truncation
+            stop_keywords = [
+                r'Age', r'Agc', r'Gender', r'Gendcr', r'UHID', r'PAT', r'Address', 
+                r'Date', r'Admission', r'Emergency', r'Contact', r'Phone', r'Birth'
+            ]
+            
+            for stop in stop_keywords:
+                parts = re.split(rf'\b{stop}\b', name, flags=re.IGNORECASE)
+                name = parts[0].strip()
+            
+            # Clean up noise
+            name = re.sub(r'^[^A-Za-z]+|[^A-Za-z]+$', '', name).strip()
+            
+            if len(name) > 2:
+                # If we found a multi-word name, return it
+                return name
+
+    return ""
+
+
+def extract_doctor_name(text):
+    """
+    Final refinement for doctor name extraction.
+    Prevents truncation to just 'ess' or roles.
+    """
+    normalized = re.sub(r'\s+', ' ', text)
+    
+    patterns = [
+        # Match 'Dr.' followed by name
+        r"Dr\.?\s*([A-Za-z ]+)",
+        # Match 'Doctor Name' label
+        r"Doctor\s*Name\s*[:\-\s]+([A-Za-z ]+)",
+        # Messy OCR specific
+        r"Nam[ce]\s*Dr\s*([A-Za-z ]+)",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, normalized, re.IGNORECASE)
+        if match:
+            name = match.group(1).strip()
+            
+            # Truncation boundaries
+            stop_keywords = [
+                r'Reg', r'Registration', r'No', r'Dept', r'Department', 
+                r'General', r'Surgery', r'Orthopedics', r'Neurology', 
+                r'Cardiology', r'Dorinert', r'Conrral', r'MBBS', r'MD',
+                r'Hospital', r'Physician'
+            ]
+            
+            for stop in stop_keywords:
+                parts = re.split(rf'\b{stop}\b', name, flags=re.IGNORECASE)
+                name = parts[0].strip()
+            
+            name = re.sub(r'^[^A-Za-z]+|[^A-Za-z]+$', '', name).strip()
+
+            if len(name) > 2:
+                return name
 
     return ""
 
 
 def is_phone_number(val):
-    """Helper to check if a string looks like a 10-digit phone number."""
-    clean = val.replace(".", "").replace(",", "").strip()
-    return len(clean) >= 10 and clean.isdigit()
+    """
+    Helper to check if a string looks like a 10-12 digit phone number.
+    Amounts with decimals are not treated as phone numbers.
+    """
+    if "." in val:
+        return False
+    clean = val.replace(",", "").replace(" ", "").strip()
+    return 10 <= len(clean) <= 13 and clean.isdigit()
 
 
 def extract_amount(text):
     """
     Improved amount extraction to prioritize 'Total Amount' and ignore phone numbers.
+    Handles common OCR typos like 'Tolsl Amolmt'.
     """
     # 1. Look for explicit Total Amount line (highest priority)
+    # Using [^0-9]* to skip non-digit characters between label and value
     total_patterns = [
-        r"Total\s*Amount.*?\s?(\d+(?:,\d+)*(?:\.\d+)?)",
-        r"Total\s*\(.?\).*?\s?(\d+(?:,\d+)*(?:\.\d+)?)",
+        r"(?:Total|Tolsl|Totsl|Tota1|To1a1)\s*(?:Amount|Amolmt|Amotmt|Amoun1)[^0-9]*(\d+(?:,\d+)*(?:\.\d+)?)",
+        r"Total\s*\(.?\)[^0-9]*(\d+(?:,\d+)*(?:\.\d+)?)",
     ]
 
     for pattern in total_patterns:
@@ -80,8 +133,9 @@ def extract_amount(text):
                 return amount_str.replace(",", "")
 
     # 2. Look for amount near currency markers as fallback
-    pattern = r"(?:Rs\.?|INR|₹)?\s?(\d+(?:,\d+)*(?:\.\d+)?)"
-    matches = re.findall(pattern, text)
+    # Made currency marker mandatory or near "Total"
+    pattern = r"(?:Rs\.?|INR|₹|Total)\s*[:\- ]*(\d+(?:,\d+)*(?:\.\d+)?)"
+    matches = re.findall(pattern, text, re.IGNORECASE)
 
     if matches:
         valid_amounts = []
@@ -89,26 +143,30 @@ def extract_amount(text):
             if not is_phone_number(m):
                 val = m.replace(",", "")
                 try:
-                    valid_amounts.append(float(val))
+                    num = float(val)
+                    if 100 < num < 10000000:
+                        valid_amounts.append(num)
                 except (ValueError, TypeError):
                     continue
 
         if valid_amounts:
-            # We assume the largest amount in a hospital bill that isn't a phone number is the total
             return str(max(valid_amounts))
 
     return None
 
 
 def extract_diagnosis(text):
+    """
+    Extracts diagnosis but stops at next section markers to avoid capturing the whole doc.
+    """
     patterns = [
-        r"Diagnosis[:\s]+(.+)",
-        r"Condition[:\s]+(.+)",
-        r"Disease/Condition[:\s]+(.+)",
+        r"Diagnosis[:\s]+(.*?)(?=TREATING|TREATIMG|DOCTOR|BILLING|DETAILS|HOSPITAL|$)",
+        r"Condition[:\s]+(.*?)(?=TREATING|TREATIMG|DOCTOR|BILLING|DETAILS|HOSPITAL|$)",
+        r"Disease/Condition[:\s]+(.*?)(?=TREATING|TREATIMG|DOCTOR|BILLING|DETAILS|HOSPITAL|$)",
     ]
 
     for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
+        match = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
         if match:
             return match.group(1).strip()
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Medical Cross -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M34,44h14v-14h12v14h14v12h-14v14h-12v-14h-14z" />
+    <!-- Circular Border -->
+    <path
+        android:strokeColor="#2196F3"
+        android:strokeWidth="2"
+        android:pathData="M54,20c18.78,0,34,15.22,34,34s-15.22,34-34,34s-34,-15.22,-34,-34S35.22,20,54,20z" />
+</vector>

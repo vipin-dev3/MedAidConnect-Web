@@ -21,6 +21,45 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
     _ocrHistory = _hospitalService.getOCRHistory();
   }
 
+  void _onRefresh() {
+    if (mounted) setState(() => _ocrHistory = _hospitalService.getOCRHistory());
+  }
+
+  void _confirmDeleteOCR(String id) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text("Delete Record?"),
+        content: const Text("This will permanently remove this OCR verification from your history."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                await _hospitalService.deleteOCRResult(id);
+                _onRefresh();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Record deleted successfully"), backgroundColor: AppColors.success),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Delete failed"), backgroundColor: AppColors.danger),
+                  );
+                }
+              }
+            },
+            child: const Text("Delete", style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,14 +150,19 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
                 "Risk: $level",
                 style: AppTextStyles.bodySm.copyWith(color: color, fontWeight: FontWeight.bold, fontSize: 11),
               ),
+              const SizedBox(width: 8),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.grey),
+                onPressed: () => _confirmDeleteOCR(data['id'].toString()),
+              ),
             ],
           ),
           const SizedBox(height: 16),
-          Text(data['patient_name'] ?? "Unknown Patient", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text(data['diagnosis'] ?? "Medical Diagnosis", style: AppTextStyles.bodySm),
+          _buildStructuredDetails(data),
           if (data['fraud_reasons'] != null && (data['fraud_reasons'] as List).isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -127,13 +171,21 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: (data['fraud_reasons'] as List).take(2).map((r) => Row(
-                  children: [
-                    const Icon(Icons.warning_rounded, color: AppColors.danger, size: 10),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontSize: 10))),
-                  ],
-                )).toList(),
+                children: [
+                  Text("Verification Issues", style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 10)),
+                  const SizedBox(height: 8),
+                  ...(data['fraud_reasons'] as List).map((r) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 12),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontSize: 10))),
+                      ],
+                    ),
+                  )).toList(),
+                ],
               ),
             ),
           ],
@@ -151,5 +203,51 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
         ],
       ),
     ).animate().fadeIn(delay: Duration(milliseconds: index * 100)).moveY(begin: 10, end: 0);
+  }
+
+  Widget _buildStructuredDetails(Map<String, dynamic> data) {
+    return Column(
+      children: [
+        _detailRow(Icons.person_rounded, "Patient", data['patient_name'] ?? "Not found"),
+        _detailRow(Icons.local_hospital_rounded, "Hospital", data['hospital_name'] ?? "Not found"),
+        _detailRow(Icons.medical_services_rounded, "Doctor", data['doctor_name'] ?? "Not found"),
+        _detailRow(Icons.description_rounded, "Diagnosis", data['diagnosis'] ?? "Not found"),
+        _detailRow(
+          Icons.draw_rounded, 
+          "Signatures", 
+          data['signature_detected'] == true ? "Detected & Verified" : "Not Detected",
+          isStatus: true,
+          statusColor: data['signature_detected'] == true ? AppColors.success : AppColors.danger,
+        ),
+      ],
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value, {bool isStatus = false, Color? statusColor}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: AppColors.primaryGold.withValues(alpha: 0.7)),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 80,
+            child: Text(label, style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTextStyles.bodySm.copyWith(
+                color: isStatus ? (statusColor ?? AppColors.textPrimary) : AppColors.textPrimary,
+                fontWeight: isStatus ? FontWeight.bold : FontWeight.normal,
+              ),
+              maxLines: label == "Diagnosis" ? 3 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

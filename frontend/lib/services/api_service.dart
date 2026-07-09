@@ -18,6 +18,14 @@ class ApiService {
     );
 
     dio.interceptors.add(AuthInterceptor());
+    
+    // Add logging for easier debugging
+    dio.interceptors.add(LogInterceptor(
+      requestBody: true,
+      responseBody: true,
+      logPrint: (obj) => print("DIO: $obj"),
+    ));
+
     return dio;
   }
 }

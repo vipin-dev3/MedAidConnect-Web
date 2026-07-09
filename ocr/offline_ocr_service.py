@@ -97,12 +97,64 @@ class OfflineOCRService:
         except Exception as e:
             return f"PDF Processing Error: {str(e)}"
 
+    def detect_signatures(self, image_path):
+        """
+        Detects presence of signatures near 'Doctor Signature' or 'Authorized Signatory' labels.
+        """
+        reader = _get_reader()
+        img = cv2.imread(image_path)
+        if img is None:
+            return {"doctor": False, "signatory": False}
+
+        # Use original image for coordinate-sensitive detection
+        results = reader.readtext(image_path) 
+        signatures = {"doctor": False, "signatory": False}
+
+        for (bbox, text, prob) in results:
+            text_lower = text.lower()
+            if "signature" in text_lower or "signatory" in text_lower or "authorized" in text_lower:
+                # bbox is [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]
+                try:
+                    x_start = int(min(p[0] for p in bbox))
+                    y_start = int(min(p[1] for p in bbox))
+                    x_end = int(max(p[0] for p in bbox))
+                    y_end = int(max(p[1] for p in bbox))
+
+                    # Check a box above or right of the text
+                    # For standard forms, the signature is often in a box above the label
+                    roi_y_start = max(0, y_start - 120)
+                    roi_y_end = y_start + 10 # include a bit of the label
+                    roi_x_start = max(0, x_start - 50)
+                    roi_x_end = min(img.shape[1], x_end + 150)
+                    
+                    roi = img[roi_y_start:roi_y_end, roi_x_start:roi_x_end]
+                    if roi.size > 0:
+                        gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+                        # Thresholding to find dark pixels (ink) on light background
+                        _, binary_roi = cv2.threshold(gray_roi, 180, 255, cv2.THRESH_BINARY_INV)
+                        ink_density = np.count_nonzero(binary_roi) / binary_roi.size
+                        
+                        # If density is high enough, we assume a signature is present
+                        if ink_density > 0.02: 
+                            if "doctor" in text_lower:
+                                signatures["doctor"] = True
+                            if "signatory" in text_lower or "authorized" in text_lower:
+                                signatures["signatory"] = True
+                except Exception:
+                    continue
+
+        return signatures
+
     def get_text(self, file_path):
         """
         Main entry point to get text from either Image or PDF.
+        Returns a tuple (text, signatures)
         """
         ext = os.path.splitext(file_path)[1].lower()
         if ext == '.pdf':
-            return self.extract_text_from_pdf(file_path)
+            # Simplified for PDF - just extract text for now
+            return self.extract_text_from_pdf(file_path), {"doctor": False, "signatory": False}
         else:
-            return self.extract_text_from_image(file_path)
+            text = self.extract_text_from_image(file_path)
+            signatures = self.detect_signatures(file_path)
+            return text, signatures

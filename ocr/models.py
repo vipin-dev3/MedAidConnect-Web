@@ -93,6 +93,8 @@ class OCRResult(BaseModel):
     ocr_form_mismatch = models.BooleanField(default=False)
     hospital_trust_score = models.IntegerField(default=100)
     doctor_verified = models.BooleanField(default=False)
+    signature_detected = models.BooleanField(default=False)
+    signatory_verified = models.BooleanField(default=False)
     file_hash = models.CharField(max_length=64, blank=True)
 
     def __str__(self):
