@@ -1,16 +1,63 @@
 import cv2
 import numpy as np
 import os
+import logging
 from django.conf import settings
 from .models import OCRResult
-from hospitals.models import Doctor
+from hospitals.models import Doctor, Hospital
+
+logger = logging.getLogger(__name__)
 
 class VerificationService:
     @staticmethod
+    def validate_against_db(ocr_data):
+        """
+        Validates extracted OCR data against PostgreSQL records.
+        Returns a validation status dictionary.
+        """
+        doctor_name = ocr_data.get("doctor_name")
+        reg_no = ocr_data.get("registration_no")
+        hospital_name = ocr_data.get("hospital_name")
+        department = ocr_data.get("department")
+
+        validation = {
+            "doctor_verified": False,
+            "hospital_verified": False,
+            "department_verified": False,
+            "overall_valid": False,
+            "mismatches": []
+        }
+
+        # 1. Validate Doctor & Reg No
+        doctor = None
+        if reg_no:
+            doctor = Doctor.objects.filter(registration_number__iexact=reg_no).first()
+        
+        if doctor:
+            validation["doctor_verified"] = True
+            # Check if name matches (fuzzy or contains)
+            if doctor_name and doctor_name.lower() not in doctor.doctor_name.lower():
+                validation["mismatches"].append(f"Doctor name mismatch: Found {doctor_name}, Expected {doctor.doctor_name}")
+        else:
+            validation["mismatches"].append(f"Doctor registration {reg_no} not found in database.")
+
+        # 2. Validate Hospital
+        if hospital_name:
+            hospital = Hospital.objects.filter(name__icontains=hospital_name).first()
+            if hospital:
+                validation["hospital_verified"] = True
+                if doctor and doctor.hospital != hospital:
+                     validation["mismatches"].append(f"Doctor {doctor_name} is not associated with {hospital_name}.")
+            else:
+                validation["mismatches"].append(f"Hospital {hospital_name} not found in database.")
+
+        validation["overall_valid"] = validation["doctor_verified"] and validation["hospital_verified"]
+        return validation
+
+    @staticmethod
     def compare_fields(ocr_data, form_data):
         """
-        Step 5: Compare OCR results with the Emergency Form data.
-        Returns matched fields, missing fields, and a basic confidence score.
+        Compares OCR results with user-submitted form data.
         """
         results = {
             "matched_fields": [],
@@ -18,7 +65,6 @@ class VerificationService:
             "field_scores": {}
         }
         
-        # Fields to compare
         comparison_map = {
             "patient_name": "patient_name",
             "bill_amount": "amount_needed"
@@ -31,7 +77,6 @@ class VerificationService:
             ocr_val = str(ocr_data.get(ocr_key, "")).lower().strip()
             form_val = str(form_data.get(form_key, "")).lower().strip()
             
-            # Simple containment or equality check
             if ocr_val and form_val and (ocr_val in form_val or form_val in ocr_val):
                 results["matched_fields"].append(form_key)
                 results["field_scores"][form_key] = 1.0
@@ -46,8 +91,7 @@ class VerificationService:
     @staticmethod
     def verify_signature(uploaded_image_path, doctor_id):
         """
-        Step 6: Offline Signature Verification using ORB Feature Matching.
-        NO Deep Learning. NO Paid API.
+        Existing signature verification logic (Keep OpenCV).
         """
         try:
             doctor = Doctor.objects.get(id=doctor_id)
@@ -63,34 +107,23 @@ class VerificationService:
             if img1 is None or img2 is None:
                 return {"score": 0, "status": "Rejected", "error": "Image loading failed"}
 
-            # Initialize ORB detector
+            # ORB Feature Matching
             orb = cv2.ORB_create(nfeatures=1000)
-            
-            # Find keypoints and descriptors
             kp1, des1 = orb.detectAndCompute(img1, None)
             kp2, des2 = orb.detectAndCompute(img2, None)
             
             if des1 is None or des2 is None:
                 return {"score": 0, "status": "Rejected", "error": "No features found"}
 
-            # Create Brute-Force Matcher object
             bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
-            
-            # Match descriptors
             matches = bf.match(des1, des2)
-            
-            # Sort them in the order of their distance
             matches = sorted(matches, key=lambda x: x.distance)
             
-            # Calculate similarity score based on good matches
-            # A simple heuristic: ratio of matches to total keypoints
             good_matches = [m for m in matches if m.distance < 50]
             score = (len(good_matches) / max(len(kp1), len(kp2))) * 100
+            score = min(score * 2, 100.0) 
             
-            # Cap at 100
-            score = min(score * 2, 100.0) # Multiplier to normalize typical ORB match rates
-            
-            status = "Verified" if score > 40 else "Rejected" # 40% threshold for ORB
+            status = "Verified" if score > 40 else "Rejected"
             
             return {
                 "score": round(score, 2),
@@ -98,4 +131,5 @@ class VerificationService:
                 "match_count": len(good_matches)
             }
         except Exception as e:
+            logger.error(f"Signature Verification Error: {e}")
             return {"score": 0, "status": "Rejected", "error": str(e)}

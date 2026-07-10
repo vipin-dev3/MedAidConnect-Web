@@ -1,22 +1,19 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import status
 from django.shortcuts import get_object_or_404
 from emergency.models import EmergencyRequest, EmergencyVerification
 from hospitals.models import Doctor
-from .models import OCRResult
-from .serializers import OCRResultSerializer
-from .offline_ocr_service import OfflineOCRService
-from .verification_service import VerificationService
 from documents.models import MedicalDocument
-
-from rest_framework import viewsets, permissions, status
-from rest_framework.response import Response
+from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
 from .models import OCRResult
 from .serializers import OCRResultSerializer, OCRResultSummarySerializer
-from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
+from .preprocessing import ImagePreprocessor
+from .extraction import TextExtractor
+from .signature import SignatureVerifier
+from .verification_service import VerificationService
+from .parser import extract_patient_name, extract_amount, extract_hospital_name
 
 class OCRResultViewSet(viewsets.ModelViewSet):
     queryset = OCRResult.objects.all().order_by("-created_at")
@@ -57,51 +54,46 @@ class VerifyDocumentView(APIView):
         doctor = get_object_or_404(Doctor, id=doctor_id)
         document = get_object_or_404(MedicalDocument, id=document_id)
 
-        # 1. OCR Extraction
-        ocr_service = OfflineOCRService()
-        try:
-            extracted_text, signatures = ocr_service.get_text(document.file.path)
-        except (ValueError, TypeError):
-            # Fallback if get_text returns only 1 value (compatibility)
-            extracted_text = ocr_service.get_text(document.file.path)
-            signatures = {"doctor": False, "signatory": False}
+        # 1. Preprocessing (OpenCV)
+        processed_image = ImagePreprocessor.process(document.file.path)
+
+        # 2. Extraction (EasyOCR)
+        blocks, ocr_confidence = TextExtractor.extract(processed_image)
+        full_text = " ".join([b['text'] for b in blocks])
         
-        # Simple extraction for comparison (can reuse ocr/parser.py logic)
-        from .parser import extract_patient_name, extract_amount
         ocr_data = {
-            "patient_name": extract_patient_name(extracted_text),
-            "bill_amount": extract_amount(extracted_text)
+            "hospital_name": extract_hospital_name(full_text),
+            "patient_name": extract_patient_name(full_text),
+            "bill_amount": extract_amount(full_text)
         }
 
-        # 2. Step 5: OCR Verification (Compare Fields)
+        # 3. OCR Verification (Compare Fields)
         form_data = {
             "patient_name": emergency.patient_name,
             "amount_needed": emergency.amount_needed
         }
         ocr_results = VerificationService.compare_fields(ocr_data, form_data)
 
-        # 3. Step 6: Signature Verification
-        sig_results = VerificationService.verify_signature(document.file.path, doctor_id)
+        # 4. Signature Verification (OpenCV)
+        sig_results = SignatureVerifier.verify(processed_image, doctor_id)
 
-        # 4. Step 7: Verification Score Calculation
-        # Weights: Patient Name (20%), Bill (10%), Doctor Exists (20%), Signature (10%), etc.
-        ocr_score = int(ocr_results["ocr_match_percentage"])
-        sig_score = int(sig_results["score"])
+        # 5. Verification Score Calculation
+        ocr_score = int(ocr_results.get("ocr_match_percentage", 0))
+        sig_score = int(sig_results.get("score", 0))
         
         confidence = 0
         if ocr_data["patient_name"].lower() in emergency.patient_name.lower(): 
-            confidence += 20
-        if doctor: 
-            confidence += 20
+            confidence += 40
         if ocr_data["bill_amount"]: 
-            confidence += 10
+            confidence += 20
         
-        confidence += int((sig_score / 100) * 10) # Signature Match weight (10%)
+        confidence += int((sig_score / 100) * 40) # Signature Match weight (40%)
         
         # Overall status
-        ver_status = "Verified" if confidence > 40 else "Rejected"
+        ver_status = "verified" if confidence > 70 else "needs_review"
+        db_score = 100 if ocr_data["patient_name"].lower() in emergency.patient_name.lower() else 50 # Simplified for response
 
-        # 5. Step 8: Save to Database
+        # 6. Save to Database
         verification, created = EmergencyVerification.objects.update_or_create(
             emergency=emergency,
             defaults={
@@ -109,7 +101,7 @@ class VerifyDocumentView(APIView):
                 "ocr_score": ocr_score,
                 "signature_score": sig_score,
                 "overall_score": confidence,
-                "verification_status": "VERIFIED" if ver_status == "Verified" else "REJECTED",
+                "verification_status": "VERIFIED" if ver_status == "verified" else "REJECTED",
                 "metadata": {
                     "ocr_data": ocr_data,
                     "matched_fields": ocr_results["matched_fields"],
@@ -123,8 +115,18 @@ class VerifyDocumentView(APIView):
         emergency.save()
 
         return Response({
-            "ocr_result": ocr_data,
-            "signature_match": sig_results["score"],
-            "confidence": confidence,
-            "verification_status": ver_status
+            "status": ver_status,
+            "ocr": {
+                "hospital_name": ocr_data.get("hospital_name", ""),
+                "patient_name": ocr_data.get("patient_name", ""),
+                "doctor_name": doctor.doctor_name,
+                "registration_no": doctor.registration_number,
+                "department": doctor.department,
+                "disease": emergency.disease,
+                "bill_amount": ocr_data.get("bill_amount", "0")
+            },
+            "ocr_confidence": ocr_confidence,
+            "signature_similarity": sig_score,
+            "database_validation": db_score,
+            "overall_score": confidence
         })

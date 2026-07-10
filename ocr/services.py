@@ -1,7 +1,14 @@
 import hashlib
 import os
+import time
+import logging
 from django.utils import timezone
 from .models import OCRResult
+from .preprocessing import ImagePreprocessor
+from .extraction import TextExtractor
+from .signature import SignatureVerifier
+from .verification_service import VerificationService
+from .fraud_engine import detect_fraud
 from .parser import (
     extract_patient_name,
     extract_hospital_name,
@@ -12,10 +19,8 @@ from .parser import (
     extract_date,
     calculate_score
 )
-from .offline_ocr_service import OfflineOCRService
-from .fraud_engine import (
-    detect_fraud
-)
+
+logger = logging.getLogger(__name__)
 
 def get_file_hash(file_path):
     """Generates SHA256 hash of a file to detect duplicates."""
@@ -26,81 +31,133 @@ def get_file_hash(file_path):
     return sha256_hash.hexdigest()
 
 def run_ocr(medical_document):
+    """
+    Orchestrates the offline OCR and verification flow.
+    """
     file_path = medical_document.file.path
+    start_time = time.time()
     
-    # 1. Phase 17: Duplicate Detection (Hashing)
+    # 1. Duplicate Detection
     file_hash = get_file_hash(file_path)
     is_duplicate = OCRResult.objects.filter(file_hash=file_hash).exclude(document=medical_document).exists()
 
     try:
-        # Use Offline OCR Service (EasyOCR + OpenCV)
-        ocr_service = OfflineOCRService()
-        text, signatures = ocr_service.get_text(file_path)
-    except Exception as e:
-        text = f"OCR Error: {str(e)}"
-        signatures = {"doctor": False, "signatory": False}
-
-    # 2. Data Extraction
-    patient_name = extract_patient_name(text)
-    hospital_name = extract_hospital_name(text)
-    doctor_name = extract_doctor_name(text)
-    diagnosis = extract_diagnosis(text)
-    amount = extract_amount(text)
-    reg_number = extract_registration_number(text)
-    admission_date = extract_date(text, "Admission")
-    discharge_date = extract_date(text, "Discharge")
-
-    # 3. Preparation for Advanced Fraud Checks
-    emergency = medical_document.emergency_request
-    form_data = {
-        "patient_name": emergency.patient_name,
-        "amount_needed": emergency.amount_needed,
-        "is_duplicate": is_duplicate,
-        "signatures": signatures
-    }
-
-    # 4. Phase 17: Fraud Analysis
-    fraud = detect_fraud(
-        text=text,
-        patient_name=patient_name,
-        hospital_name=hospital_name,
-        doctor_name=doctor_name,
-        diagnosis=diagnosis,
-        amount=amount,
-        form_data=form_data
-    )
-
-    # 5. Database Commit with Advanced Flags
-    OCRResult.objects.update_or_create(
-        document=medical_document,
-        defaults={
-            "extracted_text": text,
-            "patient_name": patient_name,
-            "hospital_name": hospital_name,
-            "doctor_name": doctor_name,
-            "registration_number": reg_number,
-            "admission_date": admission_date,
-            "discharge_date": discharge_date,
-            "diagnosis": diagnosis,
-            "bill_amount": amount if amount else None,
-            "verification_score": calculate_score(patient_name, hospital_name, diagnosis, amount, form_data=form_data),
-            "is_verified": not fraud["is_duplicate"] and fraud["score"] < 20,
-            "fraud_score": fraud["score"],
-            "fraud_level": fraud["level"],
-            "verified_by_ai": fraud["verified"],
-            "fraud_reasons": fraud["reasons"],
-            "is_duplicate": fraud["is_duplicate"],
-            "ocr_form_mismatch": fraud["ocr_form_mismatch"],
-            "file_hash": file_hash,
-            "hospital_trust_score": 95, 
-            "doctor_verified": bool(doctor_name) and signatures.get("doctor", False),
-            "signature_detected": signatures.get("doctor", False) or signatures.get("signatory", False),
-            "signatory_verified": signatures.get("signatory", False)
+        # Step 1: Preprocessing
+        processed_image = ImagePreprocessor.process(file_path)
+        
+        # Step 2: Extraction (EasyOCR)
+        blocks, ocr_confidence = TextExtractor.extract(processed_image)
+        full_text = " ".join([b['text'] for b in blocks])
+        
+        # Step 3: Parsing (Regex)
+        ocr_data = {
+            "hospital_name": extract_hospital_name(full_text),
+            "patient_name": extract_patient_name(full_text),
+            "doctor_name": extract_doctor_name(full_text),
+            "registration_no": extract_registration_number(full_text),
+            "department": "",
+            "disease": extract_diagnosis(full_text),
+            "bill_amount": extract_amount(full_text),
+            "confidence": ocr_confidence
         }
-    )
+        
+        # Step 4: Database Validation
+        db_validation = VerificationService.validate_against_db(ocr_data)
+        
+        # Step 5: Signature Verification with Dynamic ROI
+        emergency = medical_document.emergency_request
+        doctor_id = None
+        if db_validation["doctor_verified"]:
+            from hospitals.models import Doctor
+            doc = Doctor.objects.filter(registration_number__iexact=ocr_data["registration_no"]).first()
+            if doc: doctor_id = doc.id
+        
+        if not doctor_id and emergency.doctor:
+            doctor_id = emergency.doctor.id
+            
+        sig_results = {"score": 0, "status": "Not Verified"}
+        if doctor_id:
+            # Crop ROI for signature based on 'Signature' or 'Signatory' labels
+            roi_image = processed_image
+            target_labels = ['signature', 'signatory', 'authorized']
+            
+            for b in blocks:
+                if any(label in b['text'].lower() for label in target_labels):
+                    # b['bbox'] is [x0, y0, x1, y1, x2, y2, x3, y3]
+                    y_coords = [b['bbox'][i] for i in range(1, 8, 2)]
+                    x_coords = [b['bbox'][i] for i in range(0, 8, 2)]
+                    y_max = max(y_coords)
+                    x_min = min(x_coords)
+                    x_max = max(x_coords)
+                    
+                    # Box below label (Hospital docs usually sign below)
+                    h, w = processed_image.shape[:2]
+                    r_y_start = y_max - 10
+                    r_y_end = min(h, y_max + 180)
+                    r_x_start = max(0, x_min - 100)
+                    r_x_end = min(w, x_max + 300)
+                    
+                    roi_image = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
+                    break
+            
+            sig_results = SignatureVerifier.verify(roi_image, doctor_id)
 
-    evaluate_emergency_verification(emergency)
+        # Step 6: Overall Score
+        # OCR Confidence (40%) + DB Validation (30%) + Signature Similarity (30%)
+        db_score = 100 if db_validation["overall_valid"] else (50 if db_validation["doctor_verified"] else 0)
+        overall_score = (ocr_confidence * 0.4) + (db_score * 0.3) + (sig_results["score"] * 0.3)
 
+        processing_time = time.time() - start_time
+        
+        # Logging
+        logger.info(f"OCR Complete: Time={processing_time:.2f}s, Conf={ocr_confidence}%, Sig={sig_results['score']}%, DB={db_score}%")
+
+        # Fraud Analysis (Existing module)
+        form_data = {
+            "patient_name": emergency.patient_name,
+            "amount_needed": emergency.amount_needed,
+            "is_duplicate": is_duplicate,
+            "signatures": {"doctor": sig_results["status"] == "Verified"}
+        }
+        
+        fraud = detect_fraud(
+            text=full_text,
+            patient_name=ocr_data["patient_name"],
+            hospital_name=ocr_data["hospital_name"],
+            doctor_name=ocr_data["doctor_name"],
+            diagnosis=ocr_data["disease"],
+            amount=ocr_data["bill_amount"],
+            form_data=form_data
+        )
+
+        # Commit to Database
+        OCRResult.objects.update_or_create(
+            document=medical_document,
+            defaults={
+                "extracted_text": full_text,
+                "patient_name": ocr_data["patient_name"],
+                "hospital_name": ocr_data["hospital_name"],
+                "doctor_name": ocr_data["doctor_name"],
+                "registration_number": ocr_data["registration_no"],
+                "bill_amount": ocr_data["bill_amount"] if ocr_data["bill_amount"] != "0" else None,
+                "verification_score": round(overall_score, 2),
+                "is_verified": overall_score > 70 and not is_duplicate,
+                "fraud_score": fraud["score"],
+                "fraud_level": fraud["level"],
+                "fraud_reasons": fraud["reasons"] + db_validation["mismatches"],
+                "is_duplicate": is_duplicate,
+                "file_hash": file_hash,
+                "doctor_verified": db_validation["doctor_verified"],
+                "signature_detected": sig_results["status"] == "Verified",
+                "signatory_verified": sig_results["status"] == "Verified" # Simplified
+            }
+        )
+
+        evaluate_emergency_verification(emergency)
+
+    except Exception as e:
+        logger.error(f"OCR Pipeline Error: {str(e)}")
+        raise
 
 def evaluate_emergency_verification(emergency):
     """
@@ -116,7 +173,7 @@ def evaluate_emergency_verification(emergency):
     documents = list(emergency.documents.select_related("ocr_result").all())
     uploaded_types = {doc.document_type for doc in documents}
 
-    # Support for Combined Document (Phase 17/18 enhancement)
+    # Support for Combined Document
     is_combined = "COMBINED_DOCUMENT" in uploaded_types
     
     if not is_combined and not mandatory_types.issubset(uploaded_types):
@@ -129,6 +186,9 @@ def evaluate_emergency_verification(emergency):
         doc for doc in documents
         if doc.document_type in mandatory_types or doc.document_type == "COMBINED_DOCUMENT"
     ]
+
+    if not mandatory_docs:
+        return
 
     if any(not hasattr(doc, "ocr_result") for doc in mandatory_docs):
         emergency.status = "OCR_PROCESSING"
@@ -146,7 +206,6 @@ def evaluate_emergency_verification(emergency):
         if (
             result.fraud_score >= 20
             or result.is_duplicate
-            or result.ocr_form_mismatch
             or not result.is_verified
         ):
             suspicious = True

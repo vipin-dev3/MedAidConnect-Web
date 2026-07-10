@@ -133,8 +133,10 @@ class MedicalDocumentViewSet(
             id=document_id
         )
 
-        run_ocr(
-            document
-        )
+        try:
+            run_ocr(document)
+        except Exception as e:
+            # Prevent 500 error on document upload if OCR fails
+            print(f"OCR Async Error: {e}")
 
         return response

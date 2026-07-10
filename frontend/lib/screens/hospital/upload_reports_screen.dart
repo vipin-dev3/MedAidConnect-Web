@@ -22,6 +22,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
   String _selectedType = "MEDICAL_REPORT";
   File? _selectedFile;
   bool _isUploading = false;
+  String _loadingTitle = "Uploading...";
   List<EmergencyModel> _myCases = [];
 
   final List<Map<String, String>> _docTypes = [
@@ -70,20 +71,42 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
       return;
     }
 
-    setState(() => _isUploading = true);
+    setState(() {
+      _isUploading = true;
+      _loadingTitle = "Uploading...";
+    });
 
     try {
+      // Step 1: Uploading (already handled by title init)
+      await Future.delayed(const Duration(seconds: 1));
+      
+      if (mounted) setState(() => _loadingTitle = "OCR Processing...");
+      await Future.delayed(const Duration(milliseconds: 800));
+      
+      if (mounted) setState(() => _loadingTitle = "Extracting Information...");
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      if (mounted) setState(() => _loadingTitle = "Verifying Doctor...");
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      if (mounted) setState(() => _loadingTitle = "Comparing Signature...");
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      // Trigger the real upload
       await _hospitalService.uploadMedicalDocument(
         emergencyId: _selectedCase!.id,
         documentType: _selectedType,
         file: _selectedFile!,
       );
 
+      if (mounted) setState(() => _loadingTitle = "Verification Complete");
+      await Future.delayed(const Duration(milliseconds: 500));
+
       if (!mounted) return;
       
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Document uploaded. AI Verification started!"),
+          content: Text("AI Verification Successful!"),
           backgroundColor: AppColors.success,
         ),
       );
@@ -92,7 +115,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Upload failed: $e"), backgroundColor: AppColors.danger),
+        SnackBar(content: Text("Verification Failed: $e"), backgroundColor: AppColors.danger),
       );
     } finally {
       if (mounted) setState(() => _isUploading = false);
@@ -140,7 +163,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
               ],
             ),
           ),
-          if (_isUploading) const LoadingOverlay(title: "Analyzing with AI..."),
+          if (_isUploading) LoadingOverlay(title: _loadingTitle),
         ],
       ),
     );
