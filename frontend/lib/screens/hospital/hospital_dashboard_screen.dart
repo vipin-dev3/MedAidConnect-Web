@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../services/hospital_service.dart';
+import '../../services/doctor_service.dart';
 import '../../models/emergency_model.dart';
 import '../../models/user_model.dart';
 import 'create_emergency_screen.dart';
@@ -21,9 +23,11 @@ class HospitalDashboardScreen extends StatefulWidget {
 
 class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   final HospitalService hospitalService = HospitalService();
+  final DoctorService doctorService = DoctorService();
   UserModel? user;
   Map<String, dynamic>? stats;
   List<EmergencyModel> myEmergencies = [];
+  List<dynamic> myDoctors = [];
   bool isLoading = true;
   String? errorMessage;
 
@@ -46,12 +50,14 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       // Fetch stats and emergencies
       final dashboardStats = await hospitalService.getHospitalDashboardStats();
       final emergencies = await hospitalService.getHospitalEmergencies();
+      final doctors = await doctorService.getDoctors();
 
       if (mounted) {
         setState(() {
           user = profile;
           stats = dashboardStats;
           myEmergencies = emergencies;
+          myDoctors = doctors;
           isLoading = false;
         });
       }
@@ -136,11 +142,95 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
               _buildCasesHeader(),
               const SizedBox(height: 16),
               _buildCasesList(),
+              const SizedBox(height: 32),
+              _buildDoctorsHeader(),
+              const SizedBox(height: 16),
+              _buildDoctorsList(),
+              const SizedBox(height: 40),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildDoctorsHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text("Medical Staff", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageDoctorsScreen())).then((_) => loadDashboard()),
+          child: const Text("Manage", style: TextStyle(color: AppColors.primaryGold, fontSize: 13, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDoctorsList() {
+    if (myDoctors.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.person_search_rounded, size: 40, color: Colors.grey.withValues(alpha: 0.3)),
+            const SizedBox(height: 12),
+            const Text("No doctors registered", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 13)),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: myDoctors.take(3).map((d) => _doctorItem(d)).toList(),
+    );
+  }
+
+  Widget _doctorItem(dynamic d) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primaryGold.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 20),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(d['doctor_name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                Text("${d['department']} | ${d['registration_number']}", style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.success.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text("ACTIVE", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    ).animate().fadeIn().moveY(begin: 10, end: 0);
   }
 
   Widget _buildStatsGrid() {
