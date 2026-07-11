@@ -21,7 +21,8 @@ class OCRResultSummarySerializer(serializers.ModelSerializer):
             "doctor_verified",
             "signature_detected",
             "signatory_verified",
-            "extracted_text"
+            "extracted_text",
+            "blockchain_hash"
         )
 
 class OCRResultSerializer(serializers.ModelSerializer):

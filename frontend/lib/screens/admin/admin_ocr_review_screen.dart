@@ -18,6 +18,14 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
   bool _loading = true;
   bool _processingDecision = false;
   Map<String, dynamic>? _ocrData;
+  
+  // Manual Checklist state
+  final Map<String, bool> _manualChecks = {
+    "Patient Name": false,
+    "Doctor Info": false,
+    "Bill Amount": false,
+    "Signature/Seal": false,
+  };
 
   @override
   void initState() {
@@ -32,6 +40,11 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
         setState(() {
           if (results.isNotEmpty) {
             _ocrData = results.first;
+            // Auto-check fields if Match Score is high
+            final score = _ocrData?['verification_score'] ?? 0;
+            if (score > 80) {
+              _manualChecks.updateAll((key, value) => true);
+            }
           }
           _loading = false;
         });
@@ -42,18 +55,25 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
   }
 
   Future<void> _handleDecision(bool approve) async {
+    if (approve && _manualChecks.values.contains(false)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please verify all items in the manual checklist first."), backgroundColor: AppColors.warning),
+      );
+      return;
+    }
+
     setState(() => _processingDecision = true);
     try {
       if (approve) {
         await _adminService.approveEmergencyRequest(widget.emergency.id);
       } else {
-        await _adminService.rejectEmergencyRequest(widget.emergency.id, "Administrative Rejection");
+        await _adminService.rejectEmergencyRequest(widget.emergency.id, "Administrative Rejection after Manual Audit");
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(approve ? "Emergency Approved" : "Emergency Rejected"),
+          content: Text(approve ? "Manual Verification Successful" : "Emergency Rejected"),
           backgroundColor: approve ? AppColors.success : AppColors.danger,
         ),
       );
@@ -72,7 +92,8 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text("AI Fraud Audit", style: AppTextStyles.h3),
+        title: const Text("Document Verification Audit"),
+        elevation: 0,
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
@@ -83,17 +104,15 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildFraudRiskMeter(),
-                    const SizedBox(height: 24),
-                    _buildAdvancedFlagsRow(),
+                    _buildVerificationSummaryHeader(),
                     const SizedBox(height: 32),
-                    _buildSectionTitle("AI Evidence Trail"),
-                    const SizedBox(height: 16),
-                    _buildExtractedInfoCard(),
+                    _buildBlockchainBadge(),
                     const SizedBox(height: 32),
-                    _buildSectionTitle("Fraud Indicators"),
-                    const SizedBox(height: 16),
-                    _buildReasonsList(),
+                    _buildComparisonView(),
+                    const SizedBox(height: 32),
+                    _buildManualChecklist(),
+                    const SizedBox(height: 32),
+                    _buildFraudIndicators(),
                     const SizedBox(height: 48),
                     _buildActionButtons(),
                     const SizedBox(height: 40),
@@ -118,51 +137,38 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
     );
   }
 
-  Widget _buildFraudRiskMeter() {
+  Widget _buildVerificationSummaryHeader() {
+    final score = _ocrData?['verification_score'] ?? 0;
     final level = _ocrData?['fraud_level'] ?? "LOW";
     final color = level == "LOW" ? AppColors.success : (level == "MEDIUM" ? AppColors.warning : AppColors.danger);
-    final score = _ocrData?['fraud_score'] ?? 0;
 
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: color.withValues(alpha: 0.1), width: 2),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 15)],
       ),
       child: Row(
         children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                height: 100,
-                width: 100,
-                child: CircularProgressIndicator(
-                  value: score / 100,
-                  strokeWidth: 10,
-                  backgroundColor: AppColors.background,
-                  valueColor: AlwaysStoppedAnimation(color),
-                ),
-              ),
-              Column(
-                children: [
-                  Text("$score%", style: AppTextStyles.h1.copyWith(color: color, fontSize: 24)),
-                  Text(level, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ],
-          ),
+          _buildScoreRing(score, color),
           const SizedBox(width: 24),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("AI Fraud Score", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+                Text("AI Trust Confidence", style: AppTextStyles.bodySm.copyWith(color: Colors.grey, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
-                  score > 60 ? "High probability of document manipulation." : "Document appears to be original and valid.",
-                  style: AppTextStyles.bodySm,
+                  level == "LOW" ? "High Integrity Verified" : (level == "MEDIUM" ? "Review Recommended" : "Flagged: Critical Risk"),
+                  style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: color),
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: score / 100,
+                  backgroundColor: color.withValues(alpha: 0.1),
+                  valueColor: AlwaysStoppedAnimation(color),
+                  minHeight: 4,
                 ),
               ],
             ),
@@ -172,98 +178,176 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
     );
   }
 
-  Widget _buildAdvancedFlagsRow() {
-    return Row(
+  Widget _buildScoreRing(num score, Color color) {
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        _miniFlag("Duplicate", _ocrData?['is_duplicate'] == true, Icons.copy_rounded),
-        const SizedBox(width: 12),
-        _miniFlag("Mismatch", _ocrData?['ocr_form_mismatch'] == true, Icons.compare_arrows_rounded),
-        const SizedBox(width: 12),
-        _miniFlag("Verified Dr.", _ocrData?['doctor_verified'] == true, Icons.verified_user_rounded),
+        SizedBox(height: 70, width: 70, child: CircularProgressIndicator(value: score / 100, strokeWidth: 8, backgroundColor: AppColors.background, valueColor: AlwaysStoppedAnimation(color))),
+        Text("$score", style: AppTextStyles.h3.copyWith(color: color, fontSize: 20)),
       ],
     );
   }
 
-  Widget _miniFlag(String label, bool isBad, IconData icon) {
-    // Note: For Doctor Verified, true is GOOD. For others, true is BAD.
-    bool alert = (label == "Verified Dr.") ? !isBad : isBad;
-    Color color = alert ? AppColors.danger : AppColors.success;
+  Widget _buildBlockchainBadge() {
+    final hash = _ocrData?['blockchain_hash'] ?? "Pending On-Chain Record";
+    final isSimulated = hash.toString().contains("0xsim");
 
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: color)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: AppTextStyles.h3);
-  }
-
-  Widget _buildExtractedInfoCard() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        color: Colors.blue.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _infoRow(Icons.person_rounded, "Patient", _ocrData?['patient_name']),
-          const Divider(height: 24),
-          _infoRow(Icons.local_hospital_rounded, "Hospital", _ocrData?['hospital_name']),
-          const Divider(height: 24),
-          _infoRow(Icons.person_pin_rounded, "Physician", _ocrData?['doctor_name']),
-          const Divider(height: 24),
-          _infoRow(Icons.medical_services_rounded, "Diagnosis", _ocrData?['diagnosis']),
-          const Divider(height: 24),
-          _infoRow(Icons.currency_rupee_rounded, "Amount", "₹ ${_ocrData?['bill_amount']}"),
+          Row(
+            children: [
+              const Icon(Icons.security_rounded, color: Colors.blue, size: 16),
+              const SizedBox(width: 12),
+              const Text("Blockchain Audit Trail", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 11)),
+              const Spacer(),
+              if (!isSimulated && hash != "Pending On-Chain Record")
+                const Icon(Icons.verified_rounded, color: Colors.blue, size: 16),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            hash, 
+            style: TextStyle(fontFamily: 'monospace', fontSize: 9, color: Colors.blue.shade700, letterSpacing: 0.5),
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
   }
 
-  Widget _infoRow(IconData icon, String label, String? value) {
-    return Row(
+  Widget _buildComparisonView() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.primaryGold),
-        const SizedBox(width: 12),
-        Text("$label: ", style: AppTextStyles.bodySm),
-        Expanded(child: Text(value ?? "N/A", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold), textAlign: TextAlign.right)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text("Data Reconciliation", style: AppTextStyles.h3),
+            const Icon(Icons.compare_arrows_rounded, color: AppColors.primaryGold),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          ),
+          child: Column(
+            children: [
+              _comparisonRow("Patient", widget.emergency.patientName, _ocrData?['patient_name']),
+              const Divider(height: 1, indent: 20, endIndent: 20),
+              _comparisonRow("Hospital", widget.emergency.hospitalName, _ocrData?['hospital_name']),
+              const Divider(height: 1, indent: 20, endIndent: 20),
+              _comparisonRow("Physician", "N/A", _ocrData?['doctor_name']), 
+              const Divider(height: 1, indent: 20, endIndent: 20),
+              _comparisonRow("Bill Amount", "₹ ${widget.emergency.amountNeeded}", "₹ ${_ocrData?['bill_amount']}"),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildReasonsList() {
-    final List reasons = _ocrData?['fraud_reasons'] ?? [];
-    if (reasons.isEmpty) return const Text("No risk factors detected.");
+  Widget _comparisonRow(String label, String formValue, String? ocrValue) {
+    bool match = (ocrValue != null && ocrValue != "N/A") && 
+                 (formValue.toLowerCase().contains(ocrValue.toLowerCase()) || 
+                  ocrValue.toLowerCase().contains(formValue.toLowerCase()) ||
+                  formValue == "N/A");
     
+    // Special handling for amounts
+    if (label == "Bill Amount") {
+      final fAmt = double.tryParse(formValue.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0;
+      final oAmt = double.tryParse(ocrValue?.replaceAll(RegExp(r'[^0-9.]'), '') ?? '0') ?? 0;
+      match = (fAmt - oAmt).abs() < 100;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Icon(match ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: match ? AppColors.success : AppColors.danger, size: 14),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Text(formValue, style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary))),
+              const Icon(Icons.arrow_right_alt_rounded, color: Colors.grey, size: 16),
+              Expanded(child: Text(ocrValue ?? "Not Found", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold), textAlign: TextAlign.right)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildManualChecklist() {
     return Column(
-      children: reasons.map((r) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
-        child: Row(
-          children: [
-            const Icon(Icons.warning_rounded, color: AppColors.danger, size: 16),
-            const SizedBox(width: 12),
-            Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger))),
-          ],
-        ),
-      )).toList(),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text("Human Auditor Checklist", style: AppTextStyles.h3),
+        const SizedBox(height: 16),
+        ..._manualChecks.keys.map((key) => _checkItem(key)).toList(),
+      ],
+    );
+  }
+
+  Widget _checkItem(String key) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+      ),
+      child: CheckboxListTile(
+        value: _manualChecks[key],
+        onChanged: (val) => setState(() => _manualChecks[key] = val!),
+        title: Text(key, style: AppTextStyles.bodyMd),
+        activeColor: AppColors.primaryGold,
+        checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      ),
+    );
+  }
+
+  Widget _buildFraudIndicators() {
+    final List reasons = _ocrData?['fraud_reasons'] ?? [];
+    if (reasons.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 32),
+        Text("AI Safety Warnings", style: AppTextStyles.h3),
+        const SizedBox(height: 16),
+        ...reasons.map((r) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 20),
+              const SizedBox(width: 16),
+              Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontWeight: FontWeight.bold))),
+            ],
+          ),
+        )).toList(),
+      ],
     );
   }
 

@@ -1,4 +1,5 @@
 import hashlib
+import difflib
 
 def detect_fraud(
     text,
@@ -45,9 +46,10 @@ def detect_fraud(
     # 2. OCR vs Form Mismatch (Phase 17)
     ocr_mismatch = False
     if form_data:
-        # Check Patient Name Mismatch
+        # Check Patient Name Mismatch (Fuzzy)
         if patient_name and form_data.get('patient_name'):
-            if patient_name.lower() not in form_data.get('patient_name').lower():
+            ratio = difflib.SequenceMatcher(None, patient_name.lower(), form_data.get('patient_name').lower()).ratio()
+            if ratio < 0.8: # Threshold for mismatch
                 score += 30
                 ocr_mismatch = True
                 reasons.append(f"NAME MISMATCH: Form says '{form_data.get('patient_name')}', Document says '{patient_name}'")

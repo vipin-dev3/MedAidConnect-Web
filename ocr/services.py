@@ -75,34 +75,41 @@ def run_ocr(medical_document):
         if not doctor_id and emergency.doctor:
             doctor_id = emergency.doctor.id
             
-        sig_results = {"score": 0, "status": "Not Verified"}
+        sig_results = {"score": 0, "status": "Not Detected"}
         if doctor_id:
-            # Crop ROI for signature based on 'Signature' or 'Signatory' labels
+            # ROI Strategy: Identify 'Signature' area using bounding boxes
+            # We look for 'Signature' label and check a large area around it
             roi_image = processed_image
             target_labels = ['signature', 'signatory', 'authorized']
             
+            label_found = False
             for b in blocks:
                 if any(label in b['text'].lower() for label in target_labels):
-                    # b['bbox'] is [x0, y0, x1, y1, x2, y2, x3, y3]
-                    y_coords = [b['bbox'][i] for i in range(1, 8, 2)]
-                    x_coords = [b['bbox'][i] for i in range(0, 8, 2)]
+                    label_found = True
+                    # b['bbox'] is [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]
+                    y_coords = [point[1] for point in b['bbox']]
+                    x_coords = [point[0] for point in b['bbox']]
+                    y_min = min(y_coords)
                     y_max = max(y_coords)
                     x_min = min(x_coords)
                     x_max = max(x_coords)
                     
-                    # Box below label (Hospital docs usually sign below)
+                    # ROI: Search BOTH above and below (±200px) and much wider (±200px)
+                    # This handles varied hospital layouts
                     h, w = processed_image.shape[:2]
-                    r_y_start = y_max - 10
-                    r_y_end = min(h, y_max + 180)
-                    r_x_start = max(0, x_min - 100)
-                    r_x_end = min(w, x_max + 300)
+                    r_y_start = max(0, y_min - 200)
+                    r_y_end = min(h, y_max + 200)
+                    r_x_start = max(0, x_min - 200)
+                    r_x_end = min(w, x_max + 400)
                     
                     roi_image = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
                     break
             
-            sig_results = SignatureVerifier.verify(roi_image, doctor_id)
-
-        # Step 6: Overall Score
+            if label_found:
+                sig_results = SignatureVerifier.verify(roi_image, doctor_id)
+            else:
+                sig_results = {"score": 0, "status": "Not Detected", "error": "Signature label not found"}
+      # Step 6: Overall Score
         # OCR Confidence (40%) + DB Validation (30%) + Signature Similarity (30%)
         db_score = 100 if db_validation["overall_valid"] else (50 if db_validation["doctor_verified"] else 0)
         overall_score = (ocr_confidence * 0.4) + (db_score * 0.3) + (sig_results["score"] * 0.3)
@@ -130,7 +137,18 @@ def run_ocr(medical_document):
             form_data=form_data
         )
 
-        # Commit to Database
+        # 6. Blockchain Immutable Recording
+        from blockchain.services import BlockchainService
+        blockchain = BlockchainService()
+        tx_hash = blockchain.record_manual_verification(
+            verification_id=f"AI_{int(time.time())}",
+            emergency_id=str(emergency.id),
+            patient_name=ocr_data["patient_name"],
+            result="AI_VERIFIED" if overall_score > 70 else "AI_FAILED",
+            reviewer_name="AI_ENGINE"
+        )
+
+        # 7. Database Commit with Advanced Flags
         OCRResult.objects.update_or_create(
             document=medical_document,
             defaults={
@@ -149,7 +167,8 @@ def run_ocr(medical_document):
                 "file_hash": file_hash,
                 "doctor_verified": db_validation["doctor_verified"],
                 "signature_detected": sig_results["status"] == "Verified",
-                "signatory_verified": sig_results["status"] == "Verified" # Simplified
+                "signatory_verified": sig_results["status"] == "Verified",
+                "blockchain_hash": tx_hash
             }
         )
 

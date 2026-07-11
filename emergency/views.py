@@ -68,6 +68,20 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             "updated_at",
         ])
 
+        # Record manual verification on blockchain
+        try:
+            from blockchain.services import BlockchainService
+            import time
+            blockchain = BlockchainService()
+            blockchain.record_manual_verification(
+                verification_id=f"MANUAL_{int(time.time())}",
+                emergency_id=str(emergency.id),
+                patient_name=emergency.patient_name,
+                result="APPROVED",
+                reviewer_name=request.user.username
+            )
+        except: pass
+
         from pool.services import run_autonomous_allocation
         run_autonomous_allocation()
 
@@ -98,6 +112,20 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             "rejection_reason",
             "updated_at",
         ])
+
+        # Record manual rejection on blockchain
+        try:
+            from blockchain.services import BlockchainService
+            import time
+            blockchain = BlockchainService()
+            blockchain.record_manual_verification(
+                verification_id=f"REJECT_{int(time.time())}",
+                emergency_id=str(emergency.id),
+                patient_name=emergency.patient_name,
+                result="REJECTED",
+                reviewer_name=request.user.username
+            )
+        except: pass
 
         return Response(self.get_serializer(emergency).data)
 

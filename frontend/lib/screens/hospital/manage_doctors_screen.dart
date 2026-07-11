@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/doctor_service.dart';
+import '../admin/doctor_detail_screen.dart';
 
 class ManageDoctorsScreen extends StatefulWidget {
   const ManageDoctorsScreen({super.key});
@@ -264,50 +265,54 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
   }
 
   Widget _buildDoctorCard(dynamic doctor, int index) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.primaryGold.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 24),
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorDetailScreen(doctor: doctor))),
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        title: Text(
-          doctor['doctor_name'],
-          style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold, letterSpacing: -0.2),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            "${doctor['department']} | ${doctor['registration_number']}",
-            style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          leading: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.primaryGold.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 24),
           ),
-        ),
-        trailing: Container(
-          decoration: BoxDecoration(
-            color: AppColors.danger.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(12),
+          title: Text(
+            doctor['doctor_name'],
+            style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold, letterSpacing: -0.2),
           ),
-          child: IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 20),
-            onPressed: () => _confirmDelete(doctor),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              "${doctor['department']} | ${doctor['registration_number']}",
+              style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+          trailing: Container(
+            decoration: BoxDecoration(
+              color: AppColors.danger.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 20),
+              onPressed: () => _confirmDelete(doctor),
+            ),
           ),
         ),
       ),

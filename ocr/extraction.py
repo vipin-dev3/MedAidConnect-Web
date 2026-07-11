@@ -41,7 +41,7 @@ class TextExtractor:
                 extracted_blocks.append({
                     'text': text,
                     'confidence': float(confidence),
-                    'bbox': [list(map(int, point)) for p in bbox for point in [p]] # Flatten bbox
+                    'bbox': [[int(point[0]), int(point[1])] for point in bbox]
                 })
                 total_confidence += confidence
 

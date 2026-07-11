@@ -95,6 +95,7 @@ class OCRResult(BaseModel):
     doctor_verified = models.BooleanField(default=False)
     signature_detected = models.BooleanField(default=False)
     signatory_verified = models.BooleanField(default=False)
+    blockchain_hash = models.CharField(max_length=255, blank=True, null=True)
     file_hash = models.CharField(max_length=64, blank=True)
 
     def __str__(self):
