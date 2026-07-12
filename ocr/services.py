@@ -84,7 +84,9 @@ def run_ocr(medical_document):
             
             label_found = False
             for b in blocks:
-                if any(label in b['text'].lower() for label in target_labels):
+                # Normalize block text to handle minor misreads (e.g. Sianoture)
+                norm_block = normalize_ocr_text(b['text'])
+                if any(label in norm_block for label in target_labels):
                     label_found = True
                     # b['bbox'] is [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]
                     y_coords = [point[1] for point in b['bbox']]

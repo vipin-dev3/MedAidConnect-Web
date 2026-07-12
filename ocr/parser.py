@@ -144,27 +144,32 @@ def extract_patient_name(text):
 
 def extract_doctor_name(text):
     """
-    Robust doctor name extraction with section-awareness to avoid patient info.
+    Robust doctor name extraction with section-awareness and signature-skipping.
     """
     normalized = re.sub(r'\s+', ' ', text)
     
-    # 1. Look for the "TREATING DOCTOR" section specifically to narrow scope
+    # 1. Look for the "TREATING DOCTOR" section
     section_match = re.search(r'TREATING DOCTOR(.*)', normalized, re.IGNORECASE)
     search_scope = section_match.group(1) if section_match else normalized
 
-    # 2. Target specific labels within the scope
-    labels = ["doctor name", "treating doctor", "name dr", "dr."]
+    # 2. Cleanup scope: Remove "Doctor Signature" to prevent it being picked as name
+    # or triggering stop keywords prematurely.
+    search_scope = re.sub(r'doctor\s+signature', '', search_scope, flags=re.IGNORECASE)
+
+    # 3. Target specific labels within the scope
+    labels = ["doctor name", "treating doctor", "name dr", "dr.", "physician"]
     idx, matched_chunk = fuzzy_match_label(search_scope, labels, threshold=0.7)
     
     if idx != -1:
-        # Take a window and ensure we stop at patient-related labels if we accidentally escaped the section
+        # Take a window after the label
         window = search_scope[idx + len(matched_chunk):idx + len(matched_chunk) + 60].strip()
         window = re.sub(r'^[:\-\s;\|]+', '', window).strip()
         
+        # Stop keywords for doctor name
         stop_keywords = [
             r'reg', r'registration', r'no', r'dept', r'department', 
-            r'general', r'surgery', r'signature', r'sign', r'authorized',
-            r'hospital', r'physician', r'qualification', r'age', r'gender'
+            r'general', r'surgery', r'qualification', r'age', r'gender',
+            r'hospital', r'physician', r'signature', r'sign'
         ]
         
         candidate = window
