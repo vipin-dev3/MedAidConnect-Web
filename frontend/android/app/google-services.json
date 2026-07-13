@@ -7,12 +7,20 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:177047582793:android:419933ef365db2edc36798",
+        "mobilesdk_app_id": "1:177047582793:android:e399e62267a433bfc36798",
         "android_client_info": {
-          "package_name": "com.example.frontend"
+          "package_name": "com.vipin.medaidconnect"
         }
       },
       "oauth_client": [
+        {
+          "client_id": "177047582793-q764dutul5k6ls2u00ussndvsk4jj3h2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vipin.medaidconnect",
+            "certificate_hash": "0c3d8c261af7f2679cdd8798065e336e7b789ad5"
+          }
+        },
         {
           "client_id": "177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com",
           "client_type": 3

@@ -12,9 +12,9 @@ class AuthService {
 
   Future<void> loginWithGoogle() async {
     try {
-      // Updated with the Client ID provided by the user (from the active project)
+      // Synchronized with the Client ID from the current google-services.json
       final GoogleSignIn googleSignIn = GoogleSignIn(
-        serverClientId: '862595503802-lcj44tvdp2i8acdn99scfn4uq2942vbf.apps.googleusercontent.com',
+        serverClientId: '177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com',
       );
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
       

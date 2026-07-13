@@ -1,4 +1,4 @@
-package com.example.frontend
+package com.vipin.medaidconnect
 
 import io.flutter.embedding.android.FlutterActivity
 

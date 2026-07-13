@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.frontend"
+    namespace = "com.vipin.medaidconnect"
 
     compileSdk = 36
 
@@ -17,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.frontend"
+        applicationId = "com.vipin.medaidconnect"
 
         minSdk = flutter.minSdkVersion
 
