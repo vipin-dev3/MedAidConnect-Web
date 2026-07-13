@@ -17,7 +17,8 @@ from .parser import (
     extract_diagnosis,
     extract_registration_number,
     extract_date,
-    calculate_score
+    calculate_score,
+    normalize_ocr_text
 )
 
 logger = logging.getLogger(__name__)
