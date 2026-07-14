@@ -37,8 +37,16 @@ class TextExtractor:
         try:
             reader = get_reader()
             
-            # EasyOCR can take numpy arrays directly
-            results = reader.readtext(image)
+            # EasyOCR parameters tuned for structured documents
+            results = reader.readtext(
+                image, 
+                detail=1, 
+                paragraph=False,
+                width_ths=0.7,   # Increase to group words into lines more effectively
+                add_margin=0.1,  # Add small margin around boxes
+                slope_ths=0.1,
+                text_threshold=0.7
+            )
             
             extracted_blocks = []
             total_confidence = 0

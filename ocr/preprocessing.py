@@ -24,21 +24,27 @@ class ImagePreprocessor:
             # 1. Convert to Grayscale
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-            # 2. Remove Noise (Denoise)
-            denoised = cv2.fastNlMeansDenoising(gray, None, 10, 7, 21)
+            # 2. Remove Noise (Denoise) - Slightly reduced to preserve character edges
+            denoised = cv2.fastNlMeansDenoising(gray, None, 7, 7, 21)
 
             # 3. Increase Contrast (CLAHE)
             clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
             contrast = clahe.apply(denoised)
 
-            # 4. Deskew
+            # 4. Upscale if image is small (EasyOCR performs better on larger text)
+            h, w = contrast.shape[:2]
+            if w < 1200:
+                scale = 1500 / w
+                contrast = cv2.resize(contrast, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+
+            # 5. Deskew
             deskewed = ImagePreprocessor._deskew(contrast)
 
-            # 5. Sharpen Image
+            # 6. Sharpen Image (Subtle)
             kernel = np.array([[-1, -1, -1], [-1, 9, -1], [-1, -1, -1]])
             sharpened = cv2.filter2D(deskewed, -1, kernel)
 
-            # 6. Crop Borders (Simple threshold-based crop)
+            # 7. Crop Borders
             cropped = ImagePreprocessor._crop_borders(sharpened)
 
             if output_path:

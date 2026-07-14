@@ -54,7 +54,11 @@ def normalize_ocr_text(text):
         'mol': 'male',
         'anit': 'amit',
         'arjum': 'arjun',
-        'patell': 'patel'
+        'patell': 'patel',
+        'totai': 'total',
+        'biii': 'bill',
+        'biil': 'bill',
+        'hospitai': 'hospital'
     }
     for old, new in noise_fixes.items():
         t = t.replace(old, new)
@@ -70,7 +74,11 @@ def extract_hospital_name(text):
         "Manipal",
         "Aster",
         "Narayana",
-        "City General Hospital"
+        "City General Hospital",
+        "Max Healthcare",
+        "Medanta",
+        "Lilavati",
+        "Tata Memorial"
     ]
     for hospital in hospitals:
         if hospital.lower() in text.lower():
@@ -193,7 +201,7 @@ def extract_amount(text):
 
     # Strategy: Broad search for currency-like values
     # Handles misread currency as single digits (e.g. '3 26,800.00')
-    pattern = r'(?:rs|inr|₹|total|amount|amolmt)[^0-9\n]*(\d{1,2}[\s]*)?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
+    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net)[^0-9\n]*(\d{1,2}[\s]*)?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
     matches = re.findall(pattern, norm, re.IGNORECASE)
     
     for m in matches:
