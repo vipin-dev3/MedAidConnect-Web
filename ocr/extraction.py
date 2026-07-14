@@ -11,7 +11,8 @@ def get_reader():
     global _READER
     if _READER is None:
         # PaddleOCR is much more accurate for structured forms/digital docs
-        _READER = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
+        # Note: use_textline_orientation is the new version of use_angle_cls
+        _READER = PaddleOCR(use_textline_orientation=True, lang='en')
         logger.info("PaddleOCR engine initialized successfully.")
     return _READER
 
