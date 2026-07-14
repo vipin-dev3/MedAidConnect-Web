@@ -10,8 +10,14 @@ _READER = None
 def get_reader():
     global _READER
     if _READER is None:
-        # gpu=False forces CPU usage for environments without CUDA
-        _READER = easyocr.Reader(['en'], gpu=False)
+        import torch
+        use_gpu = torch.cuda.is_available()
+        # Automatically use GPU if CUDA is available
+        _READER = easyocr.Reader(['en'], gpu=use_gpu)
+        if use_gpu:
+            logger.info("EasyOCR initialized with GPU acceleration.")
+        else:
+            logger.warning("EasyOCR initialized on CPU. GPU not detected or CUDA not installed.")
     return _READER
 
 class TextExtractor:
