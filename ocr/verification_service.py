@@ -35,8 +35,16 @@ class VerificationService:
         
         if doctor:
             validation["doctor_verified"] = True
-            # Check if name matches (fuzzy or contains)
-            if doctor_name and doctor_name.lower() not in doctor.doctor_name.lower():
+            # Normalize names for robust comparison (ignore "Dr.", titles, and case)
+            def normalize_name(n):
+                if not n: return ""
+                n = n.lower().replace("dr.", "").replace("dr", "").replace(".", "").strip()
+                return " ".join(n.split())
+
+            clean_ocr = normalize_name(doctor_name)
+            clean_db = normalize_name(doctor.doctor_name)
+            
+            if clean_ocr != clean_db and clean_ocr not in clean_db and clean_db not in clean_ocr:
                 validation["mismatches"].append(f"Doctor name mismatch: Found {doctor_name}, Expected {doctor.doctor_name}")
         else:
             validation["mismatches"].append(f"Doctor registration {reg_no} not found in database.")

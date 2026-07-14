@@ -49,6 +49,7 @@ def run_ocr(medical_document):
         # Step 2: Extraction (EasyOCR)
         blocks, ocr_confidence = TextExtractor.extract(processed_image)
         full_text = " ".join([b['text'] for b in blocks])
+        logger.info(f"Full Extracted Text: {full_text[:500]}...") # Log first 500 chars
         
         # Step 3: Parsing (Regex)
         ocr_data = {
@@ -77,57 +78,63 @@ def run_ocr(medical_document):
             doctor_id = emergency.doctor.id
             
         sig_results = {"score": 0, "status": "Not Detected"}
+        signatory_results = {"score": 0, "status": "Not Detected"}
+        
         if doctor_id:
-            # ROI Strategy: Identify 'Signature' area using bounding boxes
-            # We look for 'Signature' label and check a large area around it
-            roi_image = processed_image
-            target_labels = ['signature', 'signatory', 'authorized']
+            # ROI Strategy: Identify potential signature areas
+            h, w = processed_image.shape[:2]
             
-            label_found = False
             for b in blocks:
-                # Normalize block text to handle minor misreads (e.g. Sianoture)
                 norm_block = normalize_ocr_text(b['text'])
-                if any(label in norm_block for label in target_labels):
-                    label_found = True
-                    # b['bbox'] is [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]
+                
+                # Check for Doctor Signature
+                if any(label in norm_block for label in ['signature', 'sign']):
                     y_coords = [point[1] for point in b['bbox']]
                     x_coords = [point[0] for point in b['bbox']]
-                    y_min = min(y_coords)
-                    y_max = max(y_coords)
-                    x_min = min(x_coords)
-                    x_max = max(x_coords)
+                    y_min, y_max = min(y_coords), max(y_coords)
+                    x_min, x_max = min(x_coords), max(x_coords)
                     
-                    # ROI: Search BOTH above and below (±200px) and much wider (±200px)
-                    # This handles varied hospital layouts
-                    h, w = processed_image.shape[:2]
-                    r_y_start = max(0, y_min - 200)
-                    r_y_end = min(h, y_max + 200)
-                    r_x_start = max(0, x_min - 200)
-                    r_x_end = min(w, x_max + 400)
+                    r_y_start, r_y_end = max(0, y_min - 200), min(h, y_max + 200)
+                    r_x_start, r_x_end = max(0, x_min - 200), min(w, x_max + 500)
+                    roi = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
                     
-                    roi_image = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
-                    break
-            
-            if label_found:
-                sig_results = SignatureVerifier.verify(roi_image, doctor_id)
-            else:
-                sig_results = {"score": 0, "status": "Not Detected", "error": "Signature label not found"}
-      # Step 6: Overall Score
-        # OCR Confidence (40%) + DB Validation (30%) + Signature Similarity (30%)
+                    res = SignatureVerifier.verify(roi, doctor_id)
+                    if res["status"] == "Verified":
+                        sig_results = res
+
+                # Check for Authorized Signatory
+                if any(label in norm_block for label in ['authorized', 'signatory', 'stamp', 'administrator']):
+                    y_coords = [point[1] for point in b['bbox']]
+                    x_coords = [point[0] for point in b['bbox']]
+                    y_min, y_max = min(y_coords), max(y_coords)
+                    x_min, x_max = min(x_coords), max(x_coords)
+                    
+                    r_y_start, r_y_end = max(0, y_min - 250), min(h, y_max + 250)
+                    r_x_start, r_x_end = max(0, x_min - 200), min(w, x_max + 400)
+                    roi = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
+                    
+                    if SignatureVerifier.verify_presence(roi):
+                        signatory_results = {"score": 100, "status": "Verified"}
+
+        # Step 6: Overall Score
+        # OCR Confidence (40%) + DB Validation (20%) + Doctor Signature (20%) + Signatory (20%)
         db_score = 100 if db_validation["overall_valid"] else (50 if db_validation["doctor_verified"] else 0)
-        overall_score = (ocr_confidence * 0.4) + (db_score * 0.3) + (sig_results["score"] * 0.3)
+        overall_score = (ocr_confidence * 0.4) + (db_score * 0.2) + (sig_results["score"] * 0.2) + (signatory_results["score"] * 0.2)
 
         processing_time = time.time() - start_time
         
         # Logging
-        logger.info(f"OCR Complete: Time={processing_time:.2f}s, Conf={ocr_confidence}%, Sig={sig_results['score']}%, DB={db_score}%")
+        logger.info(f"OCR Complete: Time={processing_time:.2f}s, Conf={ocr_confidence}%, Sig={sig_results['score']}%, Signatory={signatory_results['score']}%")
 
-        # Fraud Analysis (Existing module)
+        # Fraud Analysis
         form_data = {
             "patient_name": emergency.patient_name,
             "amount_needed": emergency.amount_needed,
             "is_duplicate": is_duplicate,
-            "signatures": {"doctor": sig_results["status"] == "Verified"}
+            "signatures": {
+                "doctor": sig_results["status"] == "Verified",
+                "signatory": signatory_results["status"] == "Verified"
+            }
         }
         
         fraud = detect_fraud(
@@ -160,6 +167,7 @@ def run_ocr(medical_document):
                 "hospital_name": ocr_data["hospital_name"],
                 "doctor_name": ocr_data["doctor_name"],
                 "registration_number": ocr_data["registration_no"],
+                "diagnosis": ocr_data["disease"],
                 "bill_amount": ocr_data["bill_amount"] if ocr_data["bill_amount"] != "0" else None,
                 "verification_score": round(overall_score, 2),
                 "is_verified": overall_score > 70 and not is_duplicate,
@@ -170,7 +178,7 @@ def run_ocr(medical_document):
                 "file_hash": file_hash,
                 "doctor_verified": db_validation["doctor_verified"],
                 "signature_detected": sig_results["status"] == "Verified",
-                "signatory_verified": sig_results["status"] == "Verified",
+                "signatory_verified": signatory_results["status"] == "Verified",
                 "blockchain_hash": tx_hash
             }
         )

@@ -13,7 +13,14 @@ from .preprocessing import ImagePreprocessor
 from .extraction import TextExtractor
 from .signature import SignatureVerifier
 from .verification_service import VerificationService
-from .parser import extract_patient_name, extract_amount, extract_hospital_name
+from .parser import (
+    extract_patient_name,
+    extract_amount,
+    extract_hospital_name,
+    extract_doctor_name,
+    extract_diagnosis,
+    extract_registration_number
+)
 
 class OCRResultViewSet(viewsets.ModelViewSet):
     queryset = OCRResult.objects.all().order_by("-created_at")
@@ -64,6 +71,9 @@ class VerifyDocumentView(APIView):
         ocr_data = {
             "hospital_name": extract_hospital_name(full_text),
             "patient_name": extract_patient_name(full_text),
+            "doctor_name": extract_doctor_name(full_text),
+            "registration_no": extract_registration_number(full_text),
+            "disease": extract_diagnosis(full_text),
             "bill_amount": extract_amount(full_text)
         }
 
@@ -119,10 +129,10 @@ class VerifyDocumentView(APIView):
             "ocr": {
                 "hospital_name": ocr_data.get("hospital_name", ""),
                 "patient_name": ocr_data.get("patient_name", ""),
-                "doctor_name": doctor.doctor_name,
-                "registration_no": doctor.registration_number,
+                "doctor_name": ocr_data.get("doctor_name") or doctor.doctor_name,
+                "registration_no": ocr_data.get("registration_no") or doctor.registration_number,
                 "department": doctor.department,
-                "disease": emergency.disease,
+                "disease": ocr_data.get("disease") or emergency.disease,
                 "bill_amount": ocr_data.get("bill_amount", "0")
             },
             "ocr_confidence": ocr_confidence,

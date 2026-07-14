@@ -13,6 +13,7 @@ class AuthService {
   Future<void> loginWithGoogle() async {
     try {
       // Synchronized with the Client ID from the current google-services.json
+      // Use Web Client ID for backend verification
       final GoogleSignIn googleSignIn = GoogleSignIn(
         serverClientId: '177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com',
       );
@@ -28,16 +29,21 @@ class AuthService {
       }
 
       // Send token to backend
-      Response response = await ApiService.dio.post(
-        "/login/google/",
-        data: {"token": idToken},
-      );
+      try {
+        Response response = await ApiService.dio.post(
+          "/login/google/",
+          data: {"token": idToken},
+        );
 
-      // Save JWT tokens
-      await storage.write(key: "access", value: response.data["access"]);
-      await storage.write(key: "refresh", value: response.data["refresh"]);
+        // Save JWT tokens
+        await storage.write(key: "access", value: response.data["access"]);
+        await storage.write(key: "refresh", value: response.data["refresh"]);
 
-      debugPrint("GOOGLE LOGIN SUCCESSFUL");
+        debugPrint("GOOGLE LOGIN SUCCESSFUL");
+      } on DioException catch (e) {
+        debugPrint("BACKEND GOOGLE LOGIN ERROR => ${e.response?.data}");
+        throw Exception("Server Error: ${e.response?.data['error'] ?? e.message}");
+      }
     } catch (e) {
       debugPrint("GOOGLE LOGIN ERROR => $e");
       throw Exception("Google Login Failed: ${e.toString()}");

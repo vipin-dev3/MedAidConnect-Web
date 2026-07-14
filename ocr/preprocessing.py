@@ -15,6 +15,7 @@ class ImagePreprocessor:
     def process(image_path, output_path=None):
         """
         Main entry point for image preprocessing.
+        Optimized for clean digital documents: Grayscale + Sharpening only.
         """
         try:
             img = cv2.imread(image_path)
@@ -24,34 +25,24 @@ class ImagePreprocessor:
             # 1. Convert to Grayscale
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-            # 2. Remove Noise (Denoise) - Slightly reduced to preserve character edges
-            denoised = cv2.fastNlMeansDenoising(gray, None, 7, 7, 21)
-
-            # 3. Increase Contrast (CLAHE)
-            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-            contrast = clahe.apply(denoised)
-
-            # 4. Upscale if image is small (EasyOCR performs better on larger text)
-            h, w = contrast.shape[:2]
+            # 2. Minimal Preprocessing (Bypass Denoising, CLAHE, Deskew, Crop)
+            # These steps were previously causing header/footer loss or image clipping.
+            
+            # Basic Upscale if needed for small images
+            h, w = gray.shape[:2]
             if w < 1200:
                 scale = 1500 / w
-                contrast = cv2.resize(contrast, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+                gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
-            # 5. Deskew
-            deskewed = ImagePreprocessor._deskew(contrast)
-
-            # 6. Sharpen Image (Subtle)
+            # 3. Subtle Sharpening to assist OCR engine
             kernel = np.array([[-1, -1, -1], [-1, 9, -1], [-1, -1, -1]])
-            sharpened = cv2.filter2D(deskewed, -1, kernel)
-
-            # 7. Crop Borders
-            cropped = ImagePreprocessor._crop_borders(sharpened)
+            final_image = cv2.filter2D(gray, -1, kernel)
 
             if output_path:
-                cv2.imwrite(output_path, cropped)
+                cv2.imwrite(output_path, final_image)
                 return output_path
             
-            return cropped
+            return final_image
 
         except Exception as e:
             logger.error(f"Preprocessing Error: {str(e)}")
@@ -90,8 +81,8 @@ class ImagePreprocessor:
         """
         Crops excess white space from borders.
         """
-        # Threshold to invert (text becomes white)
-        _, thresh = cv2.threshold(image, 200, 255, cv2.THRESH_BINARY_INV)
+        # Use Otsu's threshold to handle variable lighting better than fixed threshold
+        _, thresh = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
         
         # Find contours
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -99,21 +90,25 @@ class ImagePreprocessor:
         if not contours:
             return image
 
-        # Filter out very small contours and find extreme coordinates
-        idx = 0
+        # Find extreme coordinates
         min_x, min_y = image.shape[1], image.shape[0]
         max_x, max_y = 0, 0
         
+        found_content = False
         for cnt in contours:
             x, y, w, h = cv2.boundingRect(cnt)
-            if w > 10 and h > 10: # Filter noise
+            if w > 5 and h > 5: # Lowered noise filter to catch small text parts
                 min_x = min(min_x, x)
                 min_y = min(min_y, y)
                 max_x = max(max_x, x + w)
                 max_y = max(max_y, y + h)
+                found_content = True
 
-        # Add a small padding
-        padding = 10
+        if not found_content:
+            return image
+
+        # Add a larger padding to ensure edges are not clipped by OCR engine
+        padding = 50
         min_x = max(0, min_x - padding)
         min_y = max(0, min_y - padding)
         max_x = min(image.shape[1], max_x + padding)

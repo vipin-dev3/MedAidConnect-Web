@@ -15,17 +15,29 @@ def fuzzy_match_label(text, labels, threshold=0.6):
     """
     Fuzzy matches a portion of text against a list of target labels.
     Returns the start index of the match and the matched chunk if found.
+    Improved to handle cases where labels and values are concatenated.
     """
     words = text.split()
     for i in range(len(words)):
         for j in range(i + 1, min(i + 4, len(words) + 1)):
             chunk = " ".join(words[i:j])
             for label in labels:
-                ratio = difflib.SequenceMatcher(None, chunk.lower(), label.lower()).ratio()
-                if ratio >= threshold:
+                s = difflib.SequenceMatcher(None, chunk.lower(), label.lower())
+                if s.ratio() >= threshold:
+                    # Find the match in the original text to get correct casing and position
                     match = re.search(re.escape(chunk), text, re.IGNORECASE)
                     if match:
-                        return match.start(), chunk
+                        # Identify exactly where the label ends in the chunk
+                        blocks = s.get_matching_blocks()
+                        if blocks:
+                            # Use the last matching block to find the end of the label part
+                            last_block = [b for b in blocks if b.size > 0][-1]
+                            end_in_chunk = last_block.a + last_block.size
+                            
+                            # Re-calculate the actual matched part from the original text
+                            # if the chunk was "PatientNameSunita", end_in_chunk might be 11 ("PatientName")
+                            actual_matched = chunk[:end_in_chunk]
+                            return match.start(), actual_matched
     return -1, None
 
 def normalize_ocr_text(text):
@@ -88,11 +100,19 @@ def extract_hospital_name(text):
 def clean_name_string(name):
     """
     Recursively cleans prefixes and noise from potential name strings.
+    Rejects strings that look like full sentences.
+    Improved to handle repetitions and longer name strings.
     """
     # 1. Normalize whitespace and case
     n = re.sub(r'\s+', ' ', name).strip().lower()
     
-    # 2. Recursive prefix stripping
+    # 2. Sentence Detection: Loosened limit from 4 to 8 to handle repetitions/long names
+    sentence_words = {'with', 'the', 'and', 'presented', 'sudden', 'was', 'were', 'for', 'from', 'this', 'that'}
+    words = n.split()
+    if any(w in sentence_words for w in words) or len(words) > 8:
+        return ""
+
+    # 3. Recursive prefix stripping
     prefixes = [
         r'information', r'patient', r'name', r'dr\.?', r'mr\.?', r'ms\.?', r'mrs\.?',
         r'physician', r'doctor', r'authorized', r'signatory', r'treating', r'care'
@@ -106,14 +126,23 @@ def clean_name_string(name):
             n = re.sub(rf'^{p}\s*[:\-\|;]+', '', n, flags=re.IGNORECASE).strip()
         changed = (n != start_n)
 
-    # 3. Final cleanup: keep only letters and single spaces
+    # 4. Final cleanup: keep only letters and single spaces
     n = re.sub(r'[^a-z\s]', '', n)
     
     words = n.split()
-    labels = {'patient', 'doctor', 'name', 'information', 'treating', 'care'}
-    cleaned_words = [w for w in words if len(w) > 1 and w not in labels]
     
-    final_name = " ".join(cleaned_words[:3])
+    # 5. Remove duplicate words (e.g., "Priya Verma Priya Verma" -> "Priya Verma")
+    # Also filter out small noise words and labels
+    labels = {'patient', 'doctor', 'name', 'information', 'treating', 'care', 'dr', 'mr', 'ms', 'mrs'}
+    
+    unique_words = []
+    seen = set()
+    for w in words:
+        if w not in seen and len(w) > 1 and w not in labels:
+            unique_words.append(w)
+            seen.add(w)
+    
+    final_name = " ".join(unique_words[:5]) # Allow up to 5 words for long names
     return final_name.title()
 
 def extract_patient_name(text):
@@ -122,13 +151,18 @@ def extract_patient_name(text):
     """
     # Normalize first to handle "IPatient"
     norm = normalize_ocr_text(text)
-    labels = ["patient name", "patient", "name of patient"]
     
-    idx, matched_chunk = fuzzy_match_label(norm, labels, threshold=0.7)
+    # Prioritize specific labels and handle "Patient ID" explicitly
+    labels = ["patient name", "patient", "name of patient", "patient:"]
+    
+    # Remove "Patient ID" occurrences to prevent picking up ID numbers as names
+    text_for_search = re.sub(r'patient\s*id', '', norm, flags=re.IGNORECASE)
+    
+    idx, matched_chunk = fuzzy_match_label(text_for_search, labels, threshold=0.7)
     
     if idx != -1:
         # Take a window of text after the label (approx 60 chars)
-        window = norm[idx + len(matched_chunk):idx + len(matched_chunk) + 60].strip()
+        window = text_for_search[idx + len(matched_chunk):idx + len(matched_chunk) + 60].strip()
         # Remove separators
         window = re.sub(r'^[:\-\s;\|]+', '', window).strip()
         
@@ -136,7 +170,7 @@ def extract_patient_name(text):
         stop_keywords = [
             r'age', r'gender', r'uhid', r'pat', r'address', 
             r'date', r'admission', r'emergency', r'contact', r'phone', r'birth',
-            r'disease', r'condition'
+            r'disease', r'condition', r'description'
         ]
         
         candidate = window
@@ -157,20 +191,19 @@ def extract_doctor_name(text):
     normalized = re.sub(r'\s+', ' ', text)
     
     # 1. Look for the "TREATING DOCTOR" section
-    section_match = re.search(r'TREATING DOCTOR(.*)', normalized, re.IGNORECASE)
-    search_scope = section_match.group(1) if section_match else normalized
+    section_match = re.search(r'(TREATING DOCTOR|CONSULTANT)(.*)', normalized, re.IGNORECASE)
+    search_scope = section_match.group(2) if section_match else normalized
 
     # 2. Cleanup scope: Remove "Doctor Signature" to prevent it being picked as name
-    # or triggering stop keywords prematurely.
     search_scope = re.sub(r'doctor\s+signature', '', search_scope, flags=re.IGNORECASE)
 
     # 3. Target specific labels within the scope
-    labels = ["doctor name", "treating doctor", "name dr", "dr.", "physician"]
+    labels = ["doctor name", "treating doctor", "name dr", "dr.", "physician", "consultant"]
     idx, matched_chunk = fuzzy_match_label(search_scope, labels, threshold=0.7)
     
     if idx != -1:
         # Take a window after the label
-        window = search_scope[idx + len(matched_chunk):idx + len(matched_chunk) + 60].strip()
+        window = search_scope[idx + len(matched_chunk):idx + len(matched_chunk) + 80].strip()
         window = re.sub(r'^[:\-\s;\|]+', '', window).strip()
         
         # Stop keywords for doctor name
@@ -197,17 +230,33 @@ def extract_amount(text):
     This prevents picking up individual line items or quantities.
     """
     norm = normalize_ocr_text(text)
+    
+    # Try to find "Total Amount" line specifically first
+    total_patterns = [
+        r'total\s*amount[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)',
+        r'total[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)',
+        r'pay[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
+    ]
+    
+    for pattern in total_patterns:
+        total_match = re.search(pattern, norm, re.IGNORECASE)
+        if total_match:
+            val_str = total_match.group(1).replace(',', '').replace(' ', '')
+            try:
+                num = float(val_str)
+                if num > 100: # Sanity check for total
+                    return f"{num:.2f}"
+            except ValueError:
+                pass
+
     found_amounts = []
 
     # Strategy: Broad search for currency-like values
-    # Handles misread currency as single digits (e.g. '3 26,800.00')
-    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net)[^0-9\n]*(\d{1,2}[\s]*)?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
+    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net|pay)[^0-9\n]*?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
     matches = re.findall(pattern, norm, re.IGNORECASE)
     
     for m in matches:
-        # m[1] is the main number group (the one with thousands separators or decimals)
-        val_str = m[1] if m[1] else m[0]
-        clean = val_str.replace(',', '').replace(' ', '')
+        clean = m.replace(',', '').replace(' ', '')
         try:
             num = float(clean)
             # Filter: must be reasonably large for a bill total but not a phone number
@@ -229,6 +278,13 @@ def extract_diagnosis(text):
     
     if idx != -1:
         content = normalized[idx + len(matched_chunk):idx + len(matched_chunk) + 150].strip()
+        
+        # Aggressively remove separators and redundant labels from the start
+        content = re.sub(r'^[:\-\s;\|/]+', '', content).strip()
+        for label in labels:
+            content = re.sub(rf'^{label}\b', '', content, flags=re.IGNORECASE).strip()
+            content = re.sub(r'^[:\-\s;\|/]+', '', content).strip()
+
         stop_keywords = [r'treating', r'doctor', r'billing', r'details', r'hospital', r'description']
         diag = content
         for stop in stop_keywords:
@@ -239,7 +295,9 @@ def extract_diagnosis(text):
     return ""
 
 def extract_registration_number(text):
-    patterns = [r"reg(?:istration)?(?:\s+no\.?|ist)?[:\s]+([A-Za-z0-9\-]+)", r"hospital\s+reg[:\s]+([A-Za-z0-9\-]+)"]
+    # Loosened regex to make separators optional
+    # Updated to handle "RegNo" correctly by making "no" part of the optional label chunk or ensuring it doesn't swallow numbers
+    patterns = [r"reg(?:istration)?(?:\s+no\.?|ist|no\.?)?[:\s]*([A-Za-z0-9\-]+)", r"hospital\s+reg[:\s]*([A-Za-z0-9\-]+)"]
     for pattern in patterns:
         match = re.search(pattern, text.lower(), re.IGNORECASE)
         if match:
@@ -249,7 +307,8 @@ def extract_registration_number(text):
 def extract_date(text, keyword):
     date_regex = r'(\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})'
     named_date_regex = r'(\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{2,4})'
-    patterns = [rf"{keyword}[:\s]+{date_regex}", rf"{keyword}[:\s]+{named_date_regex}"]
+    # Loosened regex to make separators optional
+    patterns = [rf"{keyword}[:\s]*{date_regex}", rf"{keyword}[:\s]*{named_date_regex}"]
     for pattern in patterns:
         match = re.search(pattern, text.lower(), re.IGNORECASE)
         if match:
