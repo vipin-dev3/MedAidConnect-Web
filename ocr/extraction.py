@@ -1,28 +1,23 @@
-import easyocr
 import logging
 import numpy as np
+from paddleocr import PaddleOCR
 
 logger = logging.getLogger(__name__)
 
-# Initialize EasyOCR reader globally to avoid overhead on every request
+# Initialize PaddleOCR reader globally
 _READER = None
 
 def get_reader():
     global _READER
     if _READER is None:
-        import torch
-        use_gpu = torch.cuda.is_available()
-        # Automatically use GPU if CUDA is available
-        _READER = easyocr.Reader(['en'], gpu=use_gpu)
-        if use_gpu:
-            logger.info("EasyOCR initialized with GPU acceleration.")
-        else:
-            logger.warning("EasyOCR initialized on CPU. GPU not detected or CUDA not installed.")
+        # PaddleOCR is much more accurate for structured forms/digital docs
+        _READER = PaddleOCR(use_angle_cls=True, lang='en', show_log=False)
+        logger.info("PaddleOCR engine initialized successfully.")
     return _READER
 
 class TextExtractor:
     """
-    Step 2: EasyOCR
+    Step 2: PaddleOCR Extraction
     Reads processed image and extracts text blocks with confidence.
     """
     
@@ -37,29 +32,29 @@ class TextExtractor:
         try:
             reader = get_reader()
             
-            # EasyOCR parameters tuned for structured documents
-            results = reader.readtext(
-                image, 
-                detail=1, 
-                paragraph=False,
-                width_ths=0.7,   # Increase to group words into lines more effectively
-                add_margin=0.1,  # Add small margin around boxes
-                slope_ths=0.1,
-                text_threshold=0.7
-            )
+            # PaddleOCR extraction
+            result = reader.ocr(image, cls=True)
             
             extracted_blocks = []
             total_confidence = 0
+            count = 0
             
-            for (bbox, text, confidence) in results:
-                extracted_blocks.append({
-                    'text': text,
-                    'confidence': float(confidence),
-                    'bbox': [[int(point[0]), int(point[1])] for point in bbox]
-                })
-                total_confidence += confidence
+            # PaddleOCR result is a list of lists: [[[bbox], [text, confidence]], ...]
+            if result and result[0]:
+                for line in result[0]:
+                    bbox = line[0]
+                    text = line[1][0]
+                    confidence = line[1][1]
+                    
+                    extracted_blocks.append({
+                        'text': text,
+                        'confidence': float(confidence),
+                        'bbox': [[int(point[0]), int(point[1])] for point in bbox]
+                    })
+                    total_confidence += confidence
+                    count += 1
 
-            avg_confidence = (total_confidence / len(results)) * 100 if results else 0
+            avg_confidence = (total_confidence / count) * 100 if count > 0 else 0
             
             return extracted_blocks, round(avg_confidence, 2)
 
