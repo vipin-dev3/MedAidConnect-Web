@@ -32,6 +32,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
   }
 
   Future<void> _loadAllStats() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     try {
       final results = await Future.wait([
@@ -106,13 +107,23 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
 
   Widget _buildListView(List<EmergencyModel> items, String emptyMsg) {
     if (items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      return RefreshIndicator(
+        onRefresh: _loadAllStats,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            Icon(Icons.assignment_turned_in_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.2)),
-            const SizedBox(height: 16),
-            Text(emptyMsg, style: AppTextStyles.bodyMd),
+            Container(
+              height: 400,
+              alignment: Alignment.center,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.assignment_turned_in_rounded, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(emptyMsg, style: const TextStyle(color: Colors.black54, fontSize: 16)),
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -121,96 +132,111 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
     return RefreshIndicator(
       onRefresh: _loadAllStats,
       child: ListView.builder(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         itemCount: items.length,
-        itemBuilder: (context, index) => _buildCaseCard(items[index]),
+        itemBuilder: (context, index) {
+          try {
+            final item = items[index];
+            return _buildCaseCard(item);
+          } catch (e) {
+            return ListTile(
+              title: const Text("Error displaying case"),
+              subtitle: Text(e.toString()),
+              leading: const Icon(Icons.error, color: Colors.red),
+            );
+          }
+        },
       ),
     );
   }
 
   Widget _buildCaseCard(EmergencyModel item) {
-    final bool canReview = item.status == "UNDER_REVIEW";
-    
-    return Container(
+    return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      elevation: 0,
+      color: Colors.white,
+      child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => VerificationDetailScreen(emergency: item)),
+          );
+          _loadAllStats();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
-                child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 20),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: AppColors.primaryGold.withOpacity(0.1),
+                    child: const Icon(Icons.person, color: AppColors.primaryGold, size: 28),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.patientName.isNotEmpty ? item.patientName : "Unknown Patient", 
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)
+                        ),
+                        Text(
+                          item.hospital.isNotEmpty ? item.hospital : "N/A", 
+                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _statusBadge(item),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.patientName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    Text(item.hospital, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                  ],
-                ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Divider(height: 1),
               ),
-              _statusBadge(item),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("DIAGNOSIS", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
-                  Text(item.disease, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  const Text("DIAGNOSIS", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.disease.isNotEmpty ? item.disease : "N/A", 
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
-              if (canReview)
-                SizedBox(
-                  height: 36,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final refresh = await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => VerificationDetailScreen(emergency: item)),
-                      );
-                      if (refresh == true) _loadAllStats();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGold,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text("Review Case", style: TextStyle(color: Colors.white, fontSize: 11)),
-                  ),
-                ),
             ],
           ),
-        ],
+        ),
       ),
-    ).animate().fadeIn().moveY(begin: 10, end: 0);
+    );
   }
 
   Widget _statusBadge(EmergencyModel item) {
     Color color = Colors.orange;
-    if (item.status == "APPROVED") color = Colors.green;
-    if (item.status == "CLOSED") color = Colors.blue;
-    if (item.status == "REJECTED") color = Colors.red;
+    if (item.status == "APPROVED") color = AppColors.success;
+    if (item.status == "FUNDED") color = AppColors.success;
+    if (item.status == "CLOSED") color = AppColors.info;
+    if (item.status == "REJECTED") color = AppColors.danger;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Text(
         item.status, 
-        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 10)
+        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)
       ),
     );
   }

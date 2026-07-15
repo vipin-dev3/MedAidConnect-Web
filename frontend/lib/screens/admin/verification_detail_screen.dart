@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/emergency_model.dart';
 import '../../services/admin_service.dart';
+import '../../core/constants/api_constants.dart';
 
 class VerificationDetailScreen extends StatefulWidget {
   final EmergencyModel emergency;
@@ -57,9 +58,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool canReview = widget.emergency.status == "UNDER_REVIEW";
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
         title: Text("Verification Details", style: AppTextStyles.h3),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -73,9 +78,9 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           children: [
             _buildCaseOverview(),
             const SizedBox(height: 32),
-            _buildSectionTitle("Document Preview"),
+            _buildSectionTitle("Medical Evidence"),
             const SizedBox(height: 16),
-            _buildDocumentPreview(),
+            _buildDocumentsList(),
             const SizedBox(height: 32),
             _buildSectionTitle("AI Integrity Check"),
             const SizedBox(height: 16),
@@ -83,11 +88,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             const SizedBox(height: 32),
             _buildSectionTitle("Verification Checklist"),
             const SizedBox(height: 16),
-            _buildChecklist(),
-            const SizedBox(height: 32),
-            _buildNotesField(),
-            const SizedBox(height: 48),
-            _buildActionButtons(),
+            _buildChecklist(enabled: canReview),
+            if (canReview) ...[
+              const SizedBox(height: 32),
+              _buildNotesField(),
+              const SizedBox(height: 48),
+              _buildActionButtons(),
+            ],
             const SizedBox(height: 40),
           ],
         ),
@@ -102,26 +109,63 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: const Icon(Icons.medical_services_rounded, color: AppColors.primaryGold, size: 24),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+                child: const Icon(Icons.medical_services_rounded, color: AppColors.primaryGold, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.emergency.patientName, style: AppTextStyles.h3),
+                    Text("${widget.emergency.disease}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              _statusBadge(),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.emergency.patientName, style: AppTextStyles.h3),
-                Text("${widget.emergency.disease} @ ${widget.emergency.hospital}", style: AppTextStyles.bodySm),
-              ],
-            ),
+          const Divider(height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _overviewItem("Hospital", widget.emergency.hospital),
+              _overviewItem("Goal", "₹${widget.emergency.amountNeeded.toInt()}"),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _overviewItem(String label, String val) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+        Text(val, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+      ],
+    );
+  }
+
+  Widget _statusBadge() {
+    Color color = Colors.orange;
+    if (widget.emergency.status == "APPROVED") color = Colors.green;
+    if (widget.emergency.status == "CLOSED") color = Colors.blue;
+    if (widget.emergency.status == "REJECTED") color = Colors.red;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+      child: Text(widget.emergency.status, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 10)),
     );
   }
 
@@ -129,41 +173,140 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     return Text(title, style: AppTextStyles.h3);
   }
 
-  Widget _buildDocumentPreview() {
-    return Container(
-      height: 300,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Placeholder for real document image
-            Opacity(
-              opacity: 0.5,
-              child: Image.network(
-                "https://images.unsplash.com/photo-1576091160550-217359f4ecf8?q=80&w=2070&auto=format&fit=crop",
-                fit: BoxFit.cover,
-                width: double.infinity,
+  Widget _buildDocumentsList() {
+    final List<MedicalDocumentModel> docs = widget.emergency.documents;
+    if (docs.isEmpty) return const Text("No public documents attached.");
+
+    return SizedBox(
+      height: 140,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: docs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final doc = docs[index];
+          final type = doc.documentType;
+          
+          String fileUrl = doc.file;
+          if (!fileUrl.startsWith('http')) {
+            String baseUrl = ApiConstants.baseUrl.replaceAll("/api", "");
+            fileUrl = "$baseUrl$fileUrl";
+          }
+
+          return GestureDetector(
+            onTap: () => _showDocumentPreview(fileUrl, type),
+            child: Container(
+              width: 110,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        color: Colors.grey[100],
+                        child: Image.network(
+                          fileUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => const Center(
+                            child: Icon(Icons.description_rounded, color: AppColors.primaryGold, size: 32),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Text(
+                        type.replaceAll("_", " "),
+                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 48),
-                const SizedBox(height: 12),
-                Text("Tap to expand report", style: AppTextStyles.bodyMd.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
-              ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showDocumentPreview(String url, String title) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              child: Row(
+                children: [
+                  Expanded(child: Text(title.replaceAll("_", " "), style: AppTextStyles.h3)),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
+                      child: const Icon(Icons.close, size: 20),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const Center(child: CircularProgressIndicator(color: AppColors.primaryGold));
+                    },
+                    errorBuilder: (context, error, stackTrace) => Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.broken_image_rounded, size: 64, color: Colors.grey[400]),
+                          const SizedBox(height: 16),
+                          const Text("Unable to load preview", style: TextStyle(color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
-    ).animate().fadeIn();
+    );
   }
 
   Widget _buildAiInsightCard() {
@@ -213,7 +356,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     );
   }
 
-  Widget _buildChecklist() {
+  Widget _buildChecklist({required bool enabled}) {
     return Column(
       children: _checklist.map((item) => Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -223,6 +366,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
         ),
         child: CheckboxListTile(
+          enabled: enabled,
           value: item['checked'],
           onChanged: (val) => setState(() => item['checked'] = val),
           title: Text(item['title'], style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.w500)),
@@ -241,6 +385,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
       decoration: InputDecoration(
         hintText: "Add administrative notes or feedback...",
         fillColor: Colors.white,
+        filled: true,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
       ),
     );
@@ -257,6 +402,8 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
               foregroundColor: AppColors.danger,
               side: const BorderSide(color: AppColors.danger),
               elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              padding: const EdgeInsets.symmetric(vertical: 16),
             ),
             child: const Text("Reject Case"),
           ),
@@ -269,10 +416,12 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
               backgroundColor: AppColors.success,
               shadowColor: AppColors.success.withValues(alpha: 0.4),
               elevation: 8,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              padding: const EdgeInsets.symmetric(vertical: 16),
             ),
             child: _processing 
                 ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
-                : const Text("Verify & Approve"),
+                : const Text("Verify & Approve", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ),
       ],

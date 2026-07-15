@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class MedicalDocumentModel {
   final String id;
   final String documentType;
@@ -56,41 +58,63 @@ class EmergencyModel {
   });
 
   factory EmergencyModel.fromJson(Map<String, dynamic> json) {
-    bool verified = json['ai_verified'] == true;
-    int maxScore = json['verification_score'] ?? 0;
+    try {
+      bool verified = json['ai_verified'] == true;
+      int maxScore = 0;
+      if (json['verification_score'] != null) {
+        maxScore = int.tryParse(json['verification_score'].toString()) ?? 0;
+      }
 
-    List<MedicalDocumentModel> docs = [];
-    if (json['documents'] != null) {
-      docs = (json['documents'] as List).map((d) => MedicalDocumentModel.fromJson(d)).toList();
-      
-      for (var doc in json['documents']) {
-        if (doc['ocr_result'] != null) {
-          if (doc['ocr_result']['is_verified'] == true) verified = true;
-          int score = doc['ocr_result']['verification_score'] ?? 0;
-          if (score > maxScore) maxScore = score;
+      List<MedicalDocumentModel> docs = [];
+      if (json['documents'] != null && json['documents'] is List) {
+        final List docsList = json['documents'] as List;
+        for (var d in docsList) {
+          if (d != null && d is Map) {
+            final docMap = Map<String, dynamic>.from(d);
+            docs.add(MedicalDocumentModel.fromJson(docMap));
+            
+            if (docMap['ocr_result'] != null && docMap['ocr_result'] is Map) {
+              final ocr = Map<String, dynamic>.from(docMap['ocr_result']);
+              if (ocr['is_verified'] == true) verified = true;
+              var score = ocr['verification_score'];
+              if (score != null) {
+                int s = int.tryParse(score.toString()) ?? 0;
+                if (s > maxScore) maxScore = s;
+              }
+            }
+          }
         }
       }
+
+      final hospitalName = json["hospital_name"]?.toString() ?? json["hospital"]?.toString() ?? "Unknown Hospital";
+
+      return EmergencyModel(
+        id: json["id"]?.toString() ?? "",
+        patientName: json["patient_name"]?.toString() ?? "Unknown Patient",
+        disease: json["disease"]?.toString() ?? "General",
+        description: json["description"]?.toString() ?? "",
+        amountNeeded: double.tryParse(json["amount_needed"]?.toString() ?? "0") ?? 0,
+        amountRaised: double.tryParse(json["amount_raised"]?.toString() ?? "0") ?? 0,
+        amountDirect: double.tryParse(json["amount_direct"]?.toString() ?? "0") ?? 0,
+        amountPool: double.tryParse(json["amount_pool"]?.toString() ?? "0") ?? 0,
+        status: json["status"]?.toString() ?? "PENDING",
+        hospital: json["hospital"]?.toString() ?? "",
+        hospitalName: hospitalName,
+        priority: json["priority"]?.toString() ?? "MEDIUM",
+        isAiVerified: verified,
+        verificationScore: maxScore,
+        doctorName: json["doctor_name"]?.toString() ?? "",
+        documents: docs,
+      );
+    } catch (e, stack) {
+      debugPrint("EmergencyModel.fromJson Error: $e");
+      debugPrint("Stacktrace: $stack");
+      return EmergencyModel(
+        id: "", patientName: "Error loading", disease: "", description: "", 
+        amountNeeded: 0, amountRaised: 0, amountDirect: 0, amountPool: 0, 
+        status: "ERROR", hospital: "", hospitalName: "", priority: "", 
+        doctorName: "", documents: []
+      );
     }
-
-    final hospitalName = json["hospital_name"]?.toString() ?? json["hospital"]?.toString() ?? "";
-
-    return EmergencyModel(
-      id: json["id"]?.toString() ?? "",
-      patientName: json["patient_name"]?.toString() ?? "",
-      disease: json["disease"]?.toString() ?? "",
-      description: json["description"]?.toString() ?? "",
-      amountNeeded: double.tryParse(json["amount_needed"]?.toString() ?? "0") ?? 0,
-      amountRaised: double.tryParse(json["amount_raised"]?.toString() ?? "0") ?? 0,
-      amountDirect: double.tryParse(json["amount_direct"]?.toString() ?? "0") ?? 0,
-      amountPool: double.tryParse(json["amount_pool"]?.toString() ?? "0") ?? 0,
-      status: json["status"]?.toString() ?? "",
-      hospital: json["hospital"]?.toString() ?? "",
-      hospitalName: hospitalName,
-      priority: json["priority"]?.toString() ?? "",
-      isAiVerified: verified,
-      verificationScore: maxScore,
-      doctorName: json["doctor_name"]?.toString() ?? "",
-      documents: docs,
-    );
   }
 }

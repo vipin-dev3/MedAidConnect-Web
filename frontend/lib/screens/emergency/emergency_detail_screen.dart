@@ -204,37 +204,82 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
   }
 
   Widget _buildDocumentsList() {
-    final docs = (_fullData?['documents'] as List?) ?? [];
+    final List<MedicalDocumentModel> docs = widget.emergency.documents;
     if (docs.isEmpty) return const Text("No public documents attached.");
 
     return SizedBox(
-      height: 120,
+      height: 140,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: docs.length,
         separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
           final doc = docs[index];
-          final type = doc['document_type'];
-          String baseUrl = ApiConstants.baseUrl.replaceAll("/api", "");
-          final fileUrl = "$baseUrl${doc['file']}";
+          final type = doc.documentType;
+          
+          String fileUrl = doc.file;
+          if (!fileUrl.startsWith('http')) {
+            String baseUrl = ApiConstants.baseUrl.replaceAll("/api", "");
+            fileUrl = "$baseUrl$fileUrl";
+          }
 
           return GestureDetector(
             onTap: () => _showDocumentPreview(fileUrl, type),
             child: Container(
-              width: 100,
+              width: 110,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.description_rounded, color: AppColors.primaryGold),
-                  const SizedBox(height: 8),
-                  Text(type, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
                 ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        color: Colors.grey[100],
+                        child: Image.network(
+                          fileUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => const Center(
+                            child: Icon(Icons.description_rounded, color: AppColors.primaryGold, size: 32),
+                          ),
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Center(
+                              child: CircularProgressIndicator(
+                                value: loadingProgress.expectedTotalBytes != null
+                                    ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                                    : null,
+                                strokeWidth: 2,
+                                color: AppColors.primaryGold.withValues(alpha: 0.3),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Text(
+                        type.replaceAll("_", " "),
+                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -249,29 +294,77 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.8,
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
         child: Column(
           children: [
             const SizedBox(height: 12),
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey, borderRadius: BorderRadius.circular(2))),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
               child: Row(
                 children: [
-                  Text(title, style: AppTextStyles.h3),
-                  const Spacer(),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                  Expanded(child: Text(title.replaceAll("_", " "), style: AppTextStyles.h3)),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
+                      child: const Icon(Icons.close, size: 20),
+                    ),
+                  ),
                 ],
               ),
             ),
             Expanded(
-              child: Image.network(
-                url,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Center(child: Text("Unable to load preview")),
+              child: Container(
+                margin: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryGold,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                              : null,
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) => Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.broken_image_rounded, size: 64, color: Colors.grey[400]),
+                          const SizedBox(height: 16),
+                          const Text("Unable to load preview", style: TextStyle(color: Colors.grey)),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () {}, // Could add launchUrl here
+                            icon: const Icon(Icons.open_in_browser),
+                            label: const Text("Open in Browser"),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
+            const SizedBox(height: 24),
           ],
         ),
       ),

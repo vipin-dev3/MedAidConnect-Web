@@ -21,16 +21,22 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             return EmergencyRequest.objects.filter(status="APPROVED")
         
         role = getattr(user, 'role', 'DONOR')
-        
+        queryset = EmergencyRequest.objects.all()
+
         if role == "HOSPITAL_ADMIN" and hasattr(user, 'hospital'):
-            return EmergencyRequest.objects.filter(hospital=user.hospital)
-        if role in ["REVIEW_ADMIN", "SUPER_ADMIN"]:
-            queryset = EmergencyRequest.objects.all()
-            requested_status = self.request.query_params.get("status")
-            if requested_status:
+            queryset = queryset.filter(hospital=user.hospital)
+        elif role not in ["REVIEW_ADMIN", "SUPER_ADMIN"]:
+            queryset = queryset.filter(status="APPROVED")
+            
+        requested_status = self.request.query_params.get("status")
+        if requested_status:
+            # If status=APPROVED is requested, also include FUNDED cases as they are also verified
+            if requested_status == "APPROVED":
+                queryset = queryset.filter(status__in=["APPROVED", "FUNDED"])
+            else:
                 queryset = queryset.filter(status=requested_status)
-            return queryset.order_by("-created_at")
-        return EmergencyRequest.objects.filter(status="APPROVED").order_by("-created_at")
+        
+        return queryset.order_by("-created_at")
 
     def perform_create(self, serializer):
         if not hasattr(self.request.user, "hospital"):

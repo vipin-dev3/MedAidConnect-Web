@@ -114,19 +114,63 @@ class AdminService {
 
   Future<List<EmergencyModel>> getReviewAnalyticsQueue({String status = "UNDER_REVIEW"}) async {
     try {
-      final response = await ApiService.dio.get("/emergencies/?status=$status");
-      debugPrint("ReviewQueue API: Status=$status, StatusCode=${response.statusCode}, Length=${(response.data as List).length}");
-      return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
+      String url = "/emergencies/";
+      if (status.isNotEmpty) {
+        url += "?status=$status";
+      }
+      
+      final response = await ApiService.dio.get(url);
+      debugPrint("ReviewQueue API: URL=$url, StatusCode=${response.statusCode}");
+      
+      final dynamic data = response.data;
+      List<dynamic> items = [];
+      
+      if (data is List) {
+        items = data;
+      } else if (data is Map) {
+        debugPrint("ReviewQueue API: Data is Map. Keys: ${data.keys.toList()}");
+        if (data['results'] is List) {
+          items = data['results'] as List;
+        } else if (data['data'] is List) {
+          items = data['data'] as List;
+        } else if (data['items'] is List) {
+          items = data['items'] as List;
+        } else if (data.isEmpty) {
+          debugPrint("ReviewQueue API: Data Map is empty");
+        } else {
+          // If the map itself is the item? No, usually it's a list. 
+          // But let's check if it has id, which would mean it's a single item (unlikely for this endpoint)
+          if (data.containsKey('id')) {
+            items = [data];
+          }
+        }
+      }
+
+      debugPrint("ReviewQueue API: Processing ${items.length} items for status: $status");
+      
+      List<EmergencyModel> parsedResults = [];
+      for (var item in items) {
+        try {
+          if (item == null || item is! Map) continue;
+          final Map<String, dynamic> map = Map<String, dynamic>.from(item);
+          parsedResults.add(EmergencyModel.fromJson(map));
+        } catch (e) {
+          debugPrint("ReviewQueue API: Parsing item failed: $e");
+        }
+      }
+      
+      return parsedResults;
     } catch (e) {
-      debugPrint("ReviewQueue API Error: $e");
+      debugPrint("ReviewQueue API Global Error: $e");
       return [];
     }
   }
 
   Future<void> submitReviewDecision(String id, bool approved, String notes) async {
     try {
-      await ApiService.dio.patch(
-        "/emergencies/$id/${approved ? "approve" : "reject"}/",
+      final action = approved ? "approve" : "reject";
+      await ApiService.dio.post(
+        "/emergencies/$id/$action/",
         data: {
           if (!approved) "reason": notes,
         },
