@@ -13,6 +13,8 @@ import 'manage_users_screen.dart';
 import 'platform_kpi_dashboard.dart';
 import 'admin_feedback_view_screen.dart';
 import 'pool_allocation_dialog.dart';
+import 'emergency_ledger_screen.dart';
+import 'broadcast_notification_screen.dart';
 
 class SuperAdminDashboardScreen extends StatefulWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -234,11 +236,12 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       crossAxisSpacing: 16,
       childAspectRatio: 1.5,
       children: [
+        _actionItem("Emergencies", Icons.list_alt_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyLedgerScreen()))),
+        _actionItem("Broadcast", Icons.campaign_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BroadcastNotificationScreen()))),
         _actionItem("Revenue", Icons.monetization_on_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminRevenueScreen()))),
         _actionItem("Hospitals", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageHospitalsScreen()))),
         _actionItem("Users", Icons.people_alt_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersScreen()))),
         _actionItem("Feedback", Icons.feedback_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminFeedbackViewScreen()))),
-        _actionItem("KPIs", Icons.analytics_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlatformKPIDashboard()))),
       ],
     );
   }

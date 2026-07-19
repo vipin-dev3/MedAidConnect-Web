@@ -4,15 +4,22 @@ from web3 import Web3
 
 class BlockchainService:
     def __init__(self):
+        self.network = getattr(settings, 'BLOCKCHAIN_NETWORK', 'ganache')
         self.rpc_url = getattr(settings, 'BLOCKCHAIN_RPC_URL', 'http://127.0.0.1:7545')
         self.w3 = Web3(Web3.HTTPProvider(self.rpc_url))
         self.account = getattr(settings, 'BLOCKCHAIN_ADMIN_ACCOUNT', None)
         self.private_key = getattr(settings, 'BLOCKCHAIN_PRIVATE_KEY', None)
         self.contract_address = getattr(settings, 'BLOCKCHAIN_CONTRACT_ADDRESS', None)
-        # Updated ABI to match new TransactionType based contract
-        self.abi = [
-            {"anonymous": False, "inputs": [{"indexed": True, "internalType": "string", "name": "txId", "type": "string"}, {"indexed": True, "internalType": "uint8", "name": "txType", "type": "uint8"}, {"indexed": False, "internalType": "string", "name": "donorName", "type": "string"}, {"indexed": False, "internalType": "string", "name": "emergencyId", "type": "string"}, {"indexed": False, "internalType": "uint256", "name": "amount", "type": "uint256"}, {"indexed": False, "internalType": "uint256", "name": "timestamp", "type": "uint256"}], "name": "TransactionRecorded", "type": "event"}
-        ]
+        
+        # Determine gas parameters based on network
+        if self.network == "polygon":
+            self.gas_price = self.w3.to_wei('35', 'gwei') # Average for Amoy
+            self.chain_id = 80002 # Polygon Amoy
+        else:
+            self.gas_price = self.w3.to_wei('20', 'gwei')
+            self.chain_id = 1337 # Ganache default
+        # Updated ABI to match DonationLedger.sol
+        self.abi = [{"anonymous": False, "inputs": [{"indexed": True, "internalType": "string", "name": "txId", "type": "string"}, {"indexed": True, "internalType": "enum DonationLedger.TransactionType", "name": "txType", "type": "uint8"}, {"indexed": False, "internalType": "string", "name": "donorName", "type": "string"}, {"indexed": False, "internalType": "string", "name": "emergencyId", "type": "string"}, {"indexed": False, "internalType": "uint256", "name": "amount", "type": "uint256"}, {"indexed": False, "internalType": "uint256", "name": "timestamp", "type": "uint256"}], "name": "TransactionRecorded", "type": "event"}, {"inputs": [], "name": "getTransactionCount", "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}], "stateMutability": "view", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_donorName", "type": "string"}, {"internalType": "string", "name": "_hospitalName", "type": "string"}, {"internalType": "string", "name": "_emergencyId", "type": "string"}, {"internalType": "string", "name": "_emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "_amount", "type": "uint256"}], "name": "recordEmergencyDonation", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_hospitalName", "type": "string"}, {"internalType": "string", "name": "_emergencyId", "type": "string"}, {"internalType": "string", "name": "_emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "_amount", "type": "uint256"}, {"internalType": "string", "name": "_approvedBy", "type": "string"}], "name": "recordPoolAllocation", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_donorName", "type": "string"}, {"internalType": "string", "name": "_amount", "type": "uint256"}], "name": "recordPoolDeposit", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": " ", "type": "string"}], "name": "recordedTxs", "outputs": [{"internalType": "bool", "name": "", "type": "bool"}], "stateMutability": "view", "type": "function"}, {"inputs": [{"internalType": "uint256", "name": " ", "type": "uint256"}], "name": "transactions", "outputs": [{"internalType": "string", "name": "txId", "type": "string"}, {"internalType": "enum DonationLedger.TransactionType", "name": "txType", "type": "uint8"}, {"internalType": "string", "name": "donorName", "type": "string"}, {"internalType": "string", "name": "hospitalName", "type": "string"}, {"internalType": "string", "name": "emergencyId", "type": "string"}, {"internalType": "string", "name": "emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "amount", "type": "uint256"}, {"internalType": "uint256", "name": "timestamp", "type": "uint256"}, {"internalType": "string", "name": "approvedBy", "type": "string"}], "stateMutability": "view", "type": "function"}]
 
     def is_connected(self):
         try: return self.w3.is_connected()
@@ -75,25 +82,24 @@ class BlockchainService:
             contract = self.w3.eth.contract(address=self.contract_address, abi=self.abi)
             nonce = self.w3.eth.get_transaction_count(self.account)
             
-            # Note: We are reusing the recordPoolAllocation pattern or similar for manual verification data
-            # In a real scenario, the contract would have a specific 'recordManualVerification' function.
-            # For this major project simulation, we'll use a descriptive log if the specific function doesn't exist.
-            
-            tx = contract.functions.recordTransaction(
+            # Using recordEmergencyDonation as a proxy for verification events
+            # as the contract doesn't have a specific 'recordTransaction' function
+            # but has recordEmergencyDonation which takes similar parameters.
+            tx = contract.functions.recordEmergencyDonation(
                 str(verification_id),
-                3, # Type 3 for Audit/Verification
-                reviewer_name,
+                f"AUDIT:{reviewer_name}",
+                "VERIFICATION_LOG",
                 str(emergency_id),
-                0, # Amount not applicable for audit
-                int(time.time())
+                f"RESULT:{result}",
+                0
             ).build_transaction({
-                'chainId': self.w3.eth.chain_id,
-                'gas': 2000000,
-                'gasPrice': self.w3.to_wei('20', 'gwei'),
+                'chainId': self.chain_id,
+                'gas': 1000000,
+                'gasPrice': self.gas_price,
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
-            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.raw_transaction)
             return self.w3.to_hex(tx_hash)
         except Exception as e:
             print(f"Blockchain verification error: {e}")
@@ -112,9 +118,9 @@ class BlockchainService:
                 donor_name,
                 int(float(amount))
             ).build_transaction({
-                'chainId': self.w3.eth.chain_id,
+                'chainId': self.chain_id,
                 'gas': 2000000,
-                'gasPrice': self.w3.to_wei('20', 'gwei'),
+                'gasPrice': self.gas_price,
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
@@ -138,9 +144,9 @@ class BlockchainService:
                 emergency_title,
                 int(float(amount))
             ).build_transaction({
-                'chainId': self.w3.eth.chain_id,
+                'chainId': self.chain_id,
                 'gas': 2000000,
-                'gasPrice': self.w3.to_wei('20', 'gwei'),
+                'gasPrice': self.gas_price,
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
@@ -164,9 +170,9 @@ class BlockchainService:
                 int(float(amount)),
                 approved_by
             ).build_transaction({
-                'chainId': self.w3.eth.chain_id,
+                'chainId': self.chain_id,
                 'gas': 2000000,
-                'gasPrice': self.w3.to_wei('20', 'gwei'),
+                'gasPrice': self.gas_price,
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)

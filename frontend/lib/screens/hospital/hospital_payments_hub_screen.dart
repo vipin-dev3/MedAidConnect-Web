@@ -71,7 +71,27 @@ class _HospitalPaymentsHubScreenState extends State<HospitalPaymentsHubScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(p['patient'] ?? "Unknown Case", style: const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(p['date'] ?? "", style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                          Row(
+                            children: [
+                              Text(p['date'] ?? "", style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: (p['type'] == "DIRECT_DONATION" ? Colors.blue : Colors.purple).withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  p['type'] == "DIRECT_DONATION" ? "DIRECT" : "POOL RELEASE",
+                                  style: TextStyle(
+                                    fontSize: 8, 
+                                    fontWeight: FontWeight.bold,
+                                    color: p['type'] == "DIRECT_DONATION" ? Colors.blue : Colors.purple,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),

@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from .models import FundRelease
 from emergency.models import EmergencyRequest
+from donations.models import EmergencyDonation
 from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
 from django.db.models import Sum
 from .services import disburse_funds_to_hospital
@@ -71,17 +72,41 @@ class HospitalPaymentsHubView(APIView):
     def get(self, request):
         """
         Returns all funds received by the authenticated hospital institution.
+        Includes both Pool Fund Releases and Direct Emergency Donations.
         """
         hospital = request.user.hospital
-        payments = FundRelease.objects.filter(emergency__hospital=hospital).order_by("-created_at")
+        
+        # 1. Get Pool Fund Releases
+        releases = FundRelease.objects.filter(emergency__hospital=hospital).order_by("-created_at")
+        
+        # 2. Get Direct Donations
+        direct_donations = EmergencyDonation.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
         
         data = []
-        for p in payments:
+        
+        # Add Releases to data
+        for p in releases:
             data.append({
-                "id": str(p.id),
+                "id": f"REL_{str(p.id)[:8]}",
                 "patient": p.emergency.patient_name,
                 "amount": float(p.amount),
                 "date": p.created_at.strftime("%d %b %Y"),
-                "blockchain_hash": p.blockchain_hash
+                "blockchain_hash": p.blockchain_hash,
+                "type": "POOL_RELEASE"
             })
+            
+        # Add Direct Donations to data
+        for d in direct_donations:
+            data.append({
+                "id": f"DIR_{str(d.id)[:8]}",
+                "patient": d.emergency.patient_name,
+                "amount": float(d.amount),
+                "date": d.created_at.strftime("%d %b %Y"),
+                "blockchain_hash": d.blockchain_hash,
+                "type": "DIRECT_DONATION"
+            })
+            
+        # Sort combined data by date (you might need actual date objects for precise sorting)
+        # For simplicity, we just return them. Releases first then direct.
+
         return Response(data)

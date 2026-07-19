@@ -19,6 +19,8 @@ class MedicalDocumentSerializer(
             "id",
             "document_type",
             "file",
+            "ipfs_cid",
+            "blockchain_hash",
             "emergency_request",
             "ocr_result",
             "uploaded_at",

@@ -4,11 +4,13 @@ class MedicalDocumentModel {
   final String id;
   final String documentType;
   final String file;
+  final String? ipfsCid;
 
   MedicalDocumentModel({
     required this.id,
     required this.documentType,
     required this.file,
+    this.ipfsCid,
   });
 
   factory MedicalDocumentModel.fromJson(Map<String, dynamic> json) {
@@ -16,6 +18,7 @@ class MedicalDocumentModel {
       id: json["id"]?.toString() ?? "",
       documentType: json["document_type"]?.toString() ?? "",
       file: json["file"]?.toString() ?? "",
+      ipfsCid: json["ipfs_cid"]?.toString(),
     );
   }
 }

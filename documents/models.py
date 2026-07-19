@@ -35,6 +35,18 @@ class MedicalDocument(BaseModel):
         upload_to="medical_documents/"
     )
 
+    ipfs_cid = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
+
+    blockchain_hash = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
+
     uploaded_at = models.DateTimeField(
         auto_now_add=True
     )

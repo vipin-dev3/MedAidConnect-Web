@@ -14,6 +14,7 @@ import '../../services/dashboard_refresh_service.dart';
 import '../../core/widgets/gold_button.dart';
 import '../main/main_navigation_screen.dart';
 import 'feedback_screen.dart';
+import 'donation_receipt_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -409,95 +410,113 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
     final date = DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt.toLocal());
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.patientName, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                  Row(
-                    children: [
-                      Text(item.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: (item.type == "POOL" ? Colors.blue : AppColors.primaryGold).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          item.type,
-                          style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                            color: item.type == "POOL" ? Colors.blue : AppColors.primaryGold,
+    return InkWell(
+      onTap: item.paymentStatus.toUpperCase() == "SUCCESS" 
+        ? () => Navigator.push(
+            context, 
+            MaterialPageRoute(
+              builder: (_) => DonationReceiptScreen(donation: item, user: user)
+            )
+          )
+        : null,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.patientName, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
+                    Row(
+                      children: [
+                        Text(item.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: (item.type == "POOL" ? Colors.blue : AppColors.primaryGold).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            item.type,
+                            style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                              color: item.type == "POOL" ? Colors.blue : AppColors.primaryGold,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Text(fmt.format(item.amount), style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey),
-                  const SizedBox(width: 6),
-                  Text(date, style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                ],
-              ),
-              _statusBadge(item.paymentStatus),
-            ],
-          ),
-          if (item.blockchainHash != null && item.blockchainHash!.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1A1A1A),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.link_rounded, size: 12, color: AppColors.primaryGold),
-                  const SizedBox(width: 6),
-                  Text(
-                    "TX: ${item.blockchainHash!.contains("error") ? "0xsim_${item.id.substring(0,6)}" : item.blockchainHash!.substring(0, 10)}...",
-                    style: GoogleFonts.sourceCodePro(fontSize: 10, color: AppColors.primaryGold, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? "OFFLINE VERIFIED" : "IMMUTABLE",
-                    style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? AppColors.warning : AppColors.success, letterSpacing: 0.5),
-                  ),
-                ],
-              ),
+                      ],
+                    ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(fmt.format(item.amount), style: AppTextStyles.h3.copyWith(color: AppColors.darkGold)),
+                    if (item.paymentStatus.toUpperCase() == "SUCCESS")
+                      Text("View Receipt", style: TextStyle(fontSize: 9, color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ],
             ),
+            const SizedBox(height: 16),
+            const Divider(height: 1),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey),
+                    const SizedBox(width: 6),
+                    Text(date, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                  ],
+                ),
+                _statusBadge(item.paymentStatus),
+              ],
+            ),
+            if (item.blockchainHash != null && item.blockchainHash!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.link_rounded, size: 12, color: AppColors.primaryGold),
+                    const SizedBox(width: 6),
+                    Text(
+                      "TX: ${item.blockchainHash!.contains("error") ? "0xsim_${item.id.substring(0,6)}" : item.blockchainHash!.substring(0, 10)}...",
+                      style: GoogleFonts.sourceCodePro(fontSize: 10, color: AppColors.primaryGold, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? "OFFLINE VERIFIED" : "IMMUTABLE",
+                      style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: item.blockchainHash!.contains("sim") || item.blockchainHash!.contains("error") ? AppColors.warning : AppColors.success, letterSpacing: 0.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ).animate().fadeIn(delay: Duration(milliseconds: index * 50)).moveX(begin: 10, end: 0);
+    );
+nimate().fadeIn(delay: Duration(milliseconds: index * 50)).moveX(begin: 10, end: 0);
   }
 
   Widget _statusBadge(String status) {

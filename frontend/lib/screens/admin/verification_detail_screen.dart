@@ -6,6 +6,9 @@ import '../../models/emergency_model.dart';
 import '../../services/admin_service.dart';
 import '../../core/constants/api_constants.dart';
 
+import '../../services/dashboard_refresh_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 class VerificationDetailScreen extends StatefulWidget {
   final EmergencyModel emergency;
 
@@ -18,6 +21,7 @@ class VerificationDetailScreen extends StatefulWidget {
 class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
   final AdminService _adminService = AdminService();
   bool _processing = false;
+  int _currentScore = 0;
   final TextEditingController _notesController = TextEditingController();
 
   final List<Map<String, dynamic>> _checklist = [
@@ -26,6 +30,51 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     {"title": "Bill Amount Verification", "checked": false},
     {"title": "Diagnosis Authenticity", "checked": false},
   ];
+
+  bool _isLockedLocally = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentScore = widget.emergency.verificationScore;
+    
+    // Only auto-lock if it's ALREADY 100% AND Approved
+    // This makes the 100% verification optional unless the admin chooses to lock it
+    if (_currentScore == 100 && widget.emergency.status.toUpperCase() == "APPROVED") {
+      _isLockedLocally = true;
+      for (var item in _checklist) {
+        item['checked'] = true;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _updateScore() {
+    int checkedCount = _checklist.where((item) => item['checked'] == true).length;
+    
+    // If everything is checked, force 100%
+    if (checkedCount == _checklist.length) {
+      setState(() {
+        _currentScore = 100;
+      });
+      return;
+    }
+
+    // Otherwise, dynamic calculation:
+    // Human check adds up to 60% (15% per item)
+    // AI score is compressed to 40%
+    double aiComponent = (widget.emergency.verificationScore / 100) * 40;
+    double humanComponent = (checkedCount / _checklist.length) * 60;
+    
+    setState(() {
+      _currentScore = (aiComponent + humanComponent).toInt();
+    });
+  }
 
   Future<void> _submitDecision(bool approved) async {
     if (!approved && _notesController.text.isEmpty) {
@@ -39,15 +88,30 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
         widget.emergency.id,
         approved,
         _notesController.text,
+        score: approved ? _currentScore : null,
       );
+      
       if (mounted) {
-        Navigator.pop(context, true);
+        // Trigger global sync so Admin Queue and Donor list update immediately
+        DashboardRefreshService.triggerRefresh();
+
+        if (approved) {
+          setState(() {
+            _isLockedLocally = true;
+            _currentScore = 100;
+          });
+        }
+        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(approved ? "Case Approved Successfully" : "Case Rejected"),
+            content: Text(approved ? "Case Verified & Locked at 100%" : "Case Rejected"),
             backgroundColor: approved ? AppColors.success : AppColors.danger,
           ),
         );
+        // We stay on the screen for a moment to show the "Locked" state
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) Navigator.pop(context, true);
+        });
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
@@ -58,7 +122,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool canReview = widget.emergency.status == "UNDER_REVIEW";
+    // Only lock the UI if the local lock flag is set (meaning we just finished 100% verification)
+    // or if the case is already 100% and Approved from the start.
+    // Otherwise, the checklist remains "optional" and clickable.
+    final bool isApproved = widget.emergency.status.toUpperCase() == "APPROVED";
+    final bool isRejected = widget.emergency.status.toUpperCase() == "REJECTED";
+    
+    final bool canReview = !isRejected && !_isLockedLocally;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -117,42 +187,60 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
                 child: const Icon(Icons.medical_services_rounded, color: AppColors.primaryGold, size: 24),
               ),
               const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.emergency.patientName, style: AppTextStyles.h3),
-                    Text("${widget.emergency.disease}", style: AppTextStyles.bodyMd.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
-                  ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.emergency.patientName, 
+                  style: AppTextStyles.h3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              _statusBadge(),
+                Text(
+                  widget.emergency.disease, 
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.primaryGold, 
+                    fontWeight: FontWeight.bold
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _statusBadge(),
             ],
           ),
           const Divider(height: 32),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _overviewItem("Hospital", widget.emergency.hospital),
-              _overviewItem("Goal", "₹${widget.emergency.amountNeeded.toInt()}"),
-            ],
-          ),
+          _row("Hospital", widget.emergency.hospital),
+          _row("Goal", "₹${widget.emergency.amountNeeded.toInt()}"),
         ],
       ),
     );
   }
 
-  Widget _overviewItem(String label, String val) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
-        Text(val, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-      ],
+  Widget _row(String label, String val) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              val, 
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -164,7 +252,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
       child: Text(widget.emergency.status, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 10)),
     );
   }
@@ -194,7 +282,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           }
 
           return GestureDetector(
-            onTap: () => _showDocumentPreview(fileUrl, type),
+            onTap: () => _showDocumentPreview(fileUrl, doc),
             child: Container(
               width: 110,
               decoration: BoxDecoration(
@@ -239,13 +327,14 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     );
   }
 
-  void _showDocumentPreview(String url, String title) {
+  void _showDocumentPreview(String url, MedicalDocumentModel doc) {
+    final String title = doc.documentType;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.85,
+        height: MediaQuery.of(context).size.height * 0.9,
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
@@ -272,7 +361,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             ),
             Expanded(
               child: Container(
-                margin: const EdgeInsets.all(16),
+                margin: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
                   borderRadius: BorderRadius.circular(24),
@@ -302,7 +391,41 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            if (doc.ipfsCid != null) ...[
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Text(
+                      "IPFS CID: ${doc.ipfsCid}",
+                      style: const TextStyle(fontSize: 10, color: Colors.grey, fontFamily: 'monospace'),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          final Uri ipfsUrl = Uri.parse("https://gateway.pinata.cloud/ipfs/${doc.ipfsCid}");
+                          if (await canLaunchUrl(ipfsUrl)) {
+                            await launchUrl(ipfsUrl, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        icon: const Icon(Icons.cloud_done_rounded),
+                        label: const Text("View on Public IPFS Gateway"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGold,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else 
+              const SizedBox(height: 24),
           ],
         ),
       ),
@@ -313,9 +436,9 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.05),
+        color: AppColors.success.withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.1)),
+        border: Border.all(color: AppColors.success.withOpacity(0.1)),
       ),
       child: Row(
         children: [
@@ -326,13 +449,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
                 height: 60,
                 width: 60,
                 child: CircularProgressIndicator(
-                  value: widget.emergency.verificationScore / 100,
+                  value: _currentScore / 100,
                   strokeWidth: 6,
-                  color: AppColors.success,
+                  color: _currentScore >= 90 ? AppColors.success : AppColors.warning,
                   backgroundColor: Colors.white,
                 ),
               ),
-              Text("${widget.emergency.verificationScore}%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
+              Text("$_currentScore%", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: _currentScore >= 90 ? AppColors.success : AppColors.warning)),
             ],
           ),
           const SizedBox(width: 20),
@@ -341,11 +464,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.emergency.isAiVerified ? "AI Verification Passed" : "AI Flags Detected",
-                  style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: widget.emergency.isAiVerified ? AppColors.success : AppColors.warning),
+                  _currentScore >= 90 ? "Verification Confidence High" : "Review in Progress",
+                  style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold, color: _currentScore >= 90 ? AppColors.success : AppColors.warning),
                 ),
                 Text(
-                  widget.emergency.isAiVerified ? "Metadata match score is above threshold." : "Low confidence score. Manual audit required.",
+                  _currentScore == 100 
+                      ? "Manual audit complete. Case ready for final approval." 
+                      : "Check off items below to increase verification score.",
                   style: AppTextStyles.bodySm,
                 ),
               ],
@@ -361,18 +486,44 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
       children: _checklist.map((item) => Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: enabled ? Colors.white : Colors.grey[100],
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
         ),
-        child: CheckboxListTile(
-          enabled: enabled,
-          value: item['checked'],
-          onChanged: (val) => setState(() => item['checked'] = val),
-          title: Text(item['title'], style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.w500)),
-          activeColor: AppColors.primaryGold,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: InkWell(
+          onTap: enabled ? () {
+            setState(() {
+              item['checked'] = !(item['checked'] ?? false);
+              _updateScore();
+            });
+          } : null,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: item['checked'],
+                  onChanged: enabled ? (val) {
+                    setState(() {
+                      item['checked'] = val;
+                      _updateScore();
+                    });
+                  } : null,
+                  activeColor: AppColors.primaryGold,
+                ),
+                Expanded(
+                  child: Text(
+                    item['title'], 
+                    style: AppTextStyles.bodyMd.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: enabled ? Colors.black : Colors.grey,
+                    )
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       )).toList(),
     );
@@ -414,7 +565,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             onPressed: _processing ? null : () => _submitDecision(true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.success,
-              shadowColor: AppColors.success.withValues(alpha: 0.4),
+              shadowColor: AppColors.success.withOpacity(0.4),
               elevation: 8,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               padding: const EdgeInsets.symmetric(vertical: 16),

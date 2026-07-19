@@ -58,8 +58,17 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         emergency = self.get_object()
+        
+        # New: Support updating verification score on approval
+        new_score = request.data.get("verification_score")
+        if new_score is not None:
+            try:
+                emergency.verification_score = int(new_score)
+            except ValueError:
+                pass
+
         emergency.status = EmergencyRequest.Status.APPROVED
-        emergency.ai_verified = emergency.ai_verified or emergency.fraud_score < 20
+        emergency.ai_verified = emergency.ai_verified or emergency.fraud_score < 20 or emergency.verification_score >= 90
         emergency.review_required = False
         emergency.reviewed_by = request.user
         emergency.reviewed_at = timezone.now()
@@ -67,6 +76,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         emergency.save(update_fields=[
             "status",
             "ai_verified",
+            "verification_score",
             "review_required",
             "reviewed_by",
             "reviewed_at",

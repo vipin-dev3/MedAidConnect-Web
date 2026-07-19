@@ -166,13 +166,14 @@ class AdminService {
     }
   }
 
-  Future<void> submitReviewDecision(String id, bool approved, String notes) async {
+  Future<void> submitReviewDecision(String id, bool approved, String notes, {int? score}) async {
     try {
       final action = approved ? "approve" : "reject";
       await ApiService.dio.post(
         "/emergencies/$id/$action/",
         data: {
           if (!approved) "reason": notes,
+          if (approved && score != null) "verification_score": score,
         },
       );
     } catch (e) {
@@ -253,18 +254,19 @@ class AdminService {
     }
   }
 
-  Future<bool> allocatePoolFunds(String emergencyId, double amount) async {
+  Future<bool> broadcastNotification({required String title, required String message, String? role}) async {
     try {
       await ApiService.dio.post(
-        "/pool/allocate/",
+        "/notifications/broadcast/",
         data: {
-          "emergency_id": emergencyId,
-          "amount": amount,
+          "title": title,
+          "message": message,
+          if (role != null) "role": role,
         },
       );
       return true;
     } catch (e) {
-      rethrow;
+      return false;
     }
   }
 }

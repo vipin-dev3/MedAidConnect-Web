@@ -29,6 +29,9 @@ from .serializers import (
 from ocr.services import (
     run_ocr
 )
+from blockchain.ipfs_service import PinataIPFSService
+from blockchain.services import BlockchainService
+import time
 
 
 class MedicalDocumentViewSet(
@@ -132,6 +135,27 @@ class MedicalDocumentViewSet(
         document = MedicalDocument.objects.get(
             id=document_id
         )
+
+        try:
+            # 1. Upload to IPFS
+            cid = PinataIPFSService.upload_file(document.file.path, document.file.name)
+            if cid:
+                document.ipfs_cid = cid
+                document.save()
+
+                # 2. Record CID on Blockchain
+                blockchain = BlockchainService()
+                tx_hash = blockchain.record_manual_verification(
+                    verification_id=str(document.id),
+                    emergency_id=str(emergency.id),
+                    patient_name=emergency.patient_name,
+                    result=f"DOC_UPLOADED:{document.document_type}",
+                    reviewer_name=f"HOSPITAL:{emergency.hospital.name}"
+                )
+                document.blockchain_hash = tx_hash
+                document.save()
+        except Exception as e:
+            print(f"Blockchain/IPFS Error: {e}")
 
         try:
             run_ocr(document)
