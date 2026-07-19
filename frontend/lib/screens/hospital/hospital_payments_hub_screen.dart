@@ -56,13 +56,13 @@ class _HospitalPaymentsHubScreenState extends State<HospitalPaymentsHubScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+                  border: Border.all(color: Colors.black.withOpacity(0.03)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), shape: BoxShape.circle),
                       child: const Icon(Icons.account_balance_wallet_rounded, color: AppColors.success, size: 20),
                     ),
                     const SizedBox(width: 16),

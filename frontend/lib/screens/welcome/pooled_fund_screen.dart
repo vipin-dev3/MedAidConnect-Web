@@ -97,7 +97,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primaryGold.withValues(alpha: 0.1),
+                    AppColors.primaryGold.withOpacity(0.1),
                     Colors.transparent,
                   ],
                 ),
@@ -157,7 +157,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryGold.withValues(alpha: 0.2),
+                color: AppColors.primaryGold.withOpacity(0.2),
                 blurRadius: 20,
                 spreadRadius: 2,
               )
@@ -192,12 +192,12 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withOpacity(0.04),
             blurRadius: 24,
             offset: const Offset(0, 12),
           )
         ],
-        border: Border.all(color: Colors.black.withValues(alpha: 0.02)),
+        border: Border.all(color: Colors.black.withOpacity(0.02)),
       ),
       child: Column(
         children: [
@@ -261,7 +261,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.success.withValues(alpha: 0.05),
+              color: AppColors.success.withOpacity(0.05),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -289,9 +289,9 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: AppColors.danger.withValues(alpha: 0.1),
+          color: AppColors.danger.withOpacity(0.1),
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppColors.danger.withValues(alpha: 0.5), width: 0.5),
+          border: Border.all(color: AppColors.danger.withOpacity(0.5), width: 0.5),
         ),
         child: const Text(
           "LIVE",
@@ -352,7 +352,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: gradient.colors.first.withValues(alpha: 0.3),
+            color: gradient.colors.first.withOpacity(0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           )
@@ -361,7 +361,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: isSmall ? 20 : 28, color: Colors.white.withValues(alpha: 0.8)),
+          Icon(icon, size: isSmall ? 20 : 28, color: Colors.white.withOpacity(0.8)),
           SizedBox(height: isSmall ? 16 : 24),
           Text(value, 
             style: GoogleFonts.poppins(
@@ -393,7 +393,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
         decoration: BoxDecoration(
           color: Colors.white, 
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+          border: Border.all(color: Colors.black.withOpacity(0.03)),
         ),
         child: Row(
           children: [
@@ -453,7 +453,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryGold.withValues(alpha: 0.2),
+                    color: AppColors.primaryGold.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -511,7 +511,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryGold, 
           elevation: 8,
-          shadowColor: AppColors.primaryGold.withValues(alpha: 0.4),
+          shadowColor: AppColors.primaryGold.withOpacity(0.4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         ),
         child: Text("Continue to App", style: AppTextStyles.button.copyWith(fontSize: 18)),

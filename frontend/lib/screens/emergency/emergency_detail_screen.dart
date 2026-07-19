@@ -113,13 +113,13 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 40,
-            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
             child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 40),
           ),
           const SizedBox(height: 16),
@@ -230,10 +230,10 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+                border: Border.all(color: Colors.black.withOpacity(0.05)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withOpacity(0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -261,7 +261,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
                                     ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
                                     : null,
                                 strokeWidth: 2,
-                                color: AppColors.primaryGold.withValues(alpha: 0.3),
+                                color: AppColors.primaryGold.withOpacity(0.3),
                               ),
                             );
                           },
@@ -378,7 +378,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: (verified ? AppColors.success : AppColors.warning).withValues(alpha: 0.05),
+        color: (verified ? AppColors.success : AppColors.warning).withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -426,9 +426,9 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.blue.withValues(alpha: 0.05),
+        color: Colors.blue.withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.blue.withValues(alpha: 0.1)),
+        border: Border.all(color: Colors.blue.withOpacity(0.1)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,

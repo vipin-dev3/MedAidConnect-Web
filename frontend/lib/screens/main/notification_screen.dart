@@ -88,10 +88,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppColors.primaryGold.withValues(alpha: 0.05),
+              color: AppColors.primaryGold.withOpacity(0.05),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.notifications_none_rounded, size: 64, color: AppColors.primaryGold.withValues(alpha: 0.3)),
+            child: Icon(Icons.notifications_none_rounded, size: 64, color: AppColors.primaryGold.withOpacity(0.3)),
           ),
           const SizedBox(height: 24),
           Text("No Notifications Yet", style: AppTextStyles.h3),
@@ -119,15 +119,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: isUnread ? Colors.white : Colors.white.withValues(alpha: 0.6),
+          color: isUnread ? Colors.white : Colors.white.withOpacity(0.6),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isUnread ? AppColors.primaryGold.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.03),
+            color: isUnread ? AppColors.primaryGold.withOpacity(0.1) : Colors.black.withOpacity(0.03),
             width: 1,
           ),
           boxShadow: isUnread ? [
             BoxShadow(
-              color: AppColors.primaryGold.withValues(alpha: 0.05),
+              color: AppColors.primaryGold.withOpacity(0.05),
               blurRadius: 15,
               offset: const Offset(0, 8),
             )
@@ -139,7 +139,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isUnread ? AppColors.primaryGold.withValues(alpha: 0.1) : AppColors.background,
+                color: isUnread ? AppColors.primaryGold.withOpacity(0.1) : AppColors.background,
                 shape: BoxShape.circle,
               ),
               child: Icon(

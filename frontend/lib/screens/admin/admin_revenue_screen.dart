@@ -82,7 +82,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryGold.withValues(alpha: 0.3),
+            color: AppColors.primaryGold.withOpacity(0.3),
             blurRadius: 25,
             offset: const Offset(0, 12),
           ),
@@ -93,7 +93,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
         children: [
           Text(
             "Platform Lifetime Revenue",
-            style: AppTextStyles.bodyMd.copyWith(color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w600),
+            style: AppTextStyles.bodyMd.copyWith(color: Colors.white.withOpacity(0.9), fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           Text(
@@ -104,7 +104,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -130,7 +130,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +152,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
                   xValueMapper: (data, _) => data['day']?.toString() ?? "",
                   yValueMapper: (data, _) => double.tryParse(data['value']?.toString() ?? "0") ?? 0,
                   gradient: LinearGradient(
-                    colors: [AppColors.primaryGold.withValues(alpha: 0.3), AppColors.primaryGold.withValues(alpha: 0.0)],
+                    colors: [AppColors.primaryGold.withOpacity(0.3), AppColors.primaryGold.withOpacity(0.0)],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
@@ -181,7 +181,7 @@ class _AdminRevenueScreenState extends State<AdminRevenueScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          border: Border.all(color: Colors.black.withOpacity(0.04)),
         ),
         child: Row(
           children: [

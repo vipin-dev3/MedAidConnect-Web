@@ -68,7 +68,7 @@ class _ManageHospitalsScreenState extends State<ManageHospitalsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         children: [
@@ -76,7 +76,7 @@ class _ManageHospitalsScreenState extends State<ManageHospitalsScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), borderRadius: BorderRadius.circular(16)),
                 child: const Icon(Icons.local_hospital_rounded, color: AppColors.primaryGold),
               ),
               const SizedBox(width: 16),
@@ -133,7 +133,7 @@ class _ManageHospitalsScreenState extends State<ManageHospitalsScreen> {
     final color = verified ? AppColors.success : AppColors.warning;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
       child: Text(
         verified ? "Verified" : "Pending",
         style: AppTextStyles.bodySm.copyWith(color: color, fontWeight: FontWeight.bold, fontSize: 10),

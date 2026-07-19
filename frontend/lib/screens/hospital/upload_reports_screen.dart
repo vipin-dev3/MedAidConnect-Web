@@ -196,8 +196,8 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: Colors.black.withOpacity(0.05)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<EmergencyModel>(
@@ -230,7 +230,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
             decoration: BoxDecoration(
               color: isSelected ? AppColors.primaryGold : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
+              border: Border.all(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
             ),
             child: Text(
               type['label']!,
@@ -254,13 +254,13 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.3), width: 2, style: BorderStyle.solid),
+          border: Border.all(color: AppColors.primaryGold.withOpacity(0.3), width: 2, style: BorderStyle.solid),
         ),
         child: Column(
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
               child: Icon(
                 _selectedFile == null ? Icons.cloud_upload_outlined : Icons.check_circle_outline_rounded,
                 color: _selectedFile == null ? AppColors.primaryGold : AppColors.success,
@@ -290,7 +290,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryGold,
           elevation: 10,
-          shadowColor: AppColors.primaryGold.withValues(alpha: 0.4),
+          shadowColor: AppColors.primaryGold.withOpacity(0.4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
         child: Row(

@@ -99,7 +99,7 @@ class _AdminFeedbackViewScreenState extends State<AdminFeedbackViewScreen> with 
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +109,7 @@ class _AdminFeedbackViewScreenState extends State<AdminFeedbackViewScreen> with 
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (isDonor ? Colors.blue : Colors.purple).withValues(alpha: 0.1),
+                  color: (isDonor ? Colors.blue : Colors.purple).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -135,7 +135,7 @@ class _AdminFeedbackViewScreenState extends State<AdminFeedbackViewScreen> with 
             const Divider(height: 32),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.success.withOpacity(0.05), borderRadius: BorderRadius.circular(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -139,7 +139,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFF9F9F9), // Slightly lighter for contrast
                       borderRadius: BorderRadius.circular(32),
-                      border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+                      border: Border.all(color: Colors.black.withOpacity(0.04)),
                     ),
                     child: Column(
                       children: [
@@ -234,9 +234,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.primaryGold.withValues(alpha: 0.05),
+        color: AppColors.primaryGold.withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+        border: Border.all(color: AppColors.primaryGold.withOpacity(0.1)),
       ),
       child: Row(
         children: [
@@ -290,7 +290,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
         return Center(
           child: Icon(
             Icons.circle,
-            color: AppColors.accentGold.withValues(alpha: 0.8),
+            color: AppColors.accentGold.withOpacity(0.8),
             size: 15,
           )
           .animate()

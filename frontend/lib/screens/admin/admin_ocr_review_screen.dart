@@ -127,7 +127,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.auto_awesome_motion_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.2)),
+          Icon(Icons.auto_awesome_motion_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.2)),
           const SizedBox(height: 16),
           Text("No AI records found.", style: AppTextStyles.bodyMd),
           const SizedBox(height: 24),
@@ -147,7 +147,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 15)],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 15)],
       ),
       child: Row(
         children: [
@@ -166,7 +166,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: score / 100,
-                  backgroundColor: color.withValues(alpha: 0.1),
+                  backgroundColor: color.withOpacity(0.1),
                   valueColor: AlwaysStoppedAnimation(color),
                   minHeight: 4,
                 ),
@@ -195,9 +195,9 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.blue.withValues(alpha: 0.05),
+        color: Colors.blue.withOpacity(0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+        border: Border.all(color: Colors.blue.withOpacity(0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +239,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+            border: Border.all(color: Colors.black.withOpacity(0.04)),
           ),
           child: Column(
             children: [
@@ -312,7 +312,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+        border: Border.all(color: Colors.black.withOpacity(0.03)),
       ),
       child: CheckboxListTile(
         value: _manualChecks[key],
@@ -338,7 +338,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
         ...reasons.map((r) => Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AppColors.danger.withOpacity(0.05), borderRadius: BorderRadius.circular(16)),
           child: Row(
             children: [
               const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 20),

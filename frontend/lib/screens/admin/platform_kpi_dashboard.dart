@@ -107,7 +107,7 @@ class _PlatformKPIDashboardState extends State<PlatformKPIDashboard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         children: [
@@ -124,7 +124,7 @@ class _PlatformKPIDashboardState extends State<PlatformKPIDashboard> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: color.withValues(alpha: 0.1),
+              backgroundColor: color.withOpacity(0.1),
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),

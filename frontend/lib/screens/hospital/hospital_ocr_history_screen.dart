@@ -103,7 +103,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.document_scanner_outlined, size: 64, color: AppColors.textMuted.withValues(alpha: 0.5)),
+          Icon(Icons.document_scanner_outlined, size: 64, color: AppColors.textMuted.withOpacity(0.5)),
           const SizedBox(height: 16),
           Text("No OCR records found", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
         ],
@@ -122,8 +122,8 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.01), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +134,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: (isVerified ? AppColors.success : AppColors.warning).withValues(alpha: 0.1),
+                  color: (isVerified ? AppColors.success : AppColors.warning).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -166,7 +166,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.danger.withValues(alpha: 0.05),
+                color: AppColors.danger.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -193,7 +193,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
           _buildDebugView(data),
           Row(
             children: [
-              Icon(Icons.analytics_outlined, size: 14, color: AppColors.primaryGold.withValues(alpha: 0.6)),
+              Icon(Icons.analytics_outlined, size: 14, color: AppColors.primaryGold.withOpacity(0.6)),
               const SizedBox(width: 6),
               Text("Match Score: ${data['verification_score']}%", style: AppTextStyles.bodySm.copyWith(fontWeight: FontWeight.w600)),
               const Spacer(),
@@ -252,7 +252,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.primaryGold.withValues(alpha: 0.7)),
+          Icon(icon, size: 16, color: AppColors.primaryGold.withOpacity(0.7)),
           const SizedBox(width: 12),
           SizedBox(
             width: 80,

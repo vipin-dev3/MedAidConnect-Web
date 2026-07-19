@@ -254,6 +254,21 @@ class AdminService {
     }
   }
 
+  Future<bool> allocatePoolFunds(String emergencyId, double amount) async {
+    try {
+      await ApiService.dio.post(
+        "/pool/allocate/",
+        data: {
+          "emergency_id": emergencyId,
+          "amount": amount,
+        },
+      );
+      return true;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   Future<bool> broadcastNotification({required String title, required String message, String? role}) async {
     try {
       await ApiService.dio.post(

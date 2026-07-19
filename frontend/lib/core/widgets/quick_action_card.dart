@@ -26,12 +26,12 @@ class QuickActionCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: Colors.black.withOpacity(0.03),
               blurRadius: 15,
               offset: const Offset(0, 8),
             ),
           ],
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          border: Border.all(color: Colors.black.withOpacity(0.04)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -39,7 +39,7 @@ class QuickActionCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.primaryGold.withValues(alpha: 0.08),
+                color: AppColors.primaryGold.withOpacity(0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: AppColors.primaryGold, size: 28),

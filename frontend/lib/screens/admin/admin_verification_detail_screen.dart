@@ -73,7 +73,7 @@ class _AdminVerificationDetailScreenState extends State<AdminVerificationDetailS
         children: [
           Row(
             children: [
-              CircleAvatar(backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1), child: const Icon(Icons.person, color: AppColors.primaryGold)),
+              CircleAvatar(backgroundColor: AppColors.primaryGold.withOpacity(0.1), child: const Icon(Icons.person, color: AppColors.primaryGold)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

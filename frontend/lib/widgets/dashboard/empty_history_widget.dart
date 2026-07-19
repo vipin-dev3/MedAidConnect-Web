@@ -28,7 +28,7 @@ class EmptyHistoryWidget extends StatelessWidget {
 
               color: const Color(
                 0xFFD4AF37,
-              ).withValues(alpha: .08),
+              ).withOpacity(.08),
 
               shape: BoxShape.circle,
 

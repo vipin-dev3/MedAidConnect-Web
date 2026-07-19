@@ -178,8 +178,8 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
@@ -288,7 +288,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+                border: Border.all(color: Colors.black.withOpacity(0.05)),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
@@ -488,7 +488,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
         decoration: BoxDecoration(
           color: enabled ? Colors.white : Colors.grey[100],
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          border: Border.all(color: Colors.black.withOpacity(0.04)),
         ),
         child: InkWell(
           onTap: enabled ? () {

@@ -116,8 +116,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primaryGold.withValues(alpha: 0.15),
-                    AppColors.primaryGold.withValues(alpha: 0),
+                    AppColors.primaryGold.withOpacity(0.15),
+                    AppColors.primaryGold.withOpacity(0),
                   ],
                 ),
               ),
@@ -138,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primaryGold.withValues(alpha: 0.1),
+                          color: AppColors.primaryGold.withOpacity(0.1),
                           blurRadius: 20,
                           spreadRadius: 5,
                         ),
@@ -315,7 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       style: OutlinedButton.styleFrom(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        side: BorderSide(color: Colors.black.withValues(alpha: 0.1)),
+                        side: BorderSide(color: Colors.black.withOpacity(0.1)),
                       ),
                     ),
                   ).animate().fadeIn(delay: const Duration(milliseconds: 900)),

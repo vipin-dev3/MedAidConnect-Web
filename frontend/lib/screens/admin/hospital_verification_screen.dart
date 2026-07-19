@@ -87,13 +87,13 @@ class _HospitalVerificationScreenState extends State<HospitalVerificationScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 40,
-            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
             child: const Icon(Icons.local_hospital_rounded, color: AppColors.primaryGold, size: 40),
           ),
           const SizedBox(height: 16),
@@ -109,7 +109,7 @@ class _HospitalVerificationScreenState extends State<HospitalVerificationScreen>
     final color = verified ? AppColors.success : AppColors.warning;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
       child: Text(
         verified ? "AUDITED & VERIFIED" : "PENDING AUDIT",
         style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
@@ -125,7 +125,7 @@ class _HospitalVerificationScreenState extends State<HospitalVerificationScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        border: isLast ? null : Border(bottom: BorderSide(color: Colors.black.withValues(alpha: 0.05))),
+        border: isLast ? null : Border(bottom: BorderSide(color: Colors.black.withOpacity(0.05))),
       ),
       child: Row(
         children: [
@@ -150,9 +150,9 @@ class _HospitalVerificationScreenState extends State<HospitalVerificationScreen>
       height: 200,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
+        color: Colors.black.withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+        border: Border.all(color: Colors.black.withOpacity(0.05)),
       ),
       child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,

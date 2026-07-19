@@ -67,12 +67,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryGold.withValues(alpha: 0.1),
+            backgroundColor: AppColors.primaryGold.withOpacity(0.1),
             child: Text(initial, style: const TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 16),

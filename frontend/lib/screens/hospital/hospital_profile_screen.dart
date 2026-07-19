@@ -94,7 +94,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Column(
         children: [
@@ -111,7 +111,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.primaryGold.withValues(alpha: 0.6)),
+        Icon(icon, size: 20, color: AppColors.primaryGold.withOpacity(0.6)),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -130,9 +130,9 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: (verified ? AppColors.success : AppColors.warning).withValues(alpha: 0.05),
+        color: (verified ? AppColors.success : AppColors.warning).withOpacity(0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: (verified ? AppColors.success : AppColors.warning).withValues(alpha: 0.1)),
+        border: Border.all(color: (verified ? AppColors.success : AppColors.warning).withOpacity(0.1)),
       ),
       child: Row(
         children: [
@@ -158,13 +158,13 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.1)),
+          border: Border.all(color: AppColors.primaryGold.withOpacity(0.1)),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
               child: const Icon(Icons.feedback_rounded, color: AppColors.primaryGold, size: 24),
             ),
             const SizedBox(width: 20),

@@ -175,11 +175,11 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          border: Border.all(color: Colors.black.withOpacity(0.04)),
         ),
         child: Column(
           children: [
-            Icon(Icons.person_search_rounded, size: 40, color: Colors.grey.withValues(alpha: 0.3)),
+            Icon(Icons.person_search_rounded, size: 40, color: Colors.grey.withOpacity(0.3)),
             const SizedBox(height: 12),
             const Text("No doctors registered", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 13)),
           ],
@@ -198,14 +198,14 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.primaryGold.withValues(alpha: 0.1),
+              color: AppColors.primaryGold.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 20),
@@ -223,7 +223,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.success.withValues(alpha: 0.1),
+              color: AppColors.success.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Text("ACTIVE", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
@@ -249,7 +249,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+        border: Border.all(color: Colors.black.withOpacity(0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +288,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+          border: Border.all(color: Colors.black.withOpacity(0.05)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -339,7 +339,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.03)),
+          border: Border.all(color: Colors.black.withOpacity(0.03)),
         ),
         child: Row(
           children: [
@@ -374,7 +374,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   Widget _statusBadge(String status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
       child: Text(status, style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }

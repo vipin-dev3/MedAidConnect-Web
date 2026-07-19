@@ -53,7 +53,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
               color: Colors.white, // Changed to clean white for professional look
               borderRadius: BorderRadius.circular(32),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20, offset: const Offset(0, 10))
+                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10))
               ],
             ),
             child: SingleChildScrollView(
@@ -63,7 +63,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                   Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: Colors.grey.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
                   ),
                   const SizedBox(height: 24),
                   Text("Register Doctor", style: AppTextStyles.h3.copyWith(color: AppColors.textPrimary)),
@@ -88,16 +88,16 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                             height: 140,
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              color: AppColors.primaryGold.withValues(alpha: 0.03),
+                              color: AppColors.primaryGold.withOpacity(0.03),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.2), style: BorderStyle.solid),
+                              border: Border.all(color: AppColors.primaryGold.withOpacity(0.2), style: BorderStyle.solid),
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(color: AppColors.primaryGold.withValues(alpha: 0.1), shape: BoxShape.circle),
+                                  decoration: BoxDecoration(color: AppColors.primaryGold.withOpacity(0.1), shape: BoxShape.circle),
                                   child: const Icon(Icons.draw_rounded, color: AppColors.primaryGold, size: 28),
                                 ),
                                 const SizedBox(height: 12),
@@ -111,7 +111,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                       : Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+                            border: Border.all(color: Colors.black.withOpacity(0.05)),
                           ),
                           child: Column(
                             children: [
@@ -207,12 +207,12 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-            prefixIcon: Icon(icon, size: 20, color: AppColors.primaryGold.withValues(alpha: 0.6)),
+            prefixIcon: Icon(icon, size: 20, color: AppColors.primaryGold.withOpacity(0.6)),
             filled: true,
             fillColor: Colors.grey.shade50,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.05))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.black.withOpacity(0.05))),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.primaryGold, width: 1)),
           ),
         ),
@@ -256,7 +256,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.person_search_rounded, size: 64, color: Colors.grey.withValues(alpha: 0.3)),
+          Icon(Icons.person_search_rounded, size: 64, color: Colors.grey.withOpacity(0.3)),
           const SizedBox(height: 16),
           Text("No doctors registered yet", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
         ],
@@ -273,10 +273,10 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+          border: Border.all(color: Colors.black.withOpacity(0.04)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: Colors.black.withOpacity(0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -288,7 +288,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.primaryGold.withValues(alpha: 0.1),
+              color: AppColors.primaryGold.withOpacity(0.1),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(Icons.person_rounded, color: AppColors.primaryGold, size: 24),
@@ -306,7 +306,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
           ),
           trailing: Container(
             decoration: BoxDecoration(
-              color: AppColors.danger.withValues(alpha: 0.05),
+              color: AppColors.danger.withOpacity(0.05),
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(

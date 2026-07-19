@@ -199,7 +199,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
       ),
       child: Column(
         children: [
-          Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.primaryGold.withValues(alpha: 0.5)),
+          Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.primaryGold.withOpacity(0.5)),
           const SizedBox(height: 12),
           Text(_licenseFile == null ? "Upload Hospital Registration/License" : _licenseFile!.path.split('/').last, 
             style: AppTextStyles.bodyMd, textAlign: TextAlign.center),

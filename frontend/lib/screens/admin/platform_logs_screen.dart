@@ -102,7 +102,7 @@ class _PlatformLogsScreenState extends State<PlatformLogsScreen> {
             backgroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withValues(alpha: 0.05)),
+              side: BorderSide(color: isSelected ? AppColors.primaryGold : Colors.black.withOpacity(0.05)),
             ),
           );
         },
@@ -119,7 +119,7 @@ class _PlatformLogsScreenState extends State<PlatformLogsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +127,7 @@ class _PlatformLogsScreenState extends State<PlatformLogsScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: _getCategoryColor(log['entity_type']).withValues(alpha: 0.1),
+              color: _getCategoryColor(log['entity_type']).withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -185,7 +185,7 @@ class _PlatformLogsScreenState extends State<PlatformLogsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.history_toggle_off_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.3)),
+          Icon(Icons.history_toggle_off_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.3)),
           const SizedBox(height: 16),
           Text("No logs for this category", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
         ],
