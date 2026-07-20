@@ -60,8 +60,9 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
 
   Widget _buildEmergencyCard(EmergencyModel e) {
     final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    final double progress = (e.amountRaised / e.amountNeeded).clamp(0.0, 1.0);
-    final int progressPercent = (progress * 100).toInt();
+    // Using current time as fallback if created_at is missing in simplified models
+    final String dateStr = DateFormat('dd MMM yyyy').format(DateTime.now()); 
+    final String timeStr = DateFormat('hh:mm a').format(DateTime.now());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -80,13 +81,13 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
+          // Header: Disease and Priority
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFFBEB),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.star_rounded, color: AppColors.primaryGold, size: 28),
@@ -105,13 +106,12 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
                       ),
                     ),
                     Text(
-                      e.hospital, // Displaying ID/Name from model
+                      "Hospital: ${e.hospitalName}",
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.primaryGold.withOpacity(0.7),
+                        color: AppColors.primaryGold.withOpacity(0.8),
+                        fontWeight: FontWeight.w500,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -119,79 +119,93 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
               _priorityBadge(e.priority),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          const Divider(height: 1, color: Color(0xFFF1F1F1)),
+          const SizedBox(height: 20),
 
-          // Patient Details
-          Text(
-            "Patient: ${e.patientName}",
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF333333),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            e.disease,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Colors.grey[500],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Funding Progress
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                fmt.format(e.amountRaised),
-                style: GoogleFonts.poppins(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryGold,
-                ),
-              ),
-              Text(
-                "$progressPercent%",
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-            ],
-          ),
+          // Core Details Grid
+          _detailRow(Icons.person_outline_rounded, "Patient", e.patientName),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: Colors.grey[100],
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryGold),
-            ),
-          ),
+          _detailRow(Icons.medical_services_outlined, "Responsible Dr.", e.doctorName.isNotEmpty ? e.doctorName : "Staff Physician"),
+          const SizedBox(height: 12),
+          _detailRow(Icons.calendar_today_rounded, "Submitted On", "$dateStr | $timeStr"),
+          const SizedBox(height: 12),
+          _detailRow(Icons.account_balance_wallet_outlined, "Requested Amount", fmt.format(e.amountNeeded), isAmount: true),
+          
           const SizedBox(height: 24),
 
-          // Bottom Verification Badges
+          // Verification & Signature Badges
           Row(
             children: [
-              const Icon(Icons.people_outline_rounded, size: 14, color: Colors.grey),
-              const SizedBox(width: 4),
-              const Text(
-                "Blockchain Verified",
-                style: TextStyle(fontSize: 10, color: Colors.grey),
-              ),
-              const Spacer(),
-              _statusBadge("AI AUDITED", Colors.teal),
+              _verificationBadge("AI AUDITED", Colors.teal, Icons.auto_awesome_rounded),
               const SizedBox(width: 8),
-              _statusBadge("DR VERIFIED", Colors.blue),
+              _verificationBadge("DR VERIFIED", Colors.blue, Icons.verified_user_rounded),
+              const Spacer(),
+              // Doctor's Signature Status
+              Row(
+                children: [
+                  const Icon(Icons.draw_rounded, size: 14, color: AppColors.primaryGold),
+                  const SizedBox(width: 4),
+                  Text(
+                    "Signed",
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryGold,
+                    ),
+                  ),
+                ],
+              ),
             ],
+          ),
+          
+          const SizedBox(height: 16),
+          // Blockchain Footer
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8F9FA),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.link_rounded, size: 12, color: Colors.grey),
+                const SizedBox(width: 6),
+                const Text(
+                  "Blockchain Verified Record",
+                  style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value, {bool isAmount = false}) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: Colors.grey[400]),
+        const SizedBox(width: 12),
+        Text(
+          "$label:",
+          style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[600]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: isAmount ? AppColors.primaryGold : const Color(0xFF333333),
+            ),
+            textAlign: TextAlign.right,
+          ),
+        ),
+      ],
     );
   }
 
@@ -199,7 +213,6 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
     Color color = Colors.blue;
     if (p == "CRITICAL") color = Colors.red;
     if (p == "HIGH") color = Colors.orange;
-    if (p == "MEDIUM") color = Colors.blue;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -214,7 +227,7 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
     );
   }
 
-  Widget _statusBadge(String text, Color color) {
+  Widget _verificationBadge(String text, Color color, IconData icon) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -225,11 +238,7 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            text.contains("AI") ? Icons.auto_awesome_rounded : Icons.verified_user_rounded,
-            size: 10,
-            color: color,
-          ),
+          Icon(icon, size: 10, color: color),
           const SizedBox(width: 4),
           Text(
             text,

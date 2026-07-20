@@ -14,6 +14,14 @@ class NotificationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return Notification.objects.filter(user=self.request.user).order_by("-created_at")
 
+    @action(detail=False, methods=["post"])
+    def mark_all_read(self, request):
+        """
+        Marks all notifications for the current user as read.
+        """
+        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        return Response({"status": "success"})
+
     @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated, IsSuperAdmin])
     def broadcast(self, request):
         """

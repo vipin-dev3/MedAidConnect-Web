@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/hospital_model.dart';
 import '../../services/hospital_service.dart';
+import '../../services/auth_service.dart';
 import '../profile/feedback_screen.dart';
 
 class HospitalProfileScreen extends StatefulWidget {
@@ -23,6 +24,13 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
     _profile = _hospitalService.getHospitalProfile();
   }
 
+  Future<void> _logout() async {
+    await AuthService().logout();
+    if (mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -33,6 +41,13 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+            onPressed: _logout,
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: FutureBuilder<HospitalModel>(
         future: _profile,
@@ -58,8 +73,6 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
                 const SizedBox(height: 32),
                 _buildFeedbackTile(),
                 const SizedBox(height: 40),
-                // Hospital Admins cannot edit their own profile directly.
-                // They must request changes from the Super Admin.
               ],
             ),
           );

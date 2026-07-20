@@ -106,6 +106,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   _buildFilteredListSliver(),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: _buildLogoutButton(),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 40)),
                 ],
               ),
             ),
@@ -401,6 +408,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
         delegate: SliverChildBuilderDelegate(
           (context, index) => _buildHistoryCard(filteredList[index], index),
           childCount: filteredList.length,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return InkWell(
+      onTap: () async {
+        await authService.logout();
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+        }
+      },
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.danger.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.danger.withOpacity(0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.danger.withOpacity(0.1), shape: BoxShape.circle),
+              child: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 24),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Exit Profile", style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold, color: AppColors.danger)),
+                  Text("Sign out of your donor account securely", style: AppTextStyles.bodySm.copyWith(color: AppColors.danger.withOpacity(0.7))),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.danger.withOpacity(0.5)),
+          ],
         ),
       ),
     );

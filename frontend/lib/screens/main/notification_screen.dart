@@ -42,7 +42,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () {},
+            onPressed: () {
+              _service.markAllAsRead().then((_) => _refresh());
+            },
             child: Text("Mark all read", style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 8),

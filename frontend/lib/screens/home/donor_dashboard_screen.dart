@@ -15,6 +15,7 @@ import '../emergency/emergency_list_screen.dart';
 import '../welcome/pooled_fund_screen.dart';
 import '../profile/profile_screen.dart';
 import '../main/notification_screen.dart';
+import '../../services/notification_service.dart';
 import '../../widgets/donor/impact_card.dart';
 import '../donation/general_pool_donation_screen.dart';
 import '../../services/donation_service.dart';
@@ -36,6 +37,7 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   List<DonationHistoryModel> history = [];
   List<EmergencyModel> activeEmergencies = [];
   DonorBadgeModel? badge;
+  bool hasUnreadNotifications = false;
   bool _hasError = false;
 
   @override
@@ -68,13 +70,19 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
         service.getBadges(),
       ]);
       
+      final historyRes = await service.getHistory();
+      final emergencies = await EmergencyService().getEmergencies();
+      final badges = await service.getBadges();
+      final notifications = await NotificationService().getNotifications();
+      
       if (mounted) {
         setState(() {
           user = results[0] as UserModel;
           stats = results[1] as DonorStatsModel;
-          history = results[2] as List<DonationHistoryModel>;
-          activeEmergencies = (results[3] as List<EmergencyModel>).take(3).toList();
-          badge = (results[4] as List<DonorBadgeModel>).first;
+          history = historyRes;
+          activeEmergencies = emergencies.take(3).toList();
+          badge = badges.first;
+          hasUnreadNotifications = notifications.any((n) => !n.isRead);
           _hasError = false;
         });
       }
@@ -179,9 +187,27 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 28),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationScreen())),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 28),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                      ).then((_) => _onRefresh()),
+                    ),
+                    if (hasUnreadNotifications)
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                          constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

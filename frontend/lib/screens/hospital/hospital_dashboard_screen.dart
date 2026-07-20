@@ -13,6 +13,9 @@ import 'hospital_profile_screen.dart';
 import 'emergency_settlement_screen.dart';
 import 'hospital_payments_hub_screen.dart';
 import 'manage_doctors_screen.dart';
+import '../main/notification_screen.dart';
+import '../../services/notification_service.dart';
+import '../../models/notification_model.dart';
 
 class HospitalDashboardScreen extends StatefulWidget {
   const HospitalDashboardScreen({super.key});
@@ -24,10 +27,12 @@ class HospitalDashboardScreen extends StatefulWidget {
 class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   final HospitalService hospitalService = HospitalService();
   final DoctorService doctorService = DoctorService();
+  final NotificationService notificationService = NotificationService();
   UserModel? user;
   Map<String, dynamic>? stats;
   List<EmergencyModel> myEmergencies = [];
   List<dynamic> myDoctors = [];
+  bool hasUnreadNotifications = false;
   bool isLoading = true;
   String? errorMessage;
 
@@ -51,6 +56,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       final dashboardStats = await hospitalService.getHospitalDashboardStats();
       final emergencies = await hospitalService.getHospitalEmergencies();
       final doctors = await doctorService.getDoctors();
+      final notifications = await notificationService.getNotifications();
 
       if (mounted) {
         setState(() {
@@ -58,6 +64,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
           stats = dashboardStats;
           myEmergencies = emergencies;
           myDoctors = doctors;
+          hasUnreadNotifications = notifications.any((n) => !n.isRead);
           isLoading = false;
         });
       }
@@ -110,20 +117,29 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         elevation: 0,
         title: Text("Hello, ${user?.username ?? 'Admin'}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline_rounded, color: AppColors.primaryGold),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HospitalProfileScreen())),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none_rounded, color: AppColors.textPrimary, size: 28),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                ).then((_) => loadDashboard()),
+              ),
+              if (hasUnreadNotifications)
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                    constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+                  ),
+                ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-            onPressed: () async {
-              await AuthService().logout();
-              if (context.mounted) {
-                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-              }
-            },
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
         ],
       ),
       body: RefreshIndicator(

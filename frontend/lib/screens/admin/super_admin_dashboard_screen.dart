@@ -15,6 +15,12 @@ import 'admin_feedback_view_screen.dart';
 import 'pool_allocation_dialog.dart';
 import 'emergency_ledger_screen.dart';
 import 'broadcast_notification_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/feedback_service.dart';
+import '../../services/notification_service.dart';
+import '../main/notification_screen.dart';
+import '../main/notification_screen.dart';
+import '../../services/notification_service.dart';
 
 class SuperAdminDashboardScreen extends StatefulWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -29,6 +35,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
   Map<String, dynamic>? stats;
   List<EmergencyModel> pendingEmergencies = [];
   List<EmergencyModel> allocationQueue = [];
+  bool hasNewFeedback = false; // To track if there is feedback to review
   bool isLoading = true;
   String? errorMessage;
 
@@ -48,6 +55,23 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
       final profile = await AuthService().getProfile();
       final platformStats = await adminService.getPlatformStats();
       final allEmergencies = await adminService.getAllEmergencies();
+      // Fetch feedback to determine if red dot should be shown
+      final feedbacks = await FeedbackService().getFeedbacks();
+      final prefs = await SharedPreferences.getInstance();
+      final lastViewedStr = prefs.getString('last_viewed_feedback');
+      
+      bool hasFeedbackAlert = false;
+      if (feedbacks.isNotEmpty) {
+        if (lastViewedStr == null) {
+          hasFeedbackAlert = true; // Never viewed, show dot
+        } else {
+          final lastViewed = DateTime.parse(lastViewedStr);
+          // Check if any feedback is newer than our last view
+          hasFeedbackAlert = feedbacks.any((f) => 
+            DateTime.parse(f['created_at']).isAfter(lastViewed)
+          );
+        }
+      }
 
       if (mounted) {
         setState(() {
@@ -55,6 +79,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           stats = platformStats;
           pendingEmergencies = allEmergencies.where((e) => e.status == 'PENDING').toList();
           allocationQueue = allEmergencies.where((e) => e.status == 'APPROVED' && e.amountRaised < e.amountNeeded).toList();
+          hasNewFeedback = hasFeedbackAlert;
           isLoading = false;
         });
       }
@@ -241,12 +266,17 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
         _actionItem("Revenue", Icons.monetization_on_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminRevenueScreen()))),
         _actionItem("Hospitals", Icons.local_hospital_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageHospitalsScreen()))),
         _actionItem("Users", Icons.people_alt_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersScreen()))),
-        _actionItem("Feedback", Icons.feedback_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminFeedbackViewScreen()))),
+        _actionItem(
+          "Feedback", 
+          Icons.feedback_rounded, 
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminFeedbackViewScreen())).then((_) => loadDashboard()),
+          showDot: hasNewFeedback,
+        ),
       ],
     );
   }
 
-  Widget _actionItem(String label, IconData icon, VoidCallback onTap) {
+  Widget _actionItem(String label, IconData icon, VoidCallback onTap, {bool showDot = false}) {
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -255,12 +285,27 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: Colors.black.withOpacity(0.05)),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Icon(icon, color: AppColors.primaryGold),
-            const SizedBox(height: 8),
-            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: AppColors.primaryGold),
+                const SizedBox(height: 8),
+                Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            if (showDot)
+              Positioned(
+                top: 20,
+                right: 45,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                ),
+              ),
           ],
         ),
       ),

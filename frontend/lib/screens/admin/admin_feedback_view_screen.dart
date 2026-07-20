@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/feedback_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AdminFeedbackViewScreen extends StatefulWidget {
   const AdminFeedbackViewScreen({super.key});
@@ -22,6 +23,12 @@ class _AdminFeedbackViewScreenState extends State<AdminFeedbackViewScreen> with 
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadFeedbacks();
+    _markAsSeen();
+  }
+
+  Future<void> _markAsSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('last_viewed_feedback', DateTime.now().toIso8601String());
   }
 
   Future<void> _loadFeedbacks() async {

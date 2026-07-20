@@ -35,4 +35,19 @@ class NotificationService {
       rethrow;
     }
   }
+
+  Future<void> markAllAsRead() async {
+    try {
+      // Assuming a bulk endpoint exists or iterating
+      // For now, let's try a custom action if supported, else we might need to update backend
+      await ApiService.dio.post(
+        "/notifications/mark_all_read/",
+        options: await _options(),
+      );
+    } catch (e) {
+      // Fallback: If endpoint doesn't exist, we can't do much without backend change
+      // But I'll add the backend action next.
+      rethrow;
+    }
+  }
 }
