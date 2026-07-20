@@ -18,27 +18,24 @@ class BlockchainServiceTest(TestCase):
             logs = self.service.get_blockchain_logs()
             self.assertEqual(logs, [])
 
-    @patch('web3.eth.Eth.contract')
     @patch('web3.Web3.is_connected')
-    def test_get_blockchain_logs_success(self, mock_connected, mock_contract):
+    def test_get_blockchain_logs_success(self, mock_connected):
         mock_connected.return_value = True
-        mock_contract_instance = MagicMock()
-        mock_contract.return_value = mock_contract_instance
         
-        # Mocking event logs
-        mock_event = MagicMock()
-        mock_contract_instance.events.DonationRecorded.return_value.get_logs.return_value = [
-            MagicMock(args=MagicMock(
-                donationId="don_1",
-                donorName="Donor A",
-                hospitalName="Hospital X",
-                amount=1000,
-                timestamp=1625136000,
-                emergencyId="em_1"
-            ), transactionHash=b'\x01\x02\x03')
-        ]
+        # Create mock data in the database since get_blockchain_logs queries the DB
+        from accounts.models import User
+        from donations.models import PoolDonation
+        from decimal import Decimal
+        
+        user = User.objects.create_user(username="test_donor", password="password123")
+        PoolDonation.objects.create(
+            donor=user,
+            amount=Decimal("1000.00"),
+            status="SUCCESS",
+            blockchain_hash="0x123"
+        )
         
         logs = self.service.get_blockchain_logs()
         self.assertEqual(len(logs), 1)
-        self.assertEqual(logs[0]['donor'], "Donor A")
-        self.assertEqual(logs[0]['amount'], 1000)
+        self.assertEqual(logs[0]['donor'], "test_donor")
+        self.assertEqual(logs[0]['amount'], 1000.0)
