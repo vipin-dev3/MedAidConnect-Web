@@ -1,6 +1,4 @@
-- [x] Implement `PopScope` in `MainNavigationScreen` for tab switching and exit prevention
-- [x] Implement `PopScope` in `HospitalDashboardScreen` for double-tap exit
-- [x] Implement `PopScope` in `ReviewDashboardScreen` for double-tap exit
-- [x] Implement `PopScope` in `SuperAdminDashboardScreen` for double-tap exit
-- [x] Configure `pageTransitionsTheme` in `AppTheme`
-- [x] Verify hospital name display in `ProfileScreen` impact history
+- [x] Create `HospitalEmergencyDetailScreen` in `hospital_emergency_detail_screen.dart`
+- [x] Update `HospitalDashboardScreen` to navigate to the new detail screen
+- [x] Update `CreateEmergencyScreen` to navigate to the new detail screen after successful creation
+- [x] Verify the flow and UI consistency

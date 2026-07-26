@@ -4,6 +4,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/hospital_service.dart';
 import '../../services/doctor_service.dart';
+import '../../services/emergency_service.dart';
+import '../../models/emergency_model.dart';
+import 'hospital_emergency_detail_screen.dart';
 
 class CreateEmergencyScreen extends StatefulWidget {
   const CreateEmergencyScreen({super.key});
@@ -59,7 +62,7 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
 
     try {
       // Create Case (Application Part Only)
-      await _hospitalService.createEmergencyRequest(
+      final String caseId = await _hospitalService.createEmergencyRequest(
         patientName: _patientNameController.text.trim(),
         disease: _diseaseController.text.trim(),
         description: _descriptionController.text.trim(),
@@ -68,13 +71,21 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
         doctorId: _selectedDoctorId,
       );
 
+      // Fetch the full model for the new case
+      final emergencyData = await EmergencyService().getEmergencyDetails(caseId);
+      final emergency = EmergencyModel.fromJson(emergencyData);
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Emergency Case Added Successfully"), backgroundColor: AppColors.success),
       );
 
-      Navigator.pop(context, true);
+      // Navigate to Details instead of just popping
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HospitalEmergencyDetailScreen(emergency: emergency))
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

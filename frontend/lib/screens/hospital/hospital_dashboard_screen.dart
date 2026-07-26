@@ -10,6 +10,7 @@ import 'create_emergency_screen.dart';
 import 'upload_reports_screen.dart';
 import 'hospital_ocr_history_screen.dart';
 import 'hospital_profile_screen.dart';
+import 'hospital_emergency_detail_screen.dart';
 import 'emergency_settlement_screen.dart';
 import 'hospital_payments_hub_screen.dart';
 import 'manage_doctors_screen.dart';
@@ -363,12 +364,13 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
 
   Widget _caseItem(EmergencyModel e) {
     return InkWell(
-      onTap: (e.status == "APPROVED" || e.status == "FUNDED") 
-        ? () async {
-            final result = await Navigator.push(context, MaterialPageRoute(builder: (_) => EmergencySettlementScreen(emergency: e)));
-            if (result == true) loadDashboard();
-          }
-        : null,
+      onTap: () async {
+        final result = await Navigator.push(
+          context, 
+          MaterialPageRoute(builder: (_) => HospitalEmergencyDetailScreen(emergency: e))
+        );
+        if (result == true) loadDashboard();
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
