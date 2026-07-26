@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/auth_service.dart';
@@ -178,10 +179,9 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
         const SizedBox(height: 24),
         OutlinedButton.icon(
           onPressed: _loading ? null : _handleGoogleSignIn,
-          icon: Image.network(
-            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_Logo.svg/24px-Google_Logo.svg.png',
+          icon: SvgPicture.asset(
+            'assets/icons/google_logo.svg',
             height: 24,
-            errorBuilder: (context, error, stackTrace) => const Icon(Icons.login_rounded, color: Colors.black54),
           ),
           label: Text(
             _loading ? "Connecting..." : "Sign in with Google",

@@ -23,6 +23,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
   List<EmergencyModel> _completed = [];
   
   bool _isLoading = true;
+  DateTime? lastPressed;
 
   @override
   void initState() {
@@ -61,9 +62,27 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        final now = DateTime.now();
+        if (lastPressed == null || now.difference(lastPressed!) > const Duration(seconds: 2)) {
+          lastPressed = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Press back again to exit"),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+        Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text("Review Console", style: AppTextStyles.h3),
@@ -102,6 +121,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
               _buildListView(_completed, "No completed cases"),
             ],
           ),
+    ),
     );
   }
 
@@ -187,7 +207,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)
                         ),
                         Text(
-                          item.hospital.isNotEmpty ? item.hospital : "N/A", 
+                          item.hospitalName.isNotEmpty ? item.hospitalName : "N/A", 
                           style: const TextStyle(fontSize: 12, color: Colors.grey),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

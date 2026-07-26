@@ -217,7 +217,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             ],
           ),
           const Divider(height: 32),
-          _row("Hospital", widget.emergency.hospital),
+          _row("Hospital", widget.emergency.hospitalName),
           _row("Goal", "₹${widget.emergency.amountNeeded.toInt()}"),
         ],
       ),

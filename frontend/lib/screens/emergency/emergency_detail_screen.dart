@@ -132,7 +132,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
             children: [
               const Icon(Icons.local_hospital_rounded, size: 16, color: AppColors.textSecondary),
               const SizedBox(width: 6),
-              Text(widget.emergency.hospital, style: AppTextStyles.bodySm),
+              Text(widget.emergency.hospitalName, style: AppTextStyles.bodySm),
             ],
           ),
         ],

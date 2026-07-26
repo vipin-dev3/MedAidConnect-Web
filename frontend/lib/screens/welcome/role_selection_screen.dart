@@ -72,9 +72,8 @@ class RoleSelectionScreen extends StatelessWidget {
           Widget destination;
           if (title == "Donor") {
             destination = const RegisterDonorScreen();
-          } else if (title == "Hospital") {
-            destination = const RegisterHospitalScreen();
           } else {
+            // Both Hospital and Reviewer start at Login
             destination = const LoginScreen();
           }
           Navigator.push(context, MaterialPageRoute(builder: (_) => destination));

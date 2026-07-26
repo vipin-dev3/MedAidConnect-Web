@@ -189,7 +189,7 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(e.disease, style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.bold)),
-                        Text(e.hospital, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
+                        Text(e.hospitalName, style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryGold)),
                       ],
                     ),
                   ),

@@ -1,0 +1,6 @@
+- [x] Implement `PopScope` in `MainNavigationScreen` for tab switching and exit prevention
+- [x] Implement `PopScope` in `HospitalDashboardScreen` for double-tap exit
+- [x] Implement `PopScope` in `ReviewDashboardScreen` for double-tap exit
+- [x] Implement `PopScope` in `SuperAdminDashboardScreen` for double-tap exit
+- [x] Configure `pageTransitionsTheme` in `AppTheme`
+- [x] Verify hospital name display in `ProfileScreen` impact history

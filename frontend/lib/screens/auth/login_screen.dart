@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'hospital_terms_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/auth_service.dart';
@@ -304,10 +306,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 56,
                     child: OutlinedButton.icon(
                       onPressed: loading ? null : loginWithGoogle,
-                      icon: Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_Logo.svg/24px-Google_Logo.svg.png',
+                      icon: SvgPicture.asset(
+                        'assets/icons/google_logo.svg',
                         height: 24,
-                        errorBuilder: (context, error, stackTrace) => const Icon(Icons.login, color: AppColors.primaryGold),
                       ),
                       label: Text(
                         "Continue with Google",
@@ -332,12 +333,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   // 3. Registration Section
                   Text("New to MedAidConnect?", style: AppTextStyles.bodyMd),
                   const SizedBox(height: 16),
-                  _registerLink("Sign Up", () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-                    );
-                  }).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _registerLink("Donor Sign Up", () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                        );
+                      }),
+                      const SizedBox(width: 24),
+                      _registerLink("Hospital Registration", () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const HospitalTermsScreen()),
+                        );
+                      }),
+                    ],
+                  ).animate().fadeIn(delay: const Duration(milliseconds: 1000)),
 
                   const SizedBox(height: 40),
                 ],

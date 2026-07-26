@@ -35,6 +35,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   bool hasUnreadNotifications = false;
   bool isLoading = true;
   String? errorMessage;
+  DateTime? lastPressed;
 
   @override
   void initState() {
@@ -110,9 +111,27 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        final now = DateTime.now();
+        if (lastPressed == null || now.difference(lastPressed!) > const Duration(seconds: 2)) {
+          lastPressed = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Press back again to exit"),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+        Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFAFAFA),
+        appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text("Hello, ${user?.username ?? 'Admin'}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
@@ -167,6 +186,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

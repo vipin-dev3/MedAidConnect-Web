@@ -16,6 +16,7 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int currentIndex = 0;
+  DateTime? lastPressed;
 
   final List<Widget> pages = [
     const DonorDashboardScreen(),
@@ -28,8 +29,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final bool isWide = !Responsive.isMobile(context);
 
-    return Scaffold(
-      body: Row(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        if (currentIndex != 0) {
+          setState(() => currentIndex = 0);
+          return;
+        }
+
+        final now = DateTime.now();
+        if (lastPressed == null || now.difference(lastPressed!) > const Duration(seconds: 2)) {
+          lastPressed = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Press back again to exit"),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+        
+        // If within 2 seconds, we allow popping which exits the app
+        Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        body: Row(
         children: [
           if (isWide)
             NavigationRail(
@@ -74,6 +100,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 }
