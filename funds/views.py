@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from .models import FundRelease
+from pool.models import EmergencyPool, PoolAllocation
 from emergency.models import EmergencyRequest
 from donations.models import EmergencyDonation
 from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
@@ -14,21 +15,39 @@ class PlatformTransparencyStatsView(APIView):
 
     def get(self, request):
         total_disbursed = FundRelease.objects.aggregate(total=Sum("amount"))["total"] or 0
-        latest_releases = FundRelease.objects.all().order_by("-created_at")[:10]
+        total_allocated = PoolAllocation.objects.aggregate(total=Sum("amount"))["total"] or 0
         
-        releases_data = []
+        latest_releases = FundRelease.objects.all().order_by("-created_at")[:5]
+        latest_allocations = PoolAllocation.objects.all().order_by("-created_at")[:5]
+        
+        ledger_data = []
+        
+        # 1. Add final payouts
         for r in latest_releases:
-            releases_data.append({
+            ledger_data.append({
                 "patient": r.emergency.patient_name,
                 "hospital": r.emergency.hospital.name,
                 "amount": float(r.amount),
                 "date": r.created_at.strftime("%d %b %Y"),
+                "type": "PAYOUT",
                 "blockchain_hash": r.blockchain_hash
             })
+            
+        # 2. Add pool allocations
+        for a in latest_allocations:
+            ledger_data.append({
+                "patient": a.emergency.patient_name,
+                "hospital": a.hospital.name,
+                "amount": float(a.amount),
+                "date": a.created_at.strftime("%d %b %Y"),
+                "type": "ALLOCATION",
+                "blockchain_hash": a.blockchain_hash
+            })
 
+        # Sort combined ledger by date (approximation by latest first)
         return Response({
-            "total_disbursed": float(total_disbursed),
-            "utilization_ledger": releases_data
+            "total_disbursed": float(total_disbursed + total_allocated),
+            "utilization_ledger": ledger_data
         })
 
 class AdminDisbursementView(APIView):

@@ -480,7 +480,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
             Row(
               children: [
                 Expanded(
-                  child: Text("${log['donor']} contributed ${currencyFormat.format(log['amount'])}", 
+                  child: Text(_getLogText(log), 
                     style: AppTextStyles.bodySm.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
                 const Icon(Icons.verified_user_rounded, color: AppColors.success, size: 16),
@@ -490,6 +490,23 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
         ),
       )).toList(),
     ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1, end: 0);
+  }
+
+  String _getLogText(dynamic log) {
+    final String type = log['type'] ?? "";
+    final String donor = log['donor'] ?? "Unknown";
+    final String amount = currencyFormat.format(log['amount'] ?? 0);
+    final String patient = log['emergency'] ?? "Patient";
+
+    if (type == "POOL_ALLOCATION") {
+      return "Emergency Pool allocated $amount to $patient";
+    } else if (type == "POOL_DEPOSIT") {
+      return "$donor contributed $amount to Pool";
+    } else if (type == "EMERGENCY_DONATION") {
+      return "$donor contributed $amount to $patient";
+    }
+    
+    return "$donor contributed $amount";
   }
 
   Widget _buildSectionTitle(String title, IconData icon) {

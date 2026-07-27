@@ -1,40 +1,45 @@
-# Implementation Plan: Hospital Emergency Case Details Screen
+# Implementation Plan: Fix Pool Allocation Display & Utilization Ledger
 
-This plan introduces a dedicated "Emergency Case Details" screen for Hospital Administrators. This screen provides a comprehensive view of an emergency case immediately after submission and from the hospital dashboard, showing patient info, medical condition, financial progress, and verification status.
+This plan addresses the issue where pool allocations show as "null" in the blockchain logs and ensures the "Live Utilization Ledger" correctly reflects both pool-to-case allocations and final hospital disbursements.
+
+## User Review Required
+
+> [!NOTE]
+> I will be updating the backend to explicitly label the "Emergency Pool" as the donor for platform allocations. I will also unify the "Utilization Ledger" to show all internal fund movements for better transparency.
 
 ## Proposed Changes
 
-### 📱 New Screen
+### 1. Blockchain Service Enhancements
 
-#### [NEW] [hospital_emergency_detail_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_emergency_detail_screen.dart)
-- Create a modern, professional detail view tailored for Hospital Admins.
-- **Header**: Patient name and case ID.
-- **Medical Summary**: Display disease, condition description, and priority level.
-- **Financial Status**: Show treatment cost (₹), raised amount, and a progress bar.
-- **Verification Audit**: Display the current status (PENDING, UNDER_REVIEW, APPROVED, etc.) and AI/Doctor verification scores.
-- **Actions**: Add quick buttons for "Upload Medical Reports" and "Settle Case" (if applicable).
+#### [MODIFY] [blockchain/services.py](file:///C:/Users/avata/MedAidConnect/blockchain/services.py)
+- **Fix Log Formatting**: Add a `donor` field to `POOL_ALLOCATION` entries in `get_blockchain_logs` set to `"Emergency Pool"`. This will fix the "null contributed" display in the frontend.
+- **Implement Missing Method**: Add `record_disbursement_on_blockchain` to `BlockchainService`. This method will map to the existing `recordPoolAllocation` contract function or a similar event-triggering function to ensure hospital payouts are recorded on-chain.
 
-### 📱 Dashboard & Creation Flow
+---
 
-#### [MODIFY] [hospital_dashboard_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_dashboard_screen.dart)
-- Update the `_caseItem` `onTap` logic.
-- All cases will now navigate to the new `HospitalEmergencyDetailScreen`.
-- If a case is ready for settlement, the settlement action will be available within the detail screen.
+### 2. Transparency Dashboard Updates
 
-#### [MODIFY] [create_emergency_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/create_emergency_screen.dart)
-- Update `_submitRequest` logic.
-- After successful creation, instead of just popping back, navigate the user directly to the new `HospitalEmergencyDetailScreen` for the newly created case.
+#### [MODIFY] [funds/views.py](file:///C:/Users/avata/MedAidConnect/funds/views.py)
+- **Unify Utilization Ledger**: Update `PlatformTransparencyStatsView` to include `PoolAllocation` records alongside `FundRelease` records. This ensures that every time the Super Admin moves money from the pool to a patient, it is visible in the "Utilization Ledger" as requested.
+
+---
+
+### 3. Frontend Polish
+
+#### [MODIFY] [pooled_fund_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/welcome/pooled_fund_screen.dart)
+- **Dynamic Log Text**: Update `_buildBlockchainLogs` to use smarter conditional logic for the text.
+    - If type is `POOL_ALLOCATION`, show: `"Emergency Pool allocated ₹X to [Patient]"`
+    - If type is `POOL_DEPOSIT`, show: `"[Donor] contributed ₹X to Pool"`
+    - If type is `EMERGENCY_DONATION`, show: `"[Donor] contributed ₹X to [Patient]"`
 
 ## Verification Plan
 
 ### Manual Verification
-1. **Creation Flow**:
-    - Create a new emergency case.
-    - Verify that upon success, the app navigates to the "Case Details" screen instead of the dashboard.
-    - Confirm all submitted data (patient name, disease, amount) is correctly displayed.
-2. **Dashboard Navigation**:
-    - From the Hospital Dashboard, tap on an existing case.
-    - Verify it opens the `HospitalEmergencyDetailScreen`.
-3. **Data Integrity**:
-    - Ensure the progress bar and "Raised Amount" match the actual backend data.
-    - Verify the "Verification Status" badge reflects the current state (e.g., PENDING).
+1. **Blockchain Logs**:
+    - Navigate to the **Transparency** screen.
+    - Verify that the previous "null contributed" message is replaced with "Emergency Pool allocated...".
+2. **Utilization Ledger**:
+    - Verify that the ledger now shows recent allocations made by the Super Admin.
+3. **End-to-End Flow**:
+    - As Super Admin, allocate a small amount to a test case.
+    - Check the Transparency screen instantly to see the "Live" update in both the Ledger and Blockchain Logs.

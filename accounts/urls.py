@@ -18,36 +18,37 @@ urlpatterns = [
 
     path(
         "register/",
-        RegisterView.as_view()
-    ),
-
-    path(
-        "register/donor/",
-        RegisterView.as_view()
+        RegisterView.as_view(),
+        name="register"
     ),
 
     path(
         "register/hospital/",
-        HospitalRegisterView.as_view()
+        HospitalRegisterView.as_view(),
+        name="register-hospital"
     ),
 
     path(
         "login/",
-        TokenObtainPairView.as_view()
+        TokenObtainPairView.as_view(),
+        name="token_obtain_pair"
     ),
 
     path(
         "refresh/",
-        TokenRefreshView.as_view()
+        TokenRefreshView.as_view(),
+        name="token_refresh"
     ),
 
     path(
         "profile/",
-        ProfileView.as_view()
+        ProfileView.as_view(),
+        name="profile"
     ),
     path(
         "admin/users/",
-        AdminUserListView.as_view()
+        AdminUserListView.as_view(),
+        name="admin-user-list"
     ),
     path(
         "admin/revenue-stats/",

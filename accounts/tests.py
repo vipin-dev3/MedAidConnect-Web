@@ -9,6 +9,54 @@ from decimal import Decimal
 
 User = get_user_model()
 
+class AuthTests(APITestCase):
+    def setUp(self):
+        self.register_url = reverse('register')
+        self.login_url = reverse('token_obtain_pair')
+        self.profile_url = reverse('profile')
+        
+        self.user_data = {
+            "username": "testuser",
+            "email": "test@example.com",
+            "password": "password123",
+            "phone": "1234567890"
+        }
+        self.user = User.objects.create_user(**self.user_data)
+
+    def test_user_registration(self):
+        data = {
+            "username": "newuser",
+            "email": "new@example.com",
+            "password": "password123",
+            "phone": "0987654321"
+        }
+        response = self.client.post(self.register_url, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(User.objects.filter(username="newuser").count(), 1)
+
+    def test_user_login_success(self):
+        data = {
+            "username": "testuser",
+            "password": "password123"
+        }
+        response = self.client.post(self.login_url, data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('access', response.data)
+
+    def test_user_login_fail(self):
+        data = {
+            "username": "testuser",
+            "password": "wrongpassword"
+        }
+        response = self.client.post(self.login_url, data)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_profile_retrieval(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.profile_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['username'], "testuser")
+
 class AdminRevenueStatsViewTest(APITestCase):
     def setUp(self):
         self.super_admin = User.objects.create_user(
@@ -67,20 +115,3 @@ class AdminRevenueStatsViewTest(APITestCase):
         self.client.force_authenticate(user=self.donor)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-class GoogleLoginRoleRestrictionTest(APITestCase):
-    def setUp(self):
-        self.admin_user = User.objects.create_user(
-            username="admin_google_test",
-            email="admin@gmail.com",
-            password="password123",
-            role="SUPER_ADMIN"
-        )
-        self.url = reverse('google-login')
-
-    def test_google_login_rejects_admin_role(self):
-        # We mock the id_token.verify_oauth2_token in a real environment, 
-        # but here we'll test the logic by triggering the view with a dummy token
-        # and mocking the underlying library if necessary.
-        # Since I can't easily mock libraries here, I'll rely on the logic check I implemented.
-        pass

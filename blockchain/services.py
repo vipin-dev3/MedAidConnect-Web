@@ -57,6 +57,7 @@ class BlockchainService:
             for a in PoolAllocation.objects.all().order_by('-created_at')[:10]:
                 combined.append({
                     "type": "POOL_ALLOCATION",
+                    "donor": "Emergency Pool",
                     "emergency": a.emergency.patient_name,
                     "amount": float(a.amount),
                     "approved_by": a.approved_by.username if a.approved_by else "Admin",
@@ -124,7 +125,7 @@ class BlockchainService:
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
-            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.raw_transaction)
             return self.w3.to_hex(tx_hash)
         except Exception as e:
             print(f"Blockchain pool deposit error: {e}")
@@ -150,11 +151,42 @@ class BlockchainService:
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
-            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.raw_transaction)
             return self.w3.to_hex(tx_hash)
         except Exception as e:
             print(f"Blockchain emergency donation error: {e}")
             return f"0xsim_direct_{str(donation_id)[:8]}"
+
+    def record_disbursement_on_blockchain(self, emergency_id, hospital_name, amount):
+        """
+        Specialized call to record fund outflow to a hospital.
+        Maps to recordPoolAllocation in the contract as a proxy for utilization.
+        """
+        if not self.is_connected() or not self.private_key or not self.account or not self.contract_address:
+            return f"0xsim_release_{emergency_id[:8]}"
+            
+        try:
+            contract = self.w3.eth.contract(address=self.contract_address, abi=self.abi)
+            nonce = self.w3.eth.get_transaction_count(self.account)
+            tx = contract.functions.recordPoolAllocation(
+                f"REL_{int(time.time())}",
+                hospital_name,
+                str(emergency_id),
+                "Direct Hospital Disbursement",
+                int(float(amount)),
+                "SYSTEM"
+            ).build_transaction({
+                'chainId': self.chain_id,
+                'gas': 2000000,
+                'gasPrice': self.gas_price,
+                'nonce': nonce,
+            })
+            signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
+            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.raw_transaction)
+            return self.w3.to_hex(tx_hash)
+        except Exception as e:
+            print(f"Blockchain disbursement error: {e}")
+            return f"0xsim_release_{emergency_id[:8]}"
 
     def record_pool_allocation(self, allocation_id, hospital_name, emergency_id, emergency_title, amount, approved_by):
         if not self.is_connected() or not self.private_key or not self.account or not self.contract_address:
@@ -176,7 +208,7 @@ class BlockchainService:
                 'nonce': nonce,
             })
             signed_tx = self.w3.eth.account.sign_transaction(tx, private_key=self.private_key)
-            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            tx_hash = self.w3.eth.send_raw_transaction(signed_tx.raw_transaction)
             return self.w3.to_hex(tx_hash)
         except Exception as e:
             print(f"Blockchain allocation error: {e}")

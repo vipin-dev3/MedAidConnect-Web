@@ -1,4 +1,5 @@
-- [x] Create `HospitalEmergencyDetailScreen` in `hospital_emergency_detail_screen.dart`
-- [x] Update `HospitalDashboardScreen` to navigate to the new detail screen
-- [x] Update `CreateEmergencyScreen` to navigate to the new detail screen after successful creation
-- [x] Verify the flow and UI consistency
+# Task List: Fix Pool Allocation Display & Utilization Ledger
+
+- [x] Update `blockchain/services.py` to fix log donor names and add missing disbursement recording
+- [x] Update `funds/views.py` to unify the Utilization Ledger
+- [x] Update `pooled_fund_screen.dart` to handle dynamic log messages

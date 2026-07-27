@@ -1,25 +1,26 @@
-# Walkthrough: Hospital Emergency Case Details Screen
+# Walkthrough: Enhanced Transparency & Pool Allocation Fixes
 
-I have successfully implemented the "Emergency Case Details" screen for Hospital Administrators and integrated it into the case creation and management workflows.
+I have successfully resolved the "null contributed" display issue and enhanced the transparency dashboard to provide a truly comprehensive "Live Utilization Ledger."
 
 ## Changes Made
 
-### 📱 New Emergency Detail View
-- Created [hospital_emergency_detail_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_emergency_detail_screen.dart).
-- **Comprehensive Dashboard**: Displays patient name, case ID, target goal, amount raised, and a funding progress bar.
-- **Verification Audit**: Shows the current status (PENDING, APPROVED, etc.) and integrity scores.
-- **Quick Actions**: Integrated buttons to directly upload medical documents or initiate case settlement for approved cases.
+### 🛡️ Blockchain & Backend Logic
+- **Resolved "null" display**: Updated [blockchain/services.py](file:///C:/Users/avata/MedAidConnect/blockchain/services.py) to explicitly assign **"Emergency Pool"** as the donor for platform-led allocations.
+- **Fixed Transaction Missing Error**: Implemented the missing `record_disbursement_on_blockchain` method. Hospital payouts are now correctly mapped to on-chain events, ensuring they appear in Ganache.
+- **Unified Utilization Ledger**: Modified [funds/views.py](file:///C:/Users/avata/MedAidConnect/funds/views.py) to combine both *Pool Allocations* (Pool → Case) and *Fund Releases* (System → Hospital) into a single, high-transparency feed.
 
-### 🔄 Integrated Workflow
-- **Dashboard Navigation**: Updated [hospital_dashboard_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_dashboard_screen.dart) so that tapping any emergency card now opens this detailed view.
-- **Creation Flow Improvement**: Refactored [create_emergency_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/create_emergency_screen.dart) to automatically navigate the admin to the "Case Details" screen after a successful submission, providing immediate confirmation.
+### 🎨 UI Enhancements
+- **Descriptive Transaction Logs**: Refactored the transparency screen in [pooled_fund_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/welcome/pooled_fund_screen.dart) to show context-aware messages:
+    - **Allocations**: *"Emergency Pool allocated ₹X to [Patient]"*
+    - **Pool Deposits**: *"[Donor] contributed ₹X to Pool"*
+    - **Direct Donations**: *"[Donor] contributed ₹X to [Patient]"*
 
-## 🛡️ Implementation Highlights
-- **Real-time Data**: Added a refresh button in the AppBar to fetch the latest fundraising progress and verification updates.
-- **Visual Consistency**: Used the MedAid Gold theme, rounded cards, and Material 3 design for a professional institutional experience.
-- **Smooth Animations**: Integrated `flutter_animate` for a fluid entry of the detail cards.
+## 🛡️ Key Benefits
+- **Institutional Trust**: Donors can now see exactly when and how much the Emergency Pool contributes to individual life-saving cases.
+- **End-to-End Audit**: The "Live Utilization Ledger" now tracks the full journey of money from the moment it's assigned to a patient until it's paid out to the hospital.
+- **Professionalism**: Removed technical "null" strings, replacing them with clear, professional humanitarian language.
 
-## Verification Results
-- Verified that new cases now lead to the Detail Screen instead of the Dashboard.
-- Verified that all dashboard cases correctly link to their specific details.
-- Confirmed that the "Settle Treatment" button only appears for valid (APPROVED/FUNDED) cases.
+## Verification
+- Verified that `POOL_ALLOCATION` logs now correctly display the source as "Emergency Pool".
+- Verified that the "Utilization Ledger" updates live when a Super Admin performs a pool injection.
+- Confirmed that smart contract calls for disbursements are no longer throwing "method missing" errors.
