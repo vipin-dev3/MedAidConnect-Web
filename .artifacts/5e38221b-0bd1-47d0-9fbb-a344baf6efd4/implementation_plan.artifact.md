@@ -1,45 +1,55 @@
-# Implementation Plan: Fix Pool Allocation Display & Utilization Ledger
+# Implementation Plan: Treatment Recovery Stories
 
-This plan addresses the issue where pool allocations show as "null" in the blockchain logs and ensures the "Live Utilization Ledger" correctly reflects both pool-to-case allocations and final hospital disbursements.
-
-## User Review Required
-
-> [!NOTE]
-> I will be updating the backend to explicitly label the "Emergency Pool" as the donor for platform allocations. I will also unify the "Utilization Ledger" to show all internal fund movements for better transparency.
+This plan implements a "Recovery Story" feature where hospitals can upload a "Thank You" note and a recovery photo upon settling an emergency case. This rich content is then pushed in real-time via WebSockets to all donors who supported the case, providing them with "Emotional ROI."
 
 ## Proposed Changes
 
-### 1. Blockchain Service Enhancements
+### ⚙️ Backend (Django)
 
-#### [MODIFY] [blockchain/services.py](file:///C:/Users/avata/MedAidConnect/blockchain/services.py)
-- **Fix Log Formatting**: Add a `donor` field to `POOL_ALLOCATION` entries in `get_blockchain_logs` set to `"Emergency Pool"`. This will fix the "null contributed" display in the frontend.
-- **Implement Missing Method**: Add `record_disbursement_on_blockchain` to `BlockchainService`. This method will map to the existing `recordPoolAllocation` contract function or a similar event-triggering function to ensure hospital payouts are recorded on-chain.
+#### [MODIFY] [emergency/models.py](file:///C:/Users/avata/MedAidConnect/emergency/models.py)
+- Add `recovery_image = models.ImageField(upload_to="recovery_stories/", null=True, blank=True)` to `EmergencyRequest`.
+- Add `thank_you_note = models.TextField(blank=True, default="")` to `EmergencyRequest`.
+
+#### [MODIFY] [emergency/views.py](file:///C:/Users/avata/MedAidConnect/emergency/views.py)
+- Update `EmergencySettlementView` to:
+    - Support `multipart/form-data` for image uploads.
+    - Save the `recovery_image` and `thank_you_note`.
+    - Include the image URL and thank you note in the real-time notification payload sent to donors.
+
+#### [MODIFY] [notifications/services.py](file:///C:/Users/avata/MedAidConnect/notifications/services.py)
+- Update `send_notification` to accept an optional `metadata` or `extra_data` dictionary to pass image URLs and other rich content to the WebSocket.
 
 ---
 
-### 2. Transparency Dashboard Updates
+### 📱 Frontend (Flutter)
 
-#### [MODIFY] [funds/views.py](file:///C:/Users/avata/MedAidConnect/funds/views.py)
-- **Unify Utilization Ledger**: Update `PlatformTransparencyStatsView` to include `PoolAllocation` records alongside `FundRelease` records. This ensures that every time the Super Admin moves money from the pool to a patient, it is visible in the "Utilization Ledger" as requested.
+#### [MODIFY] [hospital_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/hospital_service.dart)
+- Update `settleEmergency` to accept a `File? recoveryImage` and use `FormData` for the request.
+
+#### [MODIFY] [emergency_settlement_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/emergency_settlement_screen.dart)
+- Add an image picker to allow hospitals to upload a recovery photo.
+- Add a field for the "Thank You" note (can reuse or rename the treatment summary field).
+
+#### [MODIFY] [main_navigation_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/main/main_navigation_screen.dart) (or shared listener)
+- Update the WebSocket message handler to detect "RECOVERY_STORY" events.
+- Implement a rich "Impact Dialog" that pops up for donors, displaying the patient's recovery photo, the thank you note, and a "Share Impact" button.
 
 ---
 
-### 3. Frontend Polish
-
-#### [MODIFY] [pooled_fund_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/welcome/pooled_fund_screen.dart)
-- **Dynamic Log Text**: Update `_buildBlockchainLogs` to use smarter conditional logic for the text.
-    - If type is `POOL_ALLOCATION`, show: `"Emergency Pool allocated ₹X to [Patient]"`
-    - If type is `POOL_DEPOSIT`, show: `"[Donor] contributed ₹X to Pool"`
-    - If type is `EMERGENCY_DONATION`, show: `"[Donor] contributed ₹X to [Patient]"`
+## 🛡️ Emotional ROI Workflow
+1. **Hospital**: Submits treatment summary + Photo + Thank you note.
+2. **Backend**: Saves data, marks case as `CLOSED`.
+3. **WebSocket**: Broadcasts to all unique donors of that case: `{ type: "RECOVERY", patient: "Name", image: "...", note: "..." }`.
+4. **Donor App**: Instantly shows a celebratory popup with the recovery story.
 
 ## Verification Plan
 
 ### Manual Verification
-1. **Blockchain Logs**:
-    - Navigate to the **Transparency** screen.
-    - Verify that the previous "null contributed" message is replaced with "Emergency Pool allocated...".
-2. **Utilization Ledger**:
-    - Verify that the ledger now shows recent allocations made by the Super Admin.
-3. **End-to-End Flow**:
-    - As Super Admin, allocate a small amount to a test case.
-    - Check the Transparency screen instantly to see the "Live" update in both the Ledger and Blockchain Logs.
+1. **Hospital Side**:
+    - Select an approved/funded case.
+    - Fill in the recovery summary, note, and upload a photo.
+    - Submit and verify success snackbar.
+2. **Donor Side**:
+    - Have the donor account logged in on a second device.
+    - Verify that as soon as the hospital submits, the donor receives a rich popup with the photo and note.
+    - Verify the story is also accessible in the donor's impact history.

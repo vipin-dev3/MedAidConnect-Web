@@ -70,7 +70,11 @@ def normalize_ocr_text(text):
         'totai': 'total',
         'biii': 'bill',
         'biil': 'bill',
-        'hospitai': 'hospital'
+        'hospitai': 'hospital',
+        '0': 'o',  # Common OCR swaps
+        '1': 'l',
+        '5': 's',
+        '8': 'b',
     }
     for old, new in noise_fixes.items():
         t = t.replace(old, new)
@@ -79,7 +83,13 @@ def normalize_ocr_text(text):
     t = re.sub(r'[\s\n\r]+', ' ', t)
     return t
 
-def extract_hospital_name(text):
+def extract_hospital_name(text, target_hospital=None):
+    """
+    Extracts hospital name, prioritizing the expected institution if provided.
+    """
+    if target_hospital and target_hospital.lower() in text.lower():
+        return target_hospital
+
     hospitals = [
         "Apollo",
         "Fortis",
@@ -170,7 +180,7 @@ def extract_patient_name(text):
         stop_keywords = [
             r'age', r'gender', r'uhid', r'pat', r'address', 
             r'date', r'admission', r'emergency', r'contact', r'phone', r'birth',
-            r'disease', r'condition', r'description'
+            r'disease', r'condition', r'description', r'total', r'amount', r'bill'
         ]
         
         candidate = window
@@ -252,7 +262,7 @@ def extract_amount(text):
     found_amounts = []
 
     # Strategy: Broad search for currency-like values
-    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net|pay)[^0-9\n]*?(\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
+    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net|pay)[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
     matches = re.findall(pattern, norm, re.IGNORECASE)
     
     for m in matches:

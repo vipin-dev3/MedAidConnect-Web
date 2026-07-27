@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/emergency_model.dart';
@@ -17,8 +20,21 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
   final HospitalService _service = HospitalService();
   final _formKey = GlobalKey<FormState>();
   final _summaryController = TextEditingController();
+  final _thankYouController = TextEditingController();
   final _expensesController = TextEditingController(text: "0");
+  
+  File? _recoveryImage;
   bool _submitting = false;
+
+  Future<void> _pickImage() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+    );
+
+    if (result != null) {
+      setState(() => _recoveryImage = File(result.files.single.path!));
+    }
+  }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -29,10 +45,12 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
         id: widget.emergency.id,
         summary: _summaryController.text,
         extraExpenses: double.parse(_expensesController.text),
+        thankYouNote: _thankYouController.text,
+        recoveryImage: _recoveryImage,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Case settled and donors notified! ❤️"), backgroundColor: AppColors.success),
+        const SnackBar(content: Text("Recovery Story Shared and Case Settled! ❤️"), backgroundColor: AppColors.success),
       );
       Navigator.pop(context, true);
     } catch (e) {
@@ -67,10 +85,20 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
               _buildLabel("Treatment Summary"),
               TextFormField(
                 controller: _summaryController,
-                maxLines: 5,
+                maxLines: 4,
                 decoration: _inputDeco("Describe the treatment outcome..."),
                 validator: (v) => v == null || v.isEmpty ? "Required" : null,
               ),
+              const SizedBox(height: 24),
+              _buildLabel("Thank You Note for Donors"),
+              TextFormField(
+                controller: _thankYouController,
+                maxLines: 3,
+                decoration: _inputDeco("Share a heartfelt message to those who helped..."),
+              ),
+              const SizedBox(height: 24),
+              _buildLabel("Recovery Photo (Optional)"),
+              _buildImagePicker(),
               const SizedBox(height: 24),
               _buildLabel("Final Extra Expenses (Optional)"),
               TextFormField(
@@ -101,6 +129,51 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(text, style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
   );
+
+  Widget _buildImagePicker() {
+    return Stack(
+      children: [
+        InkWell(
+          onTap: _pickImage,
+          child: Container(
+            height: 180,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.black12),
+            ),
+            child: _recoveryImage != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.file(_recoveryImage!, fit: BoxFit.cover),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_a_photo_rounded, size: 40, color: AppColors.primaryGold.withOpacity(0.5)),
+                      const SizedBox(height: 12),
+                      const Text("Upload Recovery Photo", style: TextStyle(color: Colors.grey)),
+                    ],
+                  ),
+          ),
+        ),
+        if (_recoveryImage != null)
+          Positioned(
+            top: 10,
+            right: 10,
+            child: GestureDetector(
+              onTap: () => setState(() => _recoveryImage = null),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                child: const Icon(Icons.close, color: Colors.white, size: 16),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   InputDecoration _inputDeco(String hint) => InputDecoration(
     hintText: hint,

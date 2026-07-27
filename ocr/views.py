@@ -86,22 +86,22 @@ class VerifyDocumentView(APIView):
 
         # 4. Signature Verification (OpenCV)
         sig_results = SignatureVerifier.verify(processed_image, doctor_id)
+        sig_score = int(sig_results.get("score", 0))
 
         # 5. Verification Score Calculation
+        # Use the matched fields from VerificationService.compare_fields which now uses fuzzy matching
         ocr_score = int(ocr_results.get("ocr_match_percentage", 0))
-        sig_score = int(sig_results.get("score", 0))
-        
         confidence = 0
-        if ocr_data["patient_name"].lower() in emergency.patient_name.lower(): 
+        if "patient_name" in ocr_results["matched_fields"]:
             confidence += 40
-        if ocr_data["bill_amount"]: 
+        if "amount_needed" in ocr_results["matched_fields"]:
             confidence += 20
         
         confidence += int((sig_score / 100) * 40) # Signature Match weight (40%)
         
         # Overall status
-        ver_status = "verified" if confidence > 70 else "needs_review"
-        db_score = 100 if ocr_data["patient_name"].lower() in emergency.patient_name.lower() else 50 # Simplified for response
+        ver_status = "verified" if confidence >= 70 else "needs_review"
+        db_score = 100 if ocr_results["ocr_match_percentage"] >= 80 else 50
 
         # 6. Save to Database
         verification, created = EmergencyVerification.objects.update_or_create(

@@ -10,6 +10,7 @@ from .models import PoolDonation, EmergencyDonation, PendingDonation
 from .serializers import PoolDonationSerializer, EmergencyDonationSerializer, CreateOrderSerializer
 from .services import create_order, verify_signature
 from accounts.permissions import IsDonor, IsSuperAdmin
+from accounts.models import User
 from emergency.models import EmergencyRequest
 from pool.models import EmergencyPool
 from blockchain.services import BlockchainService
@@ -208,6 +209,38 @@ class DonorBadgesView(APIView):
             "total_contributed": total,
             "streak": streak
         })
+
+class GlobalLeaderboardView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # 1. Get all donors
+        donors = User.objects.filter(role=User.Role.DONOR)
+        
+        leaderboard = []
+        for donor in donors:
+            pool_total = PoolDonation.objects.filter(donor=donor, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+            direct_total = EmergencyDonation.objects.filter(donor=donor, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
+            total = float(pool_total + direct_total)
+            
+            if total > 0:
+                # Rank logic consistent with DonorBadgesView
+                badge = "Bronze"
+                if total >= 50000: badge = "Platinum"
+                elif total >= 10000: badge = "Gold"
+                elif total >= 5000: badge = "Silver"
+
+                leaderboard.append({
+                    "username": donor.username,
+                    "total_impact": total,
+                    "rank": badge,
+                    "is_me": donor == request.user
+                })
+        
+        # 2. Sort by total impact descending
+        leaderboard.sort(key=lambda x: x['total_impact'], reverse=True)
+        
+        return Response(leaderboard[:10])
 
 class PaymentFailedView(APIView):
     permission_classes = [IsAuthenticated, IsDonor]

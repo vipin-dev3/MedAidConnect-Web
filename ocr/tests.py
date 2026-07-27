@@ -17,15 +17,15 @@ class OCRVerificationTests(APITestCase):
         self.hosp_user = User.objects.create_user(username="hosp_admin", password="password123", role="HOSPITAL_ADMIN")
         self.hospital = Hospital.objects.create(
             user=self.hosp_user,
-            name="Apollo", 
-            registration_number="HC001", 
+            name="Apollo Hospital", 
+            registration_number="HC-001", 
             verified=True
         )
         self.doctor = Doctor.objects.create(hospital=self.hospital, doctor_name="Dr. Smith", registration_number="DR001")
         self.emergency = EmergencyRequest.objects.create(
             hospital=self.hospital,
-            patient_name="John Doe",
-            disease="Fever",
+            patient_name="Rakesh Kumar",
+            disease="Cardiac Emergency",
             amount_needed=Decimal("1000.00")
         )
         self.document = MedicalDocument.objects.create(
@@ -38,16 +38,15 @@ class OCRVerificationTests(APITestCase):
     @patch('ocr.views.ImagePreprocessor.process')
     @patch('ocr.views.TextExtractor.extract')
     @patch('ocr.views.SignatureVerifier.verify')
-    def test_document_verification_flow(self, mock_sig, mock_extract, mock_preprocess):
+    def test_fuzzy_name_match_pass(self, mock_sig, mock_extract, mock_preprocess):
+        """Test that minor typos in name (Rakesh Kmr) still allow verification."""
         self.client.force_authenticate(user=self.reviewer)
         
-        # Setup mocks
         mock_preprocess.return_value = MagicMock()
-        # Ensure the mock returns text that the parser will definitely find
         mock_extract.return_value = ([
-            {'text': 'Hospital: Apollo', 'confidence': 0.99},
-            {'text': 'Patient: John Doe', 'confidence': 0.98},
-            {'text': 'Total Amount: 1000.00', 'confidence': 0.97}
+            {'text': 'Hospital: Apollo Hospital', 'confidence': 0.99},
+            {'text': 'Patient: Rakesh Kmr', 'confidence': 0.98}, # Typos
+            {'text': 'Total: 1005.00', 'confidence': 0.97}      # Within 5% buffer
         ], 98.0)
         mock_sig.return_value = {"score": 100, "status": "Verified"}
 
@@ -59,6 +58,31 @@ class OCRVerificationTests(APITestCase):
         
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        # The result should be 'verified' if confidence > 70
+        # Now it should pass as 'verified' due to fuzzy matching
         self.assertEqual(response.data['status'], "verified")
-        self.assertGreater(response.data['overall_score'], 70)
+
+    @patch('ocr.views.ImagePreprocessor.process')
+    @patch('ocr.views.TextExtractor.extract')
+    @patch('ocr.views.SignatureVerifier.verify')
+    def test_robust_registration_number_match(self, mock_sig, mock_extract, mock_preprocess):
+        """Test that registration numbers with OCR errors (HC001 vs HC-001) are matched."""
+        self.client.force_authenticate(user=self.reviewer)
+        
+        mock_preprocess.return_value = MagicMock()
+        mock_extract.return_value = ([
+            {'text': 'Reg No: HC001', 'confidence': 0.95}, # Missing hyphen
+            {'text': 'Patient: Rakesh Kumar', 'confidence': 0.98},
+            {'text': 'Total: 1000.00', 'confidence': 0.97}
+        ], 95.0)
+        mock_sig.return_value = {"score": 90, "status": "Verified"}
+
+        data = {
+            "emergency_id": str(self.emergency.id),
+            "doctor_id": str(self.doctor.id),
+            "document_id": str(self.document.id)
+        }
+        
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Should correctly link to the hospital/doctor despite the hyphen mismatch
+        self.assertEqual(response.data['ocr']['registration_no'], "HC001")

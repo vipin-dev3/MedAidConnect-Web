@@ -25,6 +25,15 @@ class DonorDashboardService {
     return [DonorBadgeModel.fromJson(response.data)];
   }
 
+  Future<List<dynamic>> getLeaderboard() async {
+    try {
+      final response = await ApiService.dio.get("/donations/leaderboard/");
+      return response.data as List;
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<Map<String, dynamic>> getPoolStatus() async {
     try {
       final response = await ApiService.dio.get("/pool/status/");

@@ -141,14 +141,24 @@ class HospitalService {
     required String id,
     required String summary,
     required double extraExpenses,
+    String thankYouNote = "",
+    File? recoveryImage,
   }) async {
     try {
+      FormData formData = FormData.fromMap({
+        "treatment_summary": summary,
+        "extra_expenses": extraExpenses,
+        "thank_you_note": thankYouNote,
+        if (recoveryImage != null)
+          "recovery_image": await MultipartFile.fromFile(
+            recoveryImage.path,
+            filename: path.basename(recoveryImage.path),
+          ),
+      });
+
       await ApiService.dio.post(
         "/emergencies/$id/settle/",
-        data: {
-          "treatment_summary": summary,
-          "extra_expenses": extraExpenses,
-        },
+        data: formData,
       );
     } catch (e) {
       rethrow;

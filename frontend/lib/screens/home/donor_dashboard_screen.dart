@@ -19,6 +19,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/donor/impact_card.dart';
 import '../donation/general_pool_donation_screen.dart';
 import '../../services/donation_service.dart';
+import 'leaderboard_screen.dart';
 
 class DonorDashboardScreen extends StatefulWidget {
   const DonorDashboardScreen({super.key});
@@ -289,14 +290,14 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GeneralPoolDonationScreen()))
         ),
         _quickAction(
+          "Leaderboard", 
+          Icons.emoji_events_rounded, 
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()))
+        ),
+        _quickAction(
           "Emergencies", 
           Icons.add_box_rounded, 
           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen()))
-        ),
-        _quickAction(
-          "Transparency", 
-          Icons.receipt_long_rounded, 
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PooledFundScreen(showContinueButton: false)))
         ),
         _quickAction(
           "Profile", 

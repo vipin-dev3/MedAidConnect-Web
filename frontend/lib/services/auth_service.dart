@@ -6,6 +6,7 @@ import 'package:path/path.dart' as path;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
+import 'websocket_service.dart';
 
 class AuthService {
   static const FlutterSecureStorage storage = FlutterSecureStorage();
@@ -226,7 +227,7 @@ class AuthService {
   }
 
   Future<void> logout() async {
-
+    WebSocketService().disconnect();
     await storage.deleteAll();
   }
 

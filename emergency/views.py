@@ -10,6 +10,9 @@ from accounts.permissions import IsHospitalAdmin, IsSuperAdmin, IsReviewAdmin
 from rest_framework.exceptions import ValidationError
 from donations.models import EmergencyDonation
 from notifications.models import Notification
+from notifications.services import send_notification
+
+from rest_framework.parsers import MultiPartParser, FormParser
 
 class EmergencyRequestViewSet(viewsets.ModelViewSet):
     queryset = EmergencyRequest.objects.all().order_by("-created_at")
@@ -98,6 +101,14 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             )
         except: pass
 
+        # Real-time alert to Hospital
+        if hasattr(emergency.hospital, 'user'):
+            send_notification(
+                user=emergency.hospital.user,
+                title="Case Approved! ✅",
+                message=f"The emergency case for {emergency.patient_name} has been approved and is now public."
+            )
+
         from pool.services import run_autonomous_allocation
         run_autonomous_allocation()
 
@@ -147,44 +158,56 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
 
 class EmergencySettlementView(APIView):
     permission_classes = [IsAuthenticated, IsHospitalAdmin]
+    parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, pk):
         """
         Hospital Admin marks treatment as complete and submits final financial status.
+        Includes optional recovery photo and thank you note.
         """
         try:
             emergency = EmergencyRequest.objects.get(id=pk, hospital=request.user.hospital)
             summary = request.data.get("treatment_summary")
+            thank_you = request.data.get("thank_you_note", "")
+            recovery_img = request.FILES.get("recovery_image")
             extra = request.data.get("extra_expenses", 0)
 
             emergency.treatment_summary = summary
+            emergency.thank_you_note = thank_you
+            if recovery_img:
+                emergency.recovery_image = recovery_img
             emergency.extra_expenses = extra
             emergency.is_settled = True
             emergency.status = "CLOSED"
             emergency.save()
 
-            # Phase 18: Impact Notifications
             # Find all unique donors for this case
-            donor_ids = EmergencyDonation.objects.filter(
-                emergency=emergency, 
-                status="SUCCESS"
-            ).values_list('donor', flat=True).distinct()
+            donor_users = User.objects.filter(
+                id__in=EmergencyDonation.objects.filter(
+                    emergency=emergency, 
+                    status="SUCCESS"
+                ).values_list('donor', flat=True).distinct()
+            )
 
-            # Send personalized impact messages
-            notifications = []
-            for d_id in donor_ids:
-                notifications.append(Notification(
-                    user_id=d_id,
+            # Send personalized impact messages with rich metadata
+            extra_payload = {
+                "event_type": "RECOVERY_STORY",
+                "patient_name": emergency.patient_name,
+                "thank_you_note": thank_you,
+                "recovery_image_url": request.build_absolute_uri(emergency.recovery_image.url) if emergency.recovery_image else None
+            }
+
+            for donor in donor_users:
+                send_notification(
+                    user=donor,
                     title="Treatment Complete! ❤️",
-                    message=f"Success! The treatment for {emergency.patient_name} is now complete. Your donation played a vital role in saving this life."
-                ))
-            
-            if notifications:
-                Notification.objects.bulk_create(notifications)
+                    message=f"Success! The treatment for {emergency.patient_name} is now complete. Your donation helped save this life.",
+                    extra_data=extra_payload
+                )
 
             return Response({
                 "status": "success",
-                "message": f"Case for {emergency.patient_name} settled and donors notified."
+                "message": f"Case for {emergency.patient_name} settled and donors notified with recovery story."
             })
 
         except EmergencyRequest.DoesNotExist:

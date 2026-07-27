@@ -53,7 +53,7 @@ def run_ocr(medical_document):
         
         # Step 3: Parsing (Regex)
         ocr_data = {
-            "hospital_name": extract_hospital_name(full_text),
+            "hospital_name": extract_hospital_name(full_text, target_hospital=emergency.hospital.name),
             "patient_name": extract_patient_name(full_text),
             "doctor_name": extract_doctor_name(full_text),
             "registration_no": extract_registration_number(full_text),
@@ -144,7 +144,8 @@ def run_ocr(medical_document):
             doctor_name=ocr_data["doctor_name"],
             diagnosis=ocr_data["disease"],
             amount=ocr_data["bill_amount"],
-            form_data=form_data
+            form_data=form_data,
+            ocr_confidence=ocr_confidence
         )
 
         # 6. Blockchain Immutable Recording

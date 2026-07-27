@@ -17,6 +17,7 @@ import 'manage_doctors_screen.dart';
 import '../main/notification_screen.dart';
 import '../../services/notification_service.dart';
 import '../../models/notification_model.dart';
+import '../../services/websocket_service.dart';
 
 class HospitalDashboardScreen extends StatefulWidget {
   const HospitalDashboardScreen({super.key});
@@ -42,6 +43,32 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   void initState() {
     super.initState();
     loadDashboard();
+    _setupWebSocket();
+  }
+
+  void _setupWebSocket() {
+    WebSocketService().connect();
+    WebSocketService().messages.listen((data) {
+      if (!mounted) return;
+      
+      // Refresh stats on new events
+      loadDashboard();
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(data['title'], style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(data['message'], style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+          backgroundColor: AppColors.primaryGold,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    });
   }
 
   Future<void> loadDashboard() async {

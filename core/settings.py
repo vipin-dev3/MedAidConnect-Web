@@ -39,6 +39,7 @@ ALLOWED_HOSTS = ["*"]
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -61,6 +62,7 @@ INSTALLED_APPS = [
     'funds',
     'feedback',
     'drf_spectacular',
+    'channels',
 ]
 
 MIDDLEWARE = [
@@ -92,7 +94,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'core.wsgi.application'
-
+ASGI_APPLICATION = 'core.asgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
@@ -125,6 +127,13 @@ BLOCKCHAIN_CONTRACT_ADDRESS = config("BLOCKCHAIN_CONTRACT_ADDRESS", default="")
 PINATA_API_KEY = config("PINATA_API_KEY", default="")
 PINATA_SECRET_API_KEY = config("PINATA_SECRET_API_KEY", default="")
 PINATA_JWT = config("PINATA_JWT", default="")
+
+# CHANNEL LAYERS FOR WEBSOCKETS
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}
 
 
 # Password validation

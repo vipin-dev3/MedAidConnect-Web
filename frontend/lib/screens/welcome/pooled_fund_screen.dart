@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/donor_dashboard_service.dart';
 import '../../services/dashboard_refresh_service.dart';
+import '../../services/websocket_service.dart';
 import 'role_selection_screen.dart';
 
 class PooledFundScreen extends StatefulWidget {
@@ -36,6 +37,7 @@ class _PooledFundScreenState extends State<PooledFundScreen> with SingleTickerPr
     )..repeat(reverse: true);
     _loadAllTransparencyData();
     DashboardRefreshService.refreshNotifier.addListener(_onRefresh);
+    WebSocketService().messages.listen((_) => _onRefresh());
   }
 
   @override

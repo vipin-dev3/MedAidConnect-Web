@@ -21,6 +21,7 @@ import '../../services/notification_service.dart';
 import '../main/notification_screen.dart';
 import '../main/notification_screen.dart';
 import '../../services/notification_service.dart';
+import '../../services/websocket_service.dart';
 
 class SuperAdminDashboardScreen extends StatefulWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -44,6 +45,15 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen> {
   void initState() {
     super.initState();
     loadDashboard();
+    _setupWebSocket();
+  }
+
+  void _setupWebSocket() {
+    WebSocketService().connect();
+    WebSocketService().messages.listen((data) {
+      if (!mounted) return;
+      loadDashboard();
+    });
   }
 
   Future<void> loadDashboard() async {

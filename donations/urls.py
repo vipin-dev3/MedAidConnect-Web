@@ -9,7 +9,8 @@ from .views import (
     UnifiedDonationHistoryView,
     MonthlyDonationChartView,
     DonorBadgesView,
-    PaymentFailedView
+    PaymentFailedView,
+    GlobalLeaderboardView
 )
 
 router = DefaultRouter()
@@ -24,5 +25,6 @@ urlpatterns = [
     path('donations/my-history/', UnifiedDonationHistoryView.as_view(), name='my-history'),
     path('donations/monthly-chart/', MonthlyDonationChartView.as_view(), name='monthly-chart'),
     path('donations/badges/', DonorBadgesView.as_view(), name='donor-badges'),
+    path('donations/leaderboard/', GlobalLeaderboardView.as_view(), name='global-leaderboard'),
     path('', include(router.urls)),
 ]

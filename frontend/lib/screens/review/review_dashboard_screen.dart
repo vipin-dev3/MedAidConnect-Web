@@ -5,6 +5,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../models/emergency_model.dart';
 import '../../services/admin_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/websocket_service.dart';
 import '../admin/verification_detail_screen.dart';
 
 class ReviewDashboardScreen extends StatefulWidget {
@@ -30,6 +31,21 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadAllStats();
+    _setupWebSocket();
+  }
+
+  void _setupWebSocket() {
+    WebSocketService().connect();
+    WebSocketService().messages.listen((data) {
+      if (!mounted) return;
+      _loadAllStats();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("${data['title']}: ${data['message']}"),
+          backgroundColor: AppColors.primaryGold,
+        ),
+      );
+    });
   }
 
   Future<void> _loadAllStats() async {

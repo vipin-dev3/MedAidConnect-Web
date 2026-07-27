@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import os
 import logging
+import re
+import difflib
 from django.conf import settings
 from .models import OCRResult
 from hospitals.models import Doctor, Hospital
@@ -31,7 +33,15 @@ class VerificationService:
         # 1. Validate Doctor & Reg No
         doctor = None
         if reg_no:
+            # Robust Reg No search: Try exact, then try stripped versions
             doctor = Doctor.objects.filter(registration_number__iexact=reg_no).first()
+            if not doctor:
+                clean_reg = re.sub(r'[^A-Z0-9]', '', reg_no.upper())
+                # This is a bit slow but ensures we find doctors even with OCR punctuation errors
+                for d in Doctor.objects.all():
+                    if re.sub(r'[^A-Z0-9]', '', d.registration_number.upper()) == clean_reg:
+                        doctor = d
+                        break
         
         if doctor:
             validation["doctor_verified"] = True
@@ -85,7 +95,35 @@ class VerificationService:
             ocr_val = str(ocr_data.get(ocr_key, "")).lower().strip()
             form_val = str(form_data.get(form_key, "")).lower().strip()
             
-            if ocr_val and form_val and (ocr_val in form_val or form_val in ocr_val):
+            if not ocr_val or not form_val:
+                results["missing_fields"].append(form_key)
+                results["field_scores"][form_key] = 0.0
+                continue
+
+            is_match = False
+            
+            if ocr_key == "patient_name":
+                # Use fuzzy logic for names in cross-check
+                ratio = difflib.SequenceMatcher(None, ocr_val, form_val).ratio()
+                if ratio > 0.75:
+                    is_match = True
+            elif ocr_key == "bill_amount":
+                # Use proportional financial buffer for amounts
+                try:
+                    f_amt = float(form_val)
+                    o_amt = float(ocr_val)
+                    buffer = max(100.0, f_amt * 0.05)
+                    if abs(f_amt - o_amt) <= buffer:
+                        is_match = True
+                except (ValueError, TypeError):
+                    if ocr_val in form_val or form_val in ocr_val:
+                        is_match = True
+            else:
+                # Substring match for other fields
+                if ocr_val in form_val or form_val in ocr_val:
+                    is_match = True
+            
+            if is_match:
                 results["matched_fields"].append(form_key)
                 results["field_scores"][form_key] = 1.0
                 match_count += 1

@@ -36,6 +36,8 @@ class EmergencyRequest(BaseModel):
     rejection_reason = models.TextField(blank=True, default="")
     funded_at = models.DateTimeField(null=True, blank=True)
     treatment_summary = models.TextField(blank=True, default="")
+    thank_you_note = models.TextField(blank=True, default="")
+    recovery_image = models.ImageField(upload_to="recovery_stories/", null=True, blank=True)
     extra_expenses = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_settled = models.BooleanField(default=False)
 
