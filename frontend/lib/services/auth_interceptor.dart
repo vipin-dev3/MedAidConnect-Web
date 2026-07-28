@@ -16,7 +16,8 @@ class AuthInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     // 1. Skip adding token for auth endpoints
-    if (options.path.contains('/login/') || options.path.contains('/refresh/')) {
+    final path = options.path;
+    if (path.contains('login/') || path.contains('refresh/')) {
       return handler.next(options);
     }
 
@@ -35,8 +36,8 @@ class AuthInterceptor extends Interceptor {
     // - Skip for login/refresh endpoints to avoid redirect loops on wrong credentials
     if (err.response?.statusCode != 401 || 
         err.requestOptions.extra["isRetry"] == true ||
-        err.requestOptions.path.contains('/login/') || 
-        err.requestOptions.path.contains('/refresh/')) {
+        err.requestOptions.path.contains('login/') || 
+        err.requestOptions.path.contains('refresh/')) {
       return handler.next(err);
     }
 

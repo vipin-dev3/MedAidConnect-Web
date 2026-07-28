@@ -7,9 +7,9 @@ class AdminService {
   Future<Map<String, dynamic>> getPlatformStats() async {
     try {
       final results = await Future.wait([
-        ApiService.dio.get("/hospitals/"),
-        ApiService.dio.get("/emergencies/"),
-        ApiService.dio.get("/pool/status/"),
+        ApiService.dio.get("hospitals/"),
+        ApiService.dio.get("emergencies/"),
+        ApiService.dio.get("pool/status/"),
       ]);
 
       final hospitals = results[0].data as List;
@@ -33,7 +33,7 @@ class AdminService {
 
   Future<List<HospitalModel>> getAllHospitals() async {
     try {
-      final response = await ApiService.dio.get("/hospitals/");
+      final response = await ApiService.dio.get("hospitals/");
       return (response.data as List).map((e) => HospitalModel.fromJson(e)).toList();
     } catch (e) {
       return [
@@ -60,28 +60,28 @@ class AdminService {
   }
 
   Future<List<EmergencyModel>> getAllEmergencies() async {
-    final response = await ApiService.dio.get("/emergencies/");
+    final response = await ApiService.dio.get("emergencies/");
     return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
   }
 
   Future<void> updateEmergencyStatus(String id, String status) async {
     final action = status == "APPROVED" ? "approve" : "reject";
     await ApiService.dio.post(
-      "/emergencies/$id/$action/",
+      "emergencies/$id/$action/",
       data: status == "REJECTED" ? {"reason": "Administrative rejection"} : {},
     );
   }
 
   Future<void> verifyHospital(String id, bool status) async {
     await ApiService.dio.post(
-      "/hospitals/$id/${status ? "approve" : "reject"}/",
+      "hospitals/$id/${status ? "approve" : "reject"}/",
       data: status ? {} : {"reason": "Administrative rejection"},
     );
   }
 
   Future<List<Map<String, dynamic>>> getAuditLogs() async {
     try {
-      final response = await ApiService.dio.get("/audit-logs/");
+      final response = await ApiService.dio.get("audit-logs/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       return [
@@ -114,7 +114,7 @@ class AdminService {
 
   Future<List<EmergencyModel>> getReviewAnalyticsQueue({String status = "UNDER_REVIEW"}) async {
     try {
-      String url = "/emergencies/";
+      String url = "emergencies/";
       if (status.isNotEmpty) {
         url += "?status=$status";
       }
@@ -170,7 +170,7 @@ class AdminService {
     try {
       final action = approved ? "approve" : "reject";
       await ApiService.dio.post(
-        "/emergencies/$id/$action/",
+        "emergencies/$id/$action/",
         data: {
           if (!approved) "reason": notes,
           if (approved && score != null) "verification_score": score,
@@ -183,7 +183,7 @@ class AdminService {
 
   Future<List<Map<String, dynamic>>> getOCRResultsByEmergency(String emergencyId) async {
     try {
-      final response = await ApiService.dio.get("/emergencies/$emergencyId/");
+      final response = await ApiService.dio.get("emergencies/$emergencyId/");
       final data = response.data;
       
       List<Map<String, dynamic>> results = [];
@@ -205,7 +205,7 @@ class AdminService {
   }
 
   Future<Map<String, dynamic>> getOCRResults(String documentId) async {
-    final response = await ApiService.dio.get("/ocr-results/");
+    final response = await ApiService.dio.get("ocr-results/");
     final results = response.data as List;
     return results.firstWhere((r) => r['document'] == documentId, orElse: () => {});
   }
@@ -220,7 +220,7 @@ class AdminService {
 
   Future<Map<String, dynamic>> getRevenueStats() async {
     try {
-      final response = await ApiService.dio.get("/admin/revenue-stats/");
+      final response = await ApiService.dio.get("admin/revenue-stats/");
       return response.data;
     } catch (e) {
       rethrow;
@@ -229,7 +229,7 @@ class AdminService {
 
   Future<List<Map<String, dynamic>>> getAllUsers() async {
     try {
-      final response = await ApiService.dio.get("/admin/users/");
+      final response = await ApiService.dio.get("admin/users/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       return [
@@ -242,7 +242,7 @@ class AdminService {
 
   Future<Map<String, dynamic>> getPlatformKPIs() async {
     try {
-      final response = await ApiService.dio.get("/admin/kpis/");
+      final response = await ApiService.dio.get("admin/kpis/");
       return response.data;
     } catch (e) {
       return {
@@ -257,7 +257,7 @@ class AdminService {
   Future<bool> allocatePoolFunds(String emergencyId, double amount) async {
     try {
       await ApiService.dio.post(
-        "/pool/allocate/",
+        "pool/allocate/",
         data: {
           "emergency_id": emergencyId,
           "amount": amount,
@@ -272,7 +272,7 @@ class AdminService {
   Future<bool> broadcastNotification({required String title, required String message, String? role}) async {
     try {
       await ApiService.dio.post(
-        "/notifications/broadcast/",
+        "notifications/broadcast/",
         data: {
           "title": title,
           "message": message,

@@ -169,7 +169,41 @@ class UnifiedDonationHistoryView(APIView):
 class MonthlyDonationChartView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
-        return Response([{"date": "May", "amount": 25000}, {"date": "Jun", "amount": 18000}])
+        from django.db.models.functions import ExtractMonth
+        from django.utils import timezone
+        import calendar
+
+        current_year = timezone.now().year
+        
+        # Get data for current year
+        pool_data = PoolDonation.objects.filter(
+            donor=request.user, 
+            status="SUCCESS",
+            created_at__year=current_year
+        ).annotate(month=ExtractMonth('created_at')).values('month').annotate(total=Sum('amount')).values('month', 'total')
+        
+        emergency_data = EmergencyDonation.objects.filter(
+            donor=request.user, 
+            status="SUCCESS",
+            created_at__year=current_year
+        ).annotate(month=ExtractMonth('created_at')).values('month').annotate(total=Sum('amount')).values('month', 'total')
+
+        # Combine and format
+        monthly_totals = {i: 0 for i in range(1, 13)}
+        for d in pool_data:
+            monthly_totals[d['month']] += float(d['total'])
+        for d in emergency_data:
+            monthly_totals[d['month']] += float(d['total'])
+
+        response_data = []
+        for month_idx, total in monthly_totals.items():
+            if total > 0 or month_idx <= timezone.now().month:
+                response_data.append({
+                    "date": calendar.month_name[month_idx][:3],
+                    "amount": total
+                })
+
+        return Response(response_data)
 
 class DonorBadgesView(APIView):
     permission_classes = [IsAuthenticated]

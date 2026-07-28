@@ -36,6 +36,7 @@ def run_ocr(medical_document):
     Orchestrates the offline OCR and verification flow.
     """
     file_path = medical_document.file.path
+    emergency = medical_document.emergency_request
     start_time = time.time()
     
     # 1. Duplicate Detection
@@ -67,7 +68,6 @@ def run_ocr(medical_document):
         db_validation = VerificationService.validate_against_db(ocr_data)
         
         # Step 5: Signature Verification with Dynamic ROI
-        emergency = medical_document.emergency_request
         doctor_id = None
         if db_validation["doctor_verified"]:
             from hospitals.models import Doctor
@@ -221,9 +221,10 @@ def evaluate_emergency_verification(emergency):
     if not mandatory_docs:
         return
 
-    if any(not hasattr(doc, "ocr_result") for doc in mandatory_docs):
-        emergency.status = "OCR_PROCESSING"
-        emergency.save(update_fields=["status", "updated_at"])
+    if any(not hasattr(doc, "ocr_result") or doc.ocr_result is None for doc in mandatory_docs):
+        if emergency.status == "PENDING":
+            emergency.status = "OCR_PROCESSING"
+            emergency.save(update_fields=["status", "updated_at"])
         return
 
     results = [doc.ocr_result for doc in mandatory_docs]

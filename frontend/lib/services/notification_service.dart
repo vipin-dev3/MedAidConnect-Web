@@ -12,7 +12,7 @@ class NotificationService {
   Future<List<NotificationModel>> getNotifications() async {
     try {
       final response = await ApiService.dio.get(
-        "/notifications/",
+        "notifications/",
         options: await _options(),
       );
       
@@ -27,7 +27,7 @@ class NotificationService {
   Future<void> markAsRead(String id) async {
     try {
       await ApiService.dio.patch(
-        "/notifications/$id/",
+        "notifications/$id/",
         data: {"is_read": true},
         options: await _options(),
       );
@@ -41,7 +41,7 @@ class NotificationService {
       // Assuming a bulk endpoint exists or iterating
       // For now, let's try a custom action if supported, else we might need to update backend
       await ApiService.dio.post(
-        "/notifications/mark_all_read/",
+        "notifications/mark_all_read/",
         options: await _options(),
       );
     } catch (e) {

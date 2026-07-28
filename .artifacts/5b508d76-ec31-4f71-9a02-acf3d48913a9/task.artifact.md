@@ -1,0 +1,9 @@
+- [x] Update `app_theme.dart` with professional SnackBar theme
+- [x] Create `ToastUtils` in `frontend/lib/core/utils/toast_utils.dart`
+- [x] Implement `showError`, `showSuccess`, and `showInfo` in `ToastUtils`
+- [x] Update `login_screen.dart` to use `ToastUtils`
+- [x] Update `register_donor_screen.dart` to use `ToastUtils`
+- [x] Update `register_hospital_screen.dart` to use `ToastUtils`
+- [x] Update `review_dashboard_screen.dart` to use `ToastUtils`
+- [x] Update `hospital_dashboard_screen.dart` to use `ToastUtils`
+- [x] Verify project build

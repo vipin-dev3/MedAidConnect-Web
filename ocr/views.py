@@ -37,9 +37,9 @@ class OCRResultViewSet(viewsets.ModelViewSet):
         role = getattr(user, "role", "")
         if role in ["SUPER_ADMIN", "REVIEW_ADMIN"]:
             return OCRResult.objects.all().order_by("-created_at")
-        if role == "HOSPITAL_ADMIN" and hasattr(user, "hospital"):
+        if role == "HOSPITAL_ADMIN":
             return OCRResult.objects.filter(
-                document__emergency_request__hospital=user.hospital
+                document__emergency_request__hospital__user=user
             ).order_by("-created_at")
         return OCRResult.objects.none()
 

@@ -31,9 +31,11 @@ class WebSocketService {
     final wsBaseUrl = ApiConstants.baseUrl
         .replaceAll("http://", "ws://")
         .replaceAll("https://", "wss://")
-        .replaceAll("/api", "/ws/notifications/");
+        .replaceAll("/api/", "/ws/notifications/");
     
-    final wsUrl = "$wsBaseUrl?token=$token";
+    // Ensure no double slashes at the end
+    final cleanWsUrl = wsBaseUrl.endsWith("/") ? wsBaseUrl : "$wsBaseUrl/";
+    final wsUrl = "$cleanWsUrl?token=$token";
 
     try {
       debugPrint("WS: Connecting to $wsUrl");

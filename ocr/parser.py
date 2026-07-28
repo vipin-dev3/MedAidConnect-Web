@@ -71,10 +71,6 @@ def normalize_ocr_text(text):
         'biii': 'bill',
         'biil': 'bill',
         'hospitai': 'hospital',
-        '0': 'o',  # Common OCR swaps
-        '1': 'l',
-        '5': 's',
-        '8': 'b',
     }
     for old, new in noise_fixes.items():
         t = t.replace(old, new)
@@ -111,13 +107,13 @@ def clean_name_string(name):
     """
     Recursively cleans prefixes and noise from potential name strings.
     Rejects strings that look like full sentences.
-    Improved to handle repetitions and longer name strings.
+    Improved to handle repetitions, longer name strings, and OCR artifacts.
     """
     # 1. Normalize whitespace and case
     n = re.sub(r'\s+', ' ', name).strip().lower()
     
     # 2. Sentence Detection: Loosened limit from 4 to 8 to handle repetitions/long names
-    sentence_words = {'with', 'the', 'and', 'presented', 'sudden', 'was', 'were', 'for', 'from', 'this', 'that'}
+    sentence_words = {'with', 'the', 'and', 'presented', 'sudden', 'was', 'were', 'for', 'from', 'this', 'that', 'observation'}
     words = n.split()
     if any(w in sentence_words for w in words) or len(words) > 8:
         return ""
@@ -125,7 +121,8 @@ def clean_name_string(name):
     # 3. Recursive prefix stripping
     prefixes = [
         r'information', r'patient', r'name', r'dr\.?', r'mr\.?', r'ms\.?', r'mrs\.?',
-        r'physician', r'doctor', r'authorized', r'signatory', r'treating', r'care'
+        r'physician', r'doctor', r'authorized', r'signatory', r'treating', r'care',
+        r'consultant', r'uhid', r'registration', r'contact', r'number'
     ]
     
     changed = True
@@ -139,11 +136,15 @@ def clean_name_string(name):
     # 4. Final cleanup: keep only letters and single spaces
     n = re.sub(r'[^a-z\s]', '', n)
     
+    # Remove single characters at start/end
+    n = re.sub(r'^[a-z]\s+', '', n)
+    n = re.sub(r'\s+[a-z]$', '', n)
+    
     words = n.split()
     
     # 5. Remove duplicate words (e.g., "Priya Verma Priya Verma" -> "Priya Verma")
     # Also filter out small noise words and labels
-    labels = {'patient', 'doctor', 'name', 'information', 'treating', 'care', 'dr', 'mr', 'ms', 'mrs'}
+    labels = {'patient', 'doctor', 'name', 'information', 'treating', 'care', 'dr', 'mr', 'ms', 'mrs', 'consultant'}
     
     unique_words = []
     seen = set()
@@ -239,41 +240,46 @@ def extract_amount(text):
     Advanced multi-strategy amount extraction prioritizing the LARGEST numeric value.
     This prevents picking up individual line items or quantities.
     """
+    # Try both normalized and original text to avoid losing data from aggressive normalization
     norm = normalize_ocr_text(text)
     
-    # Try to find "Total Amount" line specifically first
     total_patterns = [
         r'total\s*amount[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)',
         r'total[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)',
-        r'pay[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
+        r'pay[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)',
+        r'amount[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
     ]
     
-    for pattern in total_patterns:
-        total_match = re.search(pattern, norm, re.IGNORECASE)
-        if total_match:
-            val_str = total_match.group(1).replace(',', '').replace(' ', '')
-            try:
-                num = float(val_str)
-                if num > 100: # Sanity check for total
-                    return f"{num:.2f}"
-            except ValueError:
-                pass
+    # Try normalization text first, then original text
+    for source_text in [norm, text]:
+        for pattern in total_patterns:
+            total_match = re.search(pattern, source_text, re.IGNORECASE)
+            if total_match:
+                val_str = total_match.group(1).replace(',', '').replace(' ', '')
+                try:
+                    num = float(val_str)
+                    if num > 100: # Sanity check for total
+                        return f"{num:.2f}"
+                except ValueError:
+                    pass
 
     found_amounts = []
 
     # Strategy: Broad search for currency-like values
-    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net|pay)[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
-    matches = re.findall(pattern, norm, re.IGNORECASE)
+    # Improved pattern to be more inclusive of currency indicators
+    pattern = r'(?:rs|inr|₹|total|amount|amolmt|bill|net|pay|price)[^0-9\n]*?(\d{1,10}(?:[,\s]\d{3})*(?:\.\d{1,2})?)'
     
-    for m in matches:
-        clean = m.replace(',', '').replace(' ', '')
-        try:
-            num = float(clean)
-            # Filter: must be reasonably large for a bill total but not a phone number
-            if 100 < num < 10000000:
-                found_amounts.append(num)
-        except ValueError:
-            continue
+    for source_text in [norm, text]:
+        matches = re.findall(pattern, source_text, re.IGNORECASE)
+        for m in matches:
+            clean = m.replace(',', '').replace(' ', '')
+            try:
+                num = float(clean)
+                # Filter: must be reasonably large for a bill total but not a phone number
+                if 100 < num < 10000000:
+                    found_amounts.append(num)
+            except ValueError:
+                continue
 
     # 2. Pick the largest (usually the total)
     if found_amounts:

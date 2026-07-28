@@ -39,6 +39,7 @@ class EmergencyModel {
   final bool isAiVerified;
   final int verificationScore;
   final String doctorName;
+  final DateTime createdAt;
   final List<MedicalDocumentModel> documents;
 
   EmergencyModel({
@@ -57,6 +58,7 @@ class EmergencyModel {
     this.isAiVerified = false,
     this.verificationScore = 0,
     required this.doctorName,
+    required this.createdAt,
     required this.documents,
   });
 
@@ -107,6 +109,7 @@ class EmergencyModel {
         isAiVerified: verified,
         verificationScore: maxScore,
         doctorName: json["doctor_name"]?.toString() ?? "",
+        createdAt: DateTime.tryParse(json["created_at"]?.toString() ?? "") ?? DateTime.now(),
         documents: docs,
       );
     } catch (e, stack) {
@@ -116,7 +119,7 @@ class EmergencyModel {
         id: "", patientName: "Error loading", disease: "", description: "", 
         amountNeeded: 0, amountRaised: 0, amountDirect: 0, amountPool: 0, 
         status: "ERROR", hospital: "", hospitalName: "", priority: "", 
-        doctorName: "", documents: []
+        doctorName: "", createdAt: DateTime.now(), documents: []
       );
     }
   }

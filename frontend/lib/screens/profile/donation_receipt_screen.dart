@@ -5,8 +5,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/donation_history_model.dart';
 import '../../models/user_model.dart';
+import '../../services/pdf_service.dart';
 
-class DonationReceiptScreen extends StatelessWidget {
+class DonationReceiptScreen extends StatefulWidget {
   final DonationHistoryModel donation;
   final UserModel? user;
 
@@ -17,10 +18,35 @@ class DonationReceiptScreen extends StatelessWidget {
   });
 
   @override
+  State<DonationReceiptScreen> createState() => _DonationReceiptScreenState();
+}
+
+class _DonationReceiptScreenState extends State<DonationReceiptScreen> {
+  bool _isGenerating = false;
+
+  Future<void> _downloadPdf() async {
+    setState(() => _isGenerating = true);
+    try {
+      await PdfService.generateAndDownloadReceipt(
+        donation: widget.donation,
+        user: widget.user,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error generating PDF: $e"), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGenerating = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 2, locale: 'en_IN');
-    final date = DateFormat('dd MMMM yyyy').format(donation.createdAt.toLocal());
-    final time = DateFormat('hh:mm a').format(donation.createdAt.toLocal());
+    final date = DateFormat('dd MMMM yyyy').format(widget.donation.createdAt.toLocal());
+    final time = DateFormat('hh:mm a').format(widget.donation.createdAt.toLocal());
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -86,7 +112,7 @@ class DonationReceiptScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          fmt.format(donation.amount),
+                          fmt.format(widget.donation.amount),
                           style: GoogleFonts.poppins(
                             fontSize: 36,
                             fontWeight: FontWeight.bold,
@@ -97,13 +123,13 @@ class DonationReceiptScreen extends StatelessWidget {
                         const Divider(),
                         const SizedBox(height: 24),
                         
-                        _receiptRow("Donor Name", user?.username ?? "Valued Donor"),
-                        _receiptRow("Email", user?.email ?? "N/A"),
+                        _receiptRow("Donor Name", widget.user?.username ?? "Valued Donor"),
+                        _receiptRow("Email", widget.user?.email ?? "N/A"),
                         _receiptRow("Date", date),
                         _receiptRow("Time", time),
-                        _receiptRow("Type", donation.type == "POOL" ? "Global Emergency Pool" : "Direct Case Support"),
-                        _receiptRow("Purpose", donation.patientName),
-                        _receiptRow("Hospital", donation.hospital),
+                        _receiptRow("Type", widget.donation.type == "POOL" ? "Global Emergency Pool" : "Direct Case Support"),
+                        _receiptRow("Purpose", widget.donation.patientName),
+                        _receiptRow("Hospital", widget.donation.hospital),
                         
                         const SizedBox(height: 24),
                         const Divider(),
@@ -136,7 +162,7 @@ class DonationReceiptScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                donation.blockchainHash ?? "Verifying on ledger...",
+                                widget.donation.blockchainHash ?? "Verifying on ledger...",
                                 style: GoogleFonts.sourceCodePro(
                                   fontSize: 10,
                                   color: Colors.black54,
@@ -175,14 +201,11 @@ class DonationReceiptScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      // Logic to save as PDF could go here
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("Receipt saved to downloads")),
-                      );
-                    },
-                    icon: const Icon(Icons.download_rounded),
-                    label: const Text("Download PDF"),
+                    onPressed: _isGenerating ? null : _downloadPdf,
+                    icon: _isGenerating 
+                      ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.download_rounded),
+                    label: Text(_isGenerating ? "Generating..." : "Download PDF"),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

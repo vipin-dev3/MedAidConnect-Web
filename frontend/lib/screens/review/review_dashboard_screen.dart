@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/toast_utils.dart';
 import '../../models/emergency_model.dart';
 import '../../services/admin_service.dart';
 import '../../services/auth_service.dart';
@@ -39,12 +40,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
     WebSocketService().messages.listen((data) {
       if (!mounted) return;
       _loadAllStats();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("${data['title']}: ${data['message']}"),
-          backgroundColor: AppColors.primaryGold,
-        ),
-      );
+      ToastUtils.showInfo(context, "${data['title']}: ${data['message']}");
     });
   }
 
@@ -52,26 +48,27 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      final results = await Future.wait([
-        _adminService.getReviewAnalyticsQueue(status: "UNDER_REVIEW"),
-        _adminService.getReviewAnalyticsQueue(status: "APPROVED"),
-        _adminService.getReviewAnalyticsQueue(status: "CLOSED"),
-      ]);
+      // Use sequential loading to be safer with token refresh and concurrency
+      final p1 = await _adminService.getReviewAnalyticsQueue(status: "PENDING");
+      final p2 = await _adminService.getReviewAnalyticsQueue(status: "OCR_PROCESSING");
+      final p3 = await _adminService.getReviewAnalyticsQueue(status: "UNDER_REVIEW");
+      final v1 = await _adminService.getReviewAnalyticsQueue(status: "APPROVED");
+      final v2 = await _adminService.getReviewAnalyticsQueue(status: "FUNDED");
+      final c1 = await _adminService.getReviewAnalyticsQueue(status: "CLOSED");
 
       if (mounted) {
         setState(() {
-          _pendingReview = results[0];
-          _verified = results[1];
-          _completed = results[2];
+          _pendingReview = [...p1, ...p2, ...p3];
+          _verified = [...v1, ...v2];
+          _completed = c1;
           _isLoading = false;
         });
       }
     } catch (e) {
+      debugPrint("Review Console Load Error: $e");
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error loading queue: $e"), backgroundColor: AppColors.danger),
-        );
+        ToastUtils.showError(context, "Error loading queue: $e");
       }
     }
   }
@@ -132,9 +129,9 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
         : TabBarView(
             controller: _tabController,
             children: [
-              _buildListView(_pendingReview, "No cases pending review"),
-              _buildListView(_verified, "No verified cases yet"),
-              _buildListView(_completed, "No completed cases"),
+              _buildListView(_pendingReview, "No new cases to review"),
+              _buildListView(_verified, "No approved cases yet"),
+              _buildListView(_completed, "No settled cases"),
             ],
           ),
     ),

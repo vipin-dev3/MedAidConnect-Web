@@ -114,6 +114,12 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
   Widget _buildOCRCard(Map<String, dynamic> data, int index) {
     final level = data['fraud_level'] ?? "LOW";
     final isVerified = data['is_verified'] == true;
+    final fraudScore = data['fraud_score'] ?? 0;
+    
+    // Logic: If AI is very sure and fraud is low, it's Success. 
+    // If fraud is detected or AI is unsure, it's Warning.
+    final bool isSuccess = isVerified && fraudScore < 20;
+    
     final color = level == "LOW" ? AppColors.success : (level == "MEDIUM" ? AppColors.warning : AppColors.danger);
     
     return Container(
@@ -134,13 +140,13 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: (isVerified ? AppColors.success : AppColors.warning).withOpacity(0.1),
+                  color: (isSuccess ? AppColors.success : AppColors.warning).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  isVerified ? "Verified" : "Action Required",
+                  isSuccess ? "Verified" : "Action Required",
                   style: AppTextStyles.bodySm.copyWith(
-                    color: isVerified ? AppColors.success : AppColors.warning,
+                    color: isSuccess ? AppColors.success : AppColors.warning,
                     fontWeight: FontWeight.bold,
                     fontSize: 10,
                   ),

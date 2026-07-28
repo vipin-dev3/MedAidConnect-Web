@@ -60,9 +60,8 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
 
   Widget _buildEmergencyCard(EmergencyModel e) {
     final fmt = NumberFormat.currency(symbol: '₹', decimalDigits: 0, locale: 'en_IN');
-    // Using current time as fallback if created_at is missing in simplified models
-    final String dateStr = DateFormat('dd MMM yyyy').format(DateTime.now()); 
-    final String timeStr = DateFormat('hh:mm a').format(DateTime.now());
+    final String dateStr = DateFormat('dd MMM yyyy').format(e.createdAt.toLocal()); 
+    final String timeStr = DateFormat('hh:mm a').format(e.createdAt.toLocal());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),

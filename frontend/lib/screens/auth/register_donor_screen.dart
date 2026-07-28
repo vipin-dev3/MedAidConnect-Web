@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/toast_utils.dart';
 import '../../services/auth_service.dart';
 import '../main/main_navigation_screen.dart';
 import 'login_screen.dart';
@@ -21,6 +22,7 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
   final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _loading = false;
+  bool _obscurePassword = true;
 
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
@@ -34,16 +36,11 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
         phone: _phoneController.text.trim(),
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Registration Successful! Please Login."), backgroundColor: AppColors.success),
-        );
-        Navigator.pop(context);
+        _showSuccessDialog();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-        );
+        ToastUtils.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -63,13 +60,54 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-        );
+        ToastUtils.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 64),
+            const SizedBox(height: 20),
+            Text("Registration Successful!", style: AppTextStyles.h3),
+            const SizedBox(height: 12),
+            Text(
+              "Your account has been created successfully. You can now login to continue.",
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen(successMessage: "Account created! Please login.")),
+                    (route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGold,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text("Go to Login", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -83,81 +121,98 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("Create Account", style: AppTextStyles.h1),
-              Text("Join our community of lifesavers", style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 32),
-              _buildField("Username", _usernameController, Icons.person_outline_rounded),
-              const SizedBox(height: 20),
-              _buildField("Email Address", _emailController, Icons.email_outlined, keyboardType: TextInputType.emailAddress),
-              const SizedBox(height: 20),
-              _buildField("Phone Number", _phoneController, Icons.phone_outlined, keyboardType: TextInputType.phone),
-              const SizedBox(height: 20),
-              _buildField("Password", _passwordController, Icons.lock_outline_rounded, obscureText: true),
-              const SizedBox(height: 48),
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGold,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  ),
-                  child: _loading 
-                    ? const CircularProgressIndicator(color: Colors.white) 
-                    : Text("Register as Donor", style: AppTextStyles.button),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // SSO button integrated with AuthService
-              _buildSSOSection(),
-              const SizedBox(height: 32),
-              Center(
-                child: TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  ),
-                  child: RichText(
-                    text: TextSpan(
-                      text: "Already have an account? ",
-                      style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
-                      children: [
-                        const TextSpan(
-                          text: "Login Here",
-                          style: TextStyle(
-                            color: AppColors.primaryGold,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 500),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Create Account", style: AppTextStyles.h1),
+                  Text("Join our community of lifesavers",
+                      style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
+                  const SizedBox(height: 32),
+                  _buildField("Username", _usernameController, Icons.person_outline_rounded),
+                  const SizedBox(height: 20),
+                  _buildField("Email Address", _emailController, Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress),
+                  const SizedBox(height: 20),
+                  _buildField("Phone Number", _phoneController, Icons.phone_outlined,
+                      keyboardType: TextInputType.phone),
+                  const SizedBox(height: 20),
+                  _buildField("Password", _passwordController, Icons.lock_outline_rounded, isPasswordField: true),
+                  const SizedBox(height: 48),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: _loading ? null : _handleRegister,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGold,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
+                      child: _loading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text("Register as Donor", style: AppTextStyles.button),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  // SSO button integrated with AuthService
+                  _buildSSOSection(),
+                  const SizedBox(height: 32),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          text: "Already have an account? ",
+                          style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+                          children: [
+                            const TextSpan(
+                              text: "Login Here",
+                              style: TextStyle(
+                                color: AppColors.primaryGold,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+                ],
               ),
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildField(String label, TextEditingController controller, IconData icon, {bool obscureText = false, TextInputType? keyboardType}) {
+  Widget _buildField(String label, TextEditingController controller, IconData icon, {bool isPasswordField = false, TextInputType? keyboardType}) {
     return TextFormField(
       controller: controller,
-      obscureText: obscureText,
+      obscureText: isPasswordField ? _obscurePassword : false,
       keyboardType: keyboardType,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppColors.primaryGold),
+        suffixIcon: isPasswordField 
+          ? IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                color: AppColors.textSecondary,
+              ),
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            )
+          : null,
       ),
       validator: (val) => val!.isEmpty ? "Required" : null,
     );

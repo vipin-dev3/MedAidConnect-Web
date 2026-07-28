@@ -32,7 +32,7 @@ class AuthService {
       // Send token to backend
       try {
         Response response = await ApiService.dio.post(
-          "/login/google/",
+          "login/google/",
           data: {"token": idToken},
         );
 
@@ -59,7 +59,7 @@ class AuthService {
   }) async {
     try {
       await ApiService.dio.post(
-        "/register/",
+        "register/",
         data: {
           "username": username,
           "email": email,
@@ -121,7 +121,7 @@ class AuthService {
       });
 
       await ApiService.dio.post(
-        "/register/hospital/",
+        "register/hospital/",
         data: formData,
       );
     } catch (e) {
@@ -145,7 +145,7 @@ class AuthService {
 
       Response response =
       await ApiService.dio.post(
-        "/login/",
+        "login/",
         data: {
           "username": username,
           "password": password,
@@ -171,26 +171,18 @@ class AuthService {
       );
 
     } on DioException catch (e) {
+      debugPrint("DIO ERROR DATA => ${e.response?.data}");
+      
+      String errorMessage = "Login Failed";
+      if (e.response?.data != null && e.response?.data is Map) {
+        final data = e.response?.data as Map;
+        // SimpleJWT usually returns "detail" or specific field errors
+        errorMessage = data['detail'] ?? data['error'] ?? data['message'] ?? "Invalid credentials";
+      } else if (e.type == DioExceptionType.connectionTimeout) {
+        errorMessage = "Connection Timeout";
+      }
 
-      debugPrint(
-        "DIO ERROR TYPE => ${e.type}",
-      );
-
-      debugPrint(
-        "DIO ERROR MESSAGE => ${e.message}",
-      );
-
-      debugPrint(
-        "DIO ERROR STATUS => ${e.response?.statusCode}",
-      );
-
-      debugPrint(
-        "DIO ERROR DATA => ${e.response?.data}",
-      );
-
-      throw Exception(
-        "Login Failed",
-      );
+      throw Exception(errorMessage);
 
     } on SocketException catch (e) {
 
@@ -222,7 +214,7 @@ class AuthService {
   }
 
   Future<UserModel> getProfile() async {
-    Response response = await ApiService.dio.get("/profile/");
+    Response response = await ApiService.dio.get("profile/");
     return UserModel.fromJson(response.data);
   }
 

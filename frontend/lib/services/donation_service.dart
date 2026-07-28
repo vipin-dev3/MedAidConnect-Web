@@ -11,7 +11,7 @@ class DonationService {
     try {
       Map<String, dynamic> data = {"amount": amount};
       if (emergencyId != null && emergencyId.isNotEmpty) data["emergency_id"] = emergencyId;
-      Response response = await ApiService.dio.post("/create-order/", data: data);
+      Response response = await ApiService.dio.post("create-order/", data: data);
       return Map<String, dynamic>.from(response.data);
     } catch (e) { rethrow; }
   }
@@ -26,7 +26,7 @@ class DonationService {
     };
 
     try {
-      final response = await ApiService.dio.post("/verify-payment/", 
+      final response = await ApiService.dio.post("verify-payment/", 
         data: {
           "razorpay_order_id": orderId, 
           "razorpay_payment_id": paymentId, 
@@ -72,7 +72,7 @@ class DonationService {
 
   Future<void> paymentFailed({required String orderId, String? paymentId, required String reason, String status = "FAILED"}) async {
     try {
-      await ApiService.dio.post("/payment-failed/", 
+      await ApiService.dio.post("payment-failed/", 
         data: {
           "order_id": orderId, 
           "payment_id": paymentId, 

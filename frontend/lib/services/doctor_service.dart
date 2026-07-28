@@ -10,7 +10,7 @@ class DoctorService {
   }
 
   Future<List<dynamic>> getDoctors() async {
-    final response = await ApiService.dio.get("/doctors/", options: await _options());
+    final response = await ApiService.dio.get("doctors/", options: await _options());
     return response.data;
   }
 
@@ -29,10 +29,10 @@ class DoctorService {
       "status": "VERIFIED",
     });
 
-    await ApiService.dio.post("/doctors/", data: formData, options: await _options());
+    await ApiService.dio.post("doctors/", data: formData, options: await _options());
   }
 
   Future<void> deleteDoctor(String id) async {
-    await ApiService.dio.delete("/doctors/$id/", options: await _options());
+    await ApiService.dio.delete("doctors/$id/", options: await _options());
   }
 }

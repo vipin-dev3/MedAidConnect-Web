@@ -32,7 +32,7 @@ class HospitalService {
 
   Future<List<EmergencyModel>> getHospitalEmergencies() async {
     try {
-      final response = await ApiService.dio.get("/emergencies/");
+      final response = await ApiService.dio.get("emergencies/");
       return (response.data as List)
           .map((item) => EmergencyModel.fromJson(item))
           .toList();
@@ -51,7 +51,7 @@ class HospitalService {
   }) async {
     try {
       final response = await ApiService.dio.post(
-        "/emergencies/",
+        "emergencies/",
         data: {
           "patient_name": patientName,
           "disease": disease,
@@ -75,7 +75,7 @@ class HospitalService {
   }) async {
     try {
       final response = await ApiService.dio.post(
-        "/verify-document/",
+        "verify-document/",
         data: {
           "emergency_id": emergencyId,
           "doctor_id": doctorId,
@@ -102,7 +102,7 @@ class HospitalService {
       });
 
       await ApiService.dio.post(
-        "/documents/",
+        "documents/",
         data: formData,
       );
     } catch (e) {
@@ -112,7 +112,7 @@ class HospitalService {
 
   Future<List<Map<String, dynamic>>> getOCRHistory() async {
     try {
-      final response = await ApiService.dio.get("/ocr-results/");
+      final response = await ApiService.dio.get("ocr-results/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       rethrow;
@@ -121,7 +121,7 @@ class HospitalService {
 
   Future<void> deleteOCRResult(String id) async {
     try {
-      await ApiService.dio.delete("/ocr-results/$id/");
+      await ApiService.dio.delete("ocr-results/$id/");
     } catch (e) {
       rethrow;
     }
@@ -129,7 +129,7 @@ class HospitalService {
 
   Future<HospitalModel> getHospitalProfile() async {
     try {
-      final response = await ApiService.dio.get("/hospitals/");
+      final response = await ApiService.dio.get("hospitals/");
       final hospitals = (response.data as List);
       return HospitalModel.fromJson(hospitals.first);
     } catch (e) {
@@ -157,7 +157,7 @@ class HospitalService {
       });
 
       await ApiService.dio.post(
-        "/emergencies/$id/settle/",
+        "emergencies/$id/settle/",
         data: formData,
       );
     } catch (e) {
@@ -167,7 +167,7 @@ class HospitalService {
 
   Future<List<Map<String, dynamic>>> getReceivedPayments() async {
     try {
-      final response = await ApiService.dio.get("/hospital/payments/");
+      final response = await ApiService.dio.get("hospital/payments/");
       return List<Map<String, dynamic>>.from(response.data);
     } catch (e) {
       rethrow;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/toast_utils.dart';
 import '../../services/auth_service.dart';
 import '../../services/hospital_service.dart';
 import '../../services/doctor_service.dart';
@@ -54,20 +55,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       // Refresh stats on new events
       loadDashboard();
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(data['title'], style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text(data['message'], style: const TextStyle(fontSize: 12)),
-            ],
-          ),
-          backgroundColor: AppColors.primaryGold,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ToastUtils.showInfo(context, "${data['title']}: ${data['message']}");
     });
   }
 

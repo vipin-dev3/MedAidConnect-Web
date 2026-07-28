@@ -82,6 +82,13 @@ class AppTheme {
         displayLarge: GoogleFonts.poppins(fontWeight: FontWeight.bold),
         titleLarge: GoogleFonts.poppins(fontWeight: FontWeight.w600),
       ),
+
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        contentTextStyle: GoogleFonts.inter(color: Colors.white),
+      ),
     );
   }
 }
