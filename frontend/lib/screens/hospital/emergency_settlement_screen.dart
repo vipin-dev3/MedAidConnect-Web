@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/toast_utils.dart';
 import '../../models/emergency_model.dart';
 import '../../services/hospital_service.dart';
 
@@ -44,20 +45,20 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
       await _service.settleEmergency(
         id: widget.emergency.id,
         summary: _summaryController.text,
-        extraExpenses: double.parse(_expensesController.text),
+        extraExpenses: double.tryParse(_expensesController.text) ?? 0.0,
         thankYouNote: _thankYouController.text,
         recoveryImage: _recoveryImage,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Recovery Story Shared and Case Settled! ❤️"), backgroundColor: AppColors.success),
-      );
+      ToastUtils.showSuccess(context, "Recovery Story Shared and Case Settled! ❤️");
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Settlement Failed: $e"), backgroundColor: AppColors.danger),
-        );
+        String errorMsg = "Settlement failed";
+        if (e is DioException) {
+          errorMsg = e.response?.data?['error'] ?? e.message;
+        }
+        ToastUtils.showError(context, errorMsg);
       }
     } finally {
       if (mounted) setState(() => _submitting = false);

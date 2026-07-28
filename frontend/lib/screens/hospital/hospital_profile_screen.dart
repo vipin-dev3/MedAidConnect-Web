@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/hospital_model.dart';
@@ -17,6 +19,7 @@ class HospitalProfileScreen extends StatefulWidget {
 class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
   final HospitalService _hospitalService = HospitalService();
   late Future<HospitalModel> _profile;
+  final NumberFormat _fmt = NumberFormat.currency(symbol: '₹', locale: 'en_IN', decimalDigits: 0);
 
   @override
   void initState() {
@@ -67,8 +70,16 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
               children: [
                 _buildProfileHeader(hospital),
                 const SizedBox(height: 32),
+                _buildFinancialSummary(hospital),
+                const SizedBox(height: 32),
+                _buildSectionTitle("Institutional Info"),
                 _buildInfoCard(hospital),
                 const SizedBox(height: 32),
+                if (hospital.bankAccount != null) ...[
+                  _buildSectionTitle("Settlement Account"),
+                  _buildBankCard(hospital.bankAccount!),
+                  const SizedBox(height: 32),
+                ],
                 _buildVerificationBadge(hospital.verified),
                 const SizedBox(height: 32),
                 _buildFeedbackTile(),
@@ -96,9 +107,82 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
         const SizedBox(height: 16),
         Text(hospital.name, style: AppTextStyles.h2, textAlign: TextAlign.center),
         const SizedBox(height: 4),
-        Text("Reg No: ${hospital.registrationNumber}", style: AppTextStyles.bodySm),
+        Text("Registration: ${hospital.registrationNumber}", style: AppTextStyles.bodySm),
       ],
     ).animate().fadeIn().scale();
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, bottom: 16),
+        child: Text(
+          title.toUpperCase(),
+          style: AppTextStyles.label.copyWith(letterSpacing: 1.5, fontSize: 10),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFinancialSummary(HospitalModel hospital) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: AppColors.goldGradient,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(color: AppColors.primaryGold.withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text("TOTAL FUNDS RECEIVED", style: AppTextStyles.label.copyWith(color: Colors.white70, fontSize: 10)),
+              const Icon(Icons.account_balance_wallet_rounded, color: Colors.white70, size: 16),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _fmt.format(hospital.totalReceived),
+            style: GoogleFonts.poppins(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Disbursed via MedAidConnect Network",
+            style: AppTextStyles.bodySm.copyWith(color: Colors.white60, fontStyle: FontStyle.italic),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: const Duration(milliseconds: 100)).moveY(begin: 20, end: 0);
+  }
+
+  Widget _buildBankCard(HospitalBankAccountModel bank) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.black.withOpacity(0.04)),
+      ),
+      child: Column(
+        children: [
+          _buildInfoRow(Icons.account_balance_rounded, "Bank Name", bank.bankName),
+          const Divider(height: 32),
+          _buildInfoRow(Icons.numbers_rounded, "Account Number", bank.accountNumber),
+          const Divider(height: 32),
+          _buildInfoRow(Icons.verified_user_outlined, "IFSC Code", bank.ifscCode),
+          if (bank.upiId.isNotEmpty) ...[
+            const Divider(height: 32),
+            _buildInfoRow(Icons.qr_code_rounded, "UPI ID", bank.upiId),
+          ],
+        ],
+      ),
+    ).animate().fadeIn(delay: const Duration(milliseconds: 300)).moveY(begin: 20, end: 0);
   }
 
   Widget _buildInfoCard(HospitalModel hospital) {

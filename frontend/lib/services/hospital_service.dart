@@ -147,7 +147,7 @@ class HospitalService {
     try {
       FormData formData = FormData.fromMap({
         "treatment_summary": summary,
-        "extra_expenses": extraExpenses,
+        "extra_expenses": extraExpenses.toString(),
         "thank_you_note": thankYouNote,
         if (recoveryImage != null)
           "recovery_image": await MultipartFile.fromFile(

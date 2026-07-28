@@ -1,39 +1,33 @@
-# Add Financial and Bank Account Details to Hospital Profile
+# Fix Case Settlement Workflow
 
-This plan describes how to display bank account details and total funds received in the Hospital Admin profile.
-
-## User Review Required
-
-> [!IMPORTANT]
-> The full bank account number will now be sent to the frontend for the hospital admin profile view. This is intended for the institutional admin's own record-keeping.
+The user is experiencing a 400 Bad Request error during case settlement. I will resolve this by improving error reporting in the frontend and adding robustness and logging to the backend.
 
 ## Proposed Changes
 
-### Backend: Enhanced Serializers
-#### [MODIFY] [hospitals/serializers.py](file:///C:/Users/avata/MedAidConnect/hospitals/serializers.py)
-- Update `HospitalBankAccountSerializer` to include the `account_number` field.
-- Update `HospitalSerializer` to include `total_received` using a `SerializerMethodField`.
-- Implement `get_total_received` to sum both direct donations (`EmergencyDonation`) and pool fund releases (`FundRelease`).
+### 1. Frontend: Enhanced Error Handling & UI Styling
 
-### Frontend: Data Model Update
-#### [MODIFY] [hospital_model.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/models/hospital_model.dart)
-- Define a `HospitalBankAccountModel` class to handle bank details.
-- Add `bankAccount` and `totalReceived` fields to the `HospitalModel`.
-- Update the `fromJson` factory to parse nested bank details and the total amount.
+#### [MODIFY] [emergency_settlement_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/emergency_settlement_screen.dart)
+- Import `ToastUtils`.
+- Replace `ScaffoldMessenger` with `ToastUtils.showError` and `ToastUtils.showSuccess`.
+- Update the `catch` block to properly extract the server's error message from `DioException`.
+- Fix potential data type issues by ensuring `extraExpenses` is passed as a string in the service call.
 
-### Frontend: Profile UI Update
-#### [MODIFY] [hospital_profile_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_profile_screen.dart)
-- Add a **"Financial Summary"** section showing the total amount received from MedAidConnect (direct + pool).
-- Add a **"Settlement Account"** card displaying the Hospital's registered bank details (Bank Name, Account Number, IFSC, UPI ID).
-- Use professional typography and clear labels for financial data.
+#### [MODIFY] [hospital_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/hospital_service.dart)
+- Explicitly convert `extraExpenses` to a string in the `FormData` to avoid serialization issues.
+
+### 2. Backend: Robust Settlement Logic
+
+#### [MODIFY] [emergency/views.py](file:///C:/Users/avata/MedAidConnect/emergency/views.py)
+- Add explicit type casting for `extra_expenses`.
+- Add server-side logging for the settlement process to help diagnose failures in production.
+- Improve the `Extra Payload` construction to be more resilient.
 
 ## Verification Plan
 
-### Automated Tests
-- I will check the `/api/hospitals/` response for a hospital admin user to verify `total_received` and `account_number` are correctly present.
-
 ### Manual Verification
 1.  Log in as a **Hospital Admin**.
-2.  Navigate to the **Profile** screen.
-3.  Verify that the "Financial Summary" shows a correct total (sum of payments in the Payments Hub).
-4.  Verify that the "Settlement Account" card displays the correct, unmasked account number and IFSC.
+2.  Navigate to an **Approved/Funded** case.
+3.  Click "Settle Case".
+4.  Fill in the summary and (optionally) upload a photo.
+5.  Verify that the case is successfully settled and a professional success notification appears.
+6.  If it fails, observe the **Professional Error Toast** which will now show the *actual* reason from the server.

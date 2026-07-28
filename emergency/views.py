@@ -165,12 +165,24 @@ class EmergencySettlementView(APIView):
         Hospital Admin marks treatment as complete and submits final financial status.
         Includes optional recovery photo and thank you note.
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
         try:
             emergency = EmergencyRequest.objects.get(id=pk, hospital=request.user.hospital)
             summary = request.data.get("treatment_summary")
             thank_you = request.data.get("thank_you_note", "")
             recovery_img = request.FILES.get("recovery_image")
-            extra = request.data.get("extra_expenses", 0)
+            
+            # Robust extraction of extra_expenses
+            raw_extra = request.data.get("extra_expenses", 0)
+            try:
+                extra = Decimal(str(raw_extra))
+            except:
+                extra = Decimal("0.00")
+
+            if not summary:
+                return Response({"error": "Treatment summary is required."}, status=status.HTTP_400_BAD_REQUEST)
 
             emergency.treatment_summary = summary
             emergency.thank_you_note = thank_you
@@ -178,8 +190,10 @@ class EmergencySettlementView(APIView):
                 emergency.recovery_image = recovery_img
             emergency.extra_expenses = extra
             emergency.is_settled = True
-            emergency.status = "CLOSED"
+            emergency.status = EmergencyRequest.Status.CLOSED
             emergency.save()
+
+            logger.info(f"SETTLEMENT: Case {pk} settled by {request.user.username}")
 
             # Find all unique donors for this case
             donor_users = User.objects.filter(

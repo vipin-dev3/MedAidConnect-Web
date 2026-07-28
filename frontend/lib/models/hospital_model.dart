@@ -1,3 +1,29 @@
+class HospitalBankAccountModel {
+  final String accountHolderName;
+  final String bankName;
+  final String accountNumber;
+  final String ifscCode;
+  final String upiId;
+
+  HospitalBankAccountModel({
+    required this.accountHolderName,
+    required this.bankName,
+    required this.accountNumber,
+    required this.ifscCode,
+    required this.upiId,
+  });
+
+  factory HospitalBankAccountModel.fromJson(Map<String, dynamic> json) {
+    return HospitalBankAccountModel(
+      accountHolderName: json['account_holder_name']?.toString() ?? "",
+      bankName: json['bank_name']?.toString() ?? "",
+      accountNumber: (json['account_number'] ?? json['masked_account_number'])?.toString() ?? "N/A",
+      ifscCode: json['ifsc_code']?.toString() ?? "",
+      upiId: json['upi_id']?.toString() ?? "",
+    );
+  }
+}
+
 class HospitalModel {
   final String id;
   final String name;
@@ -6,6 +32,8 @@ class HospitalModel {
   final String contactEmail;
   final String contactPhone;
   final bool verified;
+  final double totalReceived;
+  final HospitalBankAccountModel? bankAccount;
 
   HospitalModel({
     required this.id,
@@ -15,6 +43,8 @@ class HospitalModel {
     required this.contactEmail,
     required this.contactPhone,
     required this.verified,
+    this.totalReceived = 0.0,
+    this.bankAccount,
   });
 
   factory HospitalModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +56,10 @@ class HospitalModel {
       contactEmail: json['contact_email']?.toString() ?? "",
       contactPhone: json['contact_phone']?.toString() ?? "",
       verified: json['verified'] ?? false,
+      totalReceived: double.tryParse(json['total_received']?.toString() ?? "0") ?? 0.0,
+      bankAccount: json['bank_account'] != null 
+          ? HospitalBankAccountModel.fromJson(json['bank_account']) 
+          : null,
     );
   }
 }

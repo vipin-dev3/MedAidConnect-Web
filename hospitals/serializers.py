@@ -1,5 +1,5 @@
 from rest_framework import serializers
-
+from django.db.models import Sum
 from .models import Hospital, HospitalBankAccount, Doctor
 
 
@@ -34,6 +34,7 @@ class HospitalBankAccountSerializer(serializers.ModelSerializer):
             "id",
             "account_holder_name",
             "bank_name",
+            "account_number",
             "masked_account_number",
             "ifsc_code",
             "upi_id",
@@ -52,6 +53,7 @@ class HospitalSerializer(
     serializers.ModelSerializer
 ):
     bank_account = HospitalBankAccountSerializer(read_only=True)
+    total_received = serializers.SerializerMethodField()
 
     class Meta:
 
@@ -70,6 +72,7 @@ class HospitalSerializer(
             "verification_status",
             "rejection_reason",
             "bank_account",
+            "total_received",
             "created_at",
             "updated_at",
         )
@@ -81,3 +84,19 @@ class HospitalSerializer(
             "created_at",
             "updated_at",
         )
+
+    def get_total_received(self, obj):
+        from donations.models import EmergencyDonation
+        from funds.models import FundRelease
+        
+        direct_total = EmergencyDonation.objects.filter(
+            hospital=obj, 
+            status="SUCCESS"
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        
+        pool_total = FundRelease.objects.filter(
+            hospital=obj, 
+            status="SUCCESS"
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        
+        return float(direct_total + pool_total)
