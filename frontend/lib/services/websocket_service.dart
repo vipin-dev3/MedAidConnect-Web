@@ -20,7 +20,14 @@ class WebSocketService {
   bool get isConnected => _isConnected;
 
   Future<void> connect() async {
+    // If already connected, do nothing
     if (_isConnected) return;
+
+    // If there is a stale channel, close it first
+    if (_channel != null) {
+      debugPrint("WS: Closing stale channel before new connection.");
+      disconnect();
+    }
 
     final token = await AuthService().getToken();
     if (token == null) {
