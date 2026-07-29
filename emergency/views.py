@@ -112,9 +112,6 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
                 message=f"The emergency case for {emergency.patient_name} has been approved and is now public."
             )
 
-        from pool.services import run_autonomous_allocation
-        run_autonomous_allocation()
-
         return Response(self.get_serializer(emergency).data)
 
     @action(detail=True, methods=["post"])

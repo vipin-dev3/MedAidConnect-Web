@@ -1,21 +1,37 @@
-# Reset Emergency Case Progress (Test Reset)
+# Controlled Fund Allocation and Testing Reset
 
-The user wants to reset the funding progress of all active emergency cases to 0% without deleting the cases themselves or the user accounts. This will allow for fresh end-to-end testing of the donation and allocation flows.
+The user reported that cases are automatically reaching 100% funding. This is due to the **Autonomous Fund Allocator** being triggered automatically upon case approval, which uses the global emergency pool to fully fund cases if enough balance exists.
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Change in Logic**: I will disable the automatic trigger of the "Autonomous Fund Allocator" upon case approval. This ensures that cases stay at 0% (or whatever the donor contributes) until an admin explicitly runs the allocation or a donor makes a contribution.
 
 ## Proposed Changes
 
-### Data Reset Script
-I will execute a backend command to:
-1.  **Reset Financials**: Set `amount_raised`, `amount_direct`, `amount_pool`, and `amount_released` to `0.00` for all `EmergencyRequest` records.
-2.  **Revert Status**: Change the status of all `FUNDED` or `APPROVED` cases to `APPROVED` to ensure they are visible for new donations.
-3.  **Clear Transactions**: Delete `EmergencyDonation`, `PoolAllocation`, `FundRelease`, and `PendingDonation` records to ensure the case totals (0) match the transaction history.
+### 1. Backend: Disable Auto-Allocation Trigger
 
-> [!NOTE]
-> This keeps the cases (patient info, diagnosis, hospital links) and AI verification results intact, but clears the "money" history for a clean test run.
+#### [MODIFY] [ocr/services.py](file:///C:/Users/avata/MedAidConnect/ocr/services.py)
+- Remove the call to `run_autonomous_allocation()` at the end of `evaluate_emergency_verification`.
+
+#### [MODIFY] [emergency/views.py](file:///C:/Users/avata/MedAidConnect/emergency/views.py)
+- Remove the call to `run_autonomous_allocation()` in the `approve` action.
+
+#### [MODIFY] [emergency/signals.py](file:///C:/Users/avata/MedAidConnect/emergency/signals.py)
+- Remove the `trigger_allocation_on_approval` signal receiver.
+
+### 2. Backend: Data Fix (Correcting the current state)
+I will execute a script to:
+1.  **Revert Auto-Funding**:
+    - For "Sunit Devi" and "Rakesh Kumar", I will subtract the amounts that were automatically released from the pool.
+    - Specifically, set `amount_pool` and `amount_released` to 0.
+2.  **Restore Pool Balance**: Add the auto-released amounts back to the `EmergencyPool.current_balance`.
+3.  **Clean History**: Delete the `FundRelease` records created by the auto-allocator.
+4.  **Set "Sunit Devi" to ₹15k**: Manually create an `EmergencyDonation` record for ₹15,000 for "Sunit Devi" and update its `amount_raised` accordingly.
 
 ## Verification Plan
 
 ### Manual Verification
-1.  Verify the **Active Emergencies** screen shows 0% progress and ₹0 raised for all cases.
-2.  Verify the **Hospital Profile** shows "Total Funds Received: ₹0".
-3.  Verify the **Emergency Pool** balance remains or is also reset if needed (I will keep the pool balance as is unless requested otherwise, as it represents the "bank").
+1.  Verify that **"Sunit Devi"** shows roughly 44% progress (₹15,000 / ₹34,000).
+2.  Verify that **"Rakesh Kumar"** shows 0% progress.
+3.  Approve a new test case and verify it **remains at 0%** and doesn't get auto-funded.

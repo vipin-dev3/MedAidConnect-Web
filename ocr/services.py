@@ -285,6 +285,3 @@ def evaluate_emergency_verification(emergency):
         "reviewed_at",
         "updated_at",
     ])
-
-    from pool.services import run_autonomous_allocation
-    run_autonomous_allocation()
