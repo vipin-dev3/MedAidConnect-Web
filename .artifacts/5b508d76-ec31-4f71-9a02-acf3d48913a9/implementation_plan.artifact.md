@@ -1,41 +1,21 @@
-# Fix Share Button and View Receipt Workflow
+# Reset Emergency Case Progress (Test Reset)
 
-This plan addresses two user requests: making the "Share" button work on the donation receipt screen and enabling the "View Receipt" button on the payment success screen.
+The user wants to reset the funding progress of all active emergency cases to 0% without deleting the cases themselves or the user accounts. This will allow for fresh end-to-end testing of the donation and allocation flows.
 
 ## Proposed Changes
 
-### 1. Backend: Enhanced Payment Verification Response
+### Data Reset Script
+I will execute a backend command to:
+1.  **Reset Financials**: Set `amount_raised`, `amount_direct`, `amount_pool`, and `amount_released` to `0.00` for all `EmergencyRequest` records.
+2.  **Revert Status**: Change the status of all `FUNDED` or `APPROVED` cases to `APPROVED` to ensure they are visible for new donations.
+3.  **Clear Transactions**: Delete `EmergencyDonation`, `PoolAllocation`, `FundRelease`, and `PendingDonation` records to ensure the case totals (0) match the transaction history.
 
-#### [MODIFY] [donations/views.py](file:///C:/Users/avata/MedAidConnect/donations/views.py)
-- Update `VerifyPaymentView` to return the serialized data of the newly created donation (either `PoolDonation` or `EmergencyDonation`) in a format compatible with `DonationHistoryModel`.
-
-### 2. Frontend: Service and Model Updates
-
-#### [MODIFY] [donation_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/donation_service.dart)
-- Update `verifyPayment` to return a `Future<DonationHistoryModel>`.
-
-### 3. Frontend: Payment Success Redesign
-
-#### [MODIFY] [payment_success_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/payment_success_screen.dart)
-- Accept `DonationHistoryModel donation` and `UserModel? user` in the constructor.
-- Implement the "View Receipt" button's `onPressed` to navigate to `DonationReceiptScreen`.
-
-### 4. Frontend: Donation Flow Integration
-
-#### [MODIFY] [donation_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/donation_screen.dart)
-#### [MODIFY] [general_pool_donation_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/general_pool_donation_screen.dart)
-- Capture the `DonationHistoryModel` returned from `verifyPayment`.
-- Fetch the user profile from `AuthService`.
-- Pass both to the `PaymentSuccessScreen`.
-
-### 5. Frontend: Receipt Screen Improvements
-
-#### [MODIFY] [donation_receipt_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/profile/donation_receipt_screen.dart)
-- Update the "Share" button to trigger `PdfService.generateAndDownloadReceipt`, as it opens the native share sheet which supports sharing via other apps.
+> [!NOTE]
+> This keeps the cases (patient info, diagnosis, hospital links) and AI verification results intact, but clears the "money" history for a clean test run.
 
 ## Verification Plan
 
 ### Manual Verification
-1.  **Donation Flow**: Perform a donation (direct or pool). Verify that on the "Payment Successful" screen, clicking **"View Receipt"** successfully takes you to the detailed receipt screen.
-2.  **Share Feature**: On any receipt screen, click the **"Share"** button. Verify that the native system share/save sheet appears and a PDF is generated.
-3.  **Cross-Check**: Ensure all data on the receipt matches the transaction performed.
+1.  Verify the **Active Emergencies** screen shows 0% progress and ₹0 raised for all cases.
+2.  Verify the **Hospital Profile** shows "Total Funds Received: ₹0".
+3.  Verify the **Emergency Pool** balance remains or is also reset if needed (I will keep the pool balance as is unless requested otherwise, as it represents the "bank").

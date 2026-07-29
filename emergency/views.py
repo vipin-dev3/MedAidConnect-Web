@@ -31,7 +31,8 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         if role == "HOSPITAL_ADMIN" and hasattr(user, 'hospital'):
             queryset = queryset.filter(hospital=user.hospital)
         elif role not in ["REVIEW_ADMIN", "SUPER_ADMIN"]:
-            queryset = queryset.filter(status="APPROVED")
+            # For Donors and public: show approved AND funded (success stories)
+            queryset = queryset.filter(status__in=["APPROVED", "FUNDED"])
             
         requested_status = self.request.query_params.get("status")
         if requested_status:

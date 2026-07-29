@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.db import transaction
 from django.db.models import Sum
+from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
@@ -70,26 +71,55 @@ class VerifyPaymentView(APIView):
         emergency_id = request.data.get("emergency_id")
         if not all([order_id, payment_id, signature, amount]):
             return Response({"error": "Missing data"}, status=status.HTTP_400_BAD_REQUEST)
+        
         try:
-            # Prevent Duplicate Verification
-            if PoolDonation.objects.filter(payment_id=payment_id).exists() or \
-               EmergencyDonation.objects.filter(payment_id=payment_id).exists():
-                return Response({"status": "Already Verified"}, status=status.HTTP_200_OK)
-
-            verify_signature(order_id, payment_id, signature)
             decimal_amount = Decimal(str(amount))
-            
-            with transaction.atomic():
-                # Update Pending record
-                pending = PendingDonation.objects.filter(razorpay_order_id=order_id).first()
-                if pending:
-                    pending.status = PendingDonation.Status.SUCCESS
-                    pending.verified = True
-                    pending.save()
+            donation_data = None
 
+            # 1. Check if already verified
+            pool_donation = PoolDonation.objects.filter(payment_id=payment_id).first()
+            direct_donation = EmergencyDonation.objects.filter(payment_id=payment_id).select_related('emergency', 'hospital').first()
+
+            if pool_donation or direct_donation:
+                d = pool_donation or direct_donation
+                if pool_donation:
+                    donation_data = {
+                        "id": str(d.id),
+                        "patient_name": "Global Emergency Pool",
+                        "disease": "General Platform Support",
+                        "hospital": "MedAidConnect",
+                        "amount": float(d.amount),
+                        "payment_status": "SUCCESS",
+                        "type": "POOL",
+                        "blockchain_transaction_hash": d.blockchain_hash,
+                        "created_at": d.created_at.isoformat()
+                    }
+                else:
+                    donation_data = {
+                        "id": str(d.id),
+                        "patient_name": d.emergency.patient_name,
+                        "disease": d.emergency.disease,
+                        "hospital": d.hospital.name,
+                        "amount": float(d.amount),
+                        "payment_status": "SUCCESS",
+                        "type": "EMERGENCY",
+                        "blockchain_transaction_hash": d.blockchain_hash,
+                        "created_at": d.created_at.isoformat()
+                    }
+                return Response({
+                    "status": "Already Verified",
+                    "type": "DIRECT" if direct_donation else "POOL",
+                    "donation": donation_data
+                })
+
+            # 2. Verify signature
+            verify_signature(order_id, payment_id, signature)
+            
+            # 3. Create records atomically
+            with transaction.atomic():
                 if emergency_id and str(emergency_id).strip():
                     emergency = EmergencyRequest.objects.select_for_update().get(id=emergency_id)
-                    direct_donation = EmergencyDonation.objects.create(
+                    actual_donation = EmergencyDonation.objects.create(
                         donor=request.user, 
                         emergency=emergency, 
                         hospital=emergency.hospital, 
@@ -101,7 +131,7 @@ class VerifyPaymentView(APIView):
                     emergency.save()
                     
                     donation_data = {
-                        "id": str(direct_donation.id),
+                        "id": str(actual_donation.id),
                         "patient_name": emergency.patient_name,
                         "disease": emergency.disease,
                         "hospital": emergency.hospital.name,
@@ -109,10 +139,10 @@ class VerifyPaymentView(APIView):
                         "payment_status": "SUCCESS",
                         "type": "EMERGENCY",
                         "blockchain_transaction_hash": None,
-                        "created_at": timezone.now().isoformat()
+                        "created_at": actual_donation.created_at.isoformat()
                     }
                 else:
-                    pool_donation = PoolDonation.objects.create(
+                    actual_donation = PoolDonation.objects.create(
                         donor=request.user, 
                         amount=decimal_amount, 
                         payment_id=payment_id
@@ -124,7 +154,7 @@ class VerifyPaymentView(APIView):
                     pool.save()
                     
                     donation_data = {
-                        "id": str(pool_donation.id),
+                        "id": str(actual_donation.id),
                         "patient_name": "Global Emergency Pool",
                         "disease": "General Platform Support",
                         "hospital": "MedAidConnect",
@@ -132,14 +162,22 @@ class VerifyPaymentView(APIView):
                         "payment_status": "SUCCESS",
                         "type": "POOL",
                         "blockchain_transaction_hash": None,
-                        "created_at": timezone.now().isoformat()
+                        "created_at": actual_donation.created_at.isoformat()
                     }
+                
+                # Update Pending record status AFTER successful donation creation
+                PendingDonation.objects.filter(razorpay_order_id=order_id).update(
+                    status=PendingDonation.Status.SUCCESS,
+                    verified=True
+                )
                     
             return Response({
                 "status": "verified", 
                 "type": "DIRECT" if (emergency_id and str(emergency_id).strip()) else "POOL",
                 "donation": donation_data
             })
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -165,16 +203,24 @@ class UnifiedDonationHistoryView(APIView):
         pool_donations = PoolDonation.objects.filter(donor=request.user).order_by("-created_at")
         emergency_donations = EmergencyDonation.objects.filter(donor=request.user).select_related('emergency', 'emergency__hospital').order_by("-created_at")
         
-        # Include Pending, Failed and Cancelled attempts from PendingDonation
+        # Identify order IDs that are already successful to avoid showing them as 'Pending' duplicates
+        successful_order_ids = PendingDonation.objects.filter(
+            donor=request.user, 
+            status=PendingDonation.Status.SUCCESS
+        ).values_list('razorpay_order_id', flat=True)
+
+        # Include ONLY Pending, Failed and Cancelled attempts that didn't result in a success record
         other_attempts = PendingDonation.objects.filter(
             donor=request.user
-        ).exclude(status=PendingDonation.Status.SUCCESS).order_by("-created_at")
+        ).exclude(
+            razorpay_order_id__in=successful_order_ids
+        ).order_by("-created_at")
 
         history = []
         for d in pool_donations:
-            history.append({"id": str(d.id), "patient_name": "Global Emergency Pool", "disease": "General Platform Support", "hospital": "MedAidConnect", "amount": float(d.amount), "payment_status": d.status, "type": "POOL", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
+            history.append({"id": str(d.id), "patient_name": "Global Emergency Pool", "disease": "General Platform Support", "hospital": "MedAidConnect", "amount": float(d.amount), "payment_status": "SUCCESS", "type": "POOL", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
         for d in emergency_donations:
-            history.append({"id": str(d.id), "patient_name": d.emergency.patient_name, "disease": d.emergency.disease, "hospital": d.hospital.name, "amount": float(d.amount), "payment_status": d.status, "type": "EMERGENCY", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
+            history.append({"id": str(d.id), "patient_name": d.emergency.patient_name, "disease": d.emergency.disease, "hospital": d.hospital.name, "amount": float(d.amount), "payment_status": "SUCCESS", "type": "EMERGENCY", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
         
         for f in other_attempts:
             name = f.emergency.patient_name if f.emergency else "Global Emergency Pool"
