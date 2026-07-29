@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/toast_utils.dart';
 import '../../services/auth_service.dart';
@@ -286,11 +287,12 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
   }
 
   Widget _buildStatsGrid() {
+    final NumberFormat fmt = NumberFormat.currency(symbol: '₹', locale: 'en_IN', decimalDigits: 0);
     return Row(
       children: [
         Expanded(child: _miniStat("Active Cases", stats?['active_cases']?.toString() ?? '0', Colors.redAccent)),
         const SizedBox(width: 16),
-        Expanded(child: _miniStat("Total Raised", "₹ ${stats?['total_raised'] ?? 0}", AppColors.primaryGold)),
+        Expanded(child: _miniStat("Total Raised", fmt.format(stats?['total_raised'] ?? 0), AppColors.primaryGold)),
       ],
     );
   }

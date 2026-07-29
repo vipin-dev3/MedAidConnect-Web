@@ -45,6 +45,7 @@ class ToastUtils {
     Color color,
     IconData icon,
   ) {
+    final cleanMsg = _cleanMessage(message);
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -94,7 +95,7 @@ class ToastUtils {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      message,
+                      cleanMsg,
                       style: AppTextStyles.bodySm.copyWith(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -114,6 +115,30 @@ class ToastUtils {
         ),
       ),
     );
+  }
+
+  static String _cleanMessage(String msg) {
+    if (msg.contains("401") || msg.contains("validateStatus")) {
+      return "Authentication failed. Please check your credentials.";
+    }
+    if (msg.contains("400") && msg.contains("Bad Request")) {
+      return "Invalid request. Please check your inputs.";
+    }
+    if (msg.contains("Connection timeout")) {
+      return "Connection timed out. Please check your internet.";
+    }
+    
+    // Strip technical prefixes
+    String cleaned = msg
+      .replaceAll(RegExp(r'Exception: ', caseSensitive: false), '')
+      .replaceAll(RegExp(r'DioException: ', caseSensitive: false), '')
+      .replaceAll(RegExp(r'\[.*?\]: ', caseSensitive: false), '')
+      .trim();
+
+    if (cleaned.isEmpty) return "An unexpected error occurred.";
+    
+    // Capitalize first letter
+    return cleaned[0].toUpperCase() + cleaned.substring(1);
   }
 
   static String _getTypeName(Color color) {

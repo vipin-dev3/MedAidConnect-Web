@@ -6,6 +6,9 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/constants/api_constants.dart';
 import '../../services/donation_service.dart';
 import '../../services/dashboard_refresh_service.dart';
+import '../../services/auth_service.dart';
+import '../../models/donation_history_model.dart';
+import '../../models/user_model.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/donation/payment_failed_dialog.dart';
 import 'payment_success_screen.dart';
@@ -99,13 +102,21 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
   void _handlePaymentSuccess(PaymentSuccessResponse response) async {
     try {
       setState(() => loading = true);
-      await donationService.verifyPayment(
+      final donation = await donationService.verifyPayment(
         orderId: response.orderId ?? "",
         paymentId: response.paymentId ?? "",
         signature: response.signature ?? "",
         amount: double.parse(amountController.text),
         emergencyId: null, // POOL
       );
+      
+      UserModel? user;
+      try {
+        user = await AuthService().getProfile();
+      } catch (e) {
+        debugPrint("SuccessScreen: Profile load error: $e");
+      }
+
       DashboardRefreshService.notifyDonationSuccess();
       if (!mounted) return;
       Navigator.pushReplacement(
@@ -114,6 +125,8 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
           builder: (_) => PaymentSuccessScreen(
             amount: double.parse(amountController.text),
             transactionId: response.paymentId ?? "N/A",
+            donation: donation,
+            user: user,
           ),
         ),
       );

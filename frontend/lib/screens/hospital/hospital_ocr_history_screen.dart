@@ -116,9 +116,8 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
     final isVerified = data['is_verified'] == true;
     final fraudScore = data['fraud_score'] ?? 0;
     
-    // Logic: If AI is very sure and fraud is low, it's Success. 
-    // If fraud is detected or AI is unsure, it's Warning.
-    final bool isSuccess = isVerified && fraudScore < 20;
+    // Improved Logic: "Verified" if AI verification passed and fraud risk is negligible
+    final bool isSuccess = isVerified && fraudScore < 30;
     
     final color = level == "LOW" ? AppColors.success : (level == "MEDIUM" ? AppColors.warning : AppColors.danger);
     
@@ -178,19 +177,46 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Verification Issues", style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 10)),
+                  Text(
+                    data['fraud_reasons'].any((r) => !r.toString().startsWith("NOTE:")) 
+                      ? "Verification Issues" 
+                      : "Verification Notes", 
+                    style: AppTextStyles.label.copyWith(
+                      color: data['fraud_reasons'].any((r) => !r.toString().startsWith("NOTE:")) 
+                        ? AppColors.danger 
+                        : AppColors.info, 
+                      fontWeight: FontWeight.bold, 
+                      fontSize: 10
+                    )
+                  ),
                   const SizedBox(height: 8),
-                  ...(data['fraud_reasons'] as List).map((r) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 12),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(r.toString(), style: AppTextStyles.bodySm.copyWith(color: AppColors.danger, fontSize: 10))),
-                      ],
-                    ),
-                  )).toList(),
+                  ...(data['fraud_reasons'] as List).map((r) {
+                    final String reason = r.toString();
+                    final bool isNote = reason.startsWith("NOTE:");
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            isNote ? Icons.info_outline_rounded : Icons.error_outline_rounded, 
+                            color: isNote ? AppColors.info : AppColors.danger, 
+                            size: 12
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              reason, 
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: isNote ? AppColors.info : AppColors.danger, 
+                                fontSize: 10
+                              )
+                            )
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
                 ],
               ),
             ),

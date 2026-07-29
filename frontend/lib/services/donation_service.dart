@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'api_service.dart';
 import 'dashboard_refresh_service.dart';
 import 'payment_persistence_service.dart';
+import '../models/donation_history_model.dart';
 
 class DonationService {
   final PaymentPersistenceService _persistence = PaymentPersistenceService();
@@ -16,7 +17,7 @@ class DonationService {
     } catch (e) { rethrow; }
   }
 
-  Future<void> verifyPayment({required String orderId, required String paymentId, required String signature, required double amount, String? emergencyId}) async {
+  Future<DonationHistoryModel> verifyPayment({required String orderId, required String paymentId, required String signature, required double amount, String? emergencyId}) async {
     final Map<String, dynamic> verificationData = {
       "orderId": orderId,
       "paymentId": paymentId,
@@ -42,6 +43,8 @@ class DonationService {
 
       DashboardRefreshService.notifyDonationSuccess();
       await _persistence.removeVerification(paymentId);
+
+      return DonationHistoryModel.fromJson(response.data["donation"]);
     } catch (e) { 
       if (e is DioException && (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.connectionError)) {
         await _persistence.savePendingVerification(verificationData);

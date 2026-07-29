@@ -1,33 +1,41 @@
-# Fix Case Settlement Workflow
+# Fix Share Button and View Receipt Workflow
 
-The user is experiencing a 400 Bad Request error during case settlement. I will resolve this by improving error reporting in the frontend and adding robustness and logging to the backend.
+This plan addresses two user requests: making the "Share" button work on the donation receipt screen and enabling the "View Receipt" button on the payment success screen.
 
 ## Proposed Changes
 
-### 1. Frontend: Enhanced Error Handling & UI Styling
+### 1. Backend: Enhanced Payment Verification Response
 
-#### [MODIFY] [emergency_settlement_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/emergency_settlement_screen.dart)
-- Import `ToastUtils`.
-- Replace `ScaffoldMessenger` with `ToastUtils.showError` and `ToastUtils.showSuccess`.
-- Update the `catch` block to properly extract the server's error message from `DioException`.
-- Fix potential data type issues by ensuring `extraExpenses` is passed as a string in the service call.
+#### [MODIFY] [donations/views.py](file:///C:/Users/avata/MedAidConnect/donations/views.py)
+- Update `VerifyPaymentView` to return the serialized data of the newly created donation (either `PoolDonation` or `EmergencyDonation`) in a format compatible with `DonationHistoryModel`.
 
-#### [MODIFY] [hospital_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/hospital_service.dart)
-- Explicitly convert `extraExpenses` to a string in the `FormData` to avoid serialization issues.
+### 2. Frontend: Service and Model Updates
 
-### 2. Backend: Robust Settlement Logic
+#### [MODIFY] [donation_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/donation_service.dart)
+- Update `verifyPayment` to return a `Future<DonationHistoryModel>`.
 
-#### [MODIFY] [emergency/views.py](file:///C:/Users/avata/MedAidConnect/emergency/views.py)
-- Add explicit type casting for `extra_expenses`.
-- Add server-side logging for the settlement process to help diagnose failures in production.
-- Improve the `Extra Payload` construction to be more resilient.
+### 3. Frontend: Payment Success Redesign
+
+#### [MODIFY] [payment_success_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/payment_success_screen.dart)
+- Accept `DonationHistoryModel donation` and `UserModel? user` in the constructor.
+- Implement the "View Receipt" button's `onPressed` to navigate to `DonationReceiptScreen`.
+
+### 4. Frontend: Donation Flow Integration
+
+#### [MODIFY] [donation_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/donation_screen.dart)
+#### [MODIFY] [general_pool_donation_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/donation/general_pool_donation_screen.dart)
+- Capture the `DonationHistoryModel` returned from `verifyPayment`.
+- Fetch the user profile from `AuthService`.
+- Pass both to the `PaymentSuccessScreen`.
+
+### 5. Frontend: Receipt Screen Improvements
+
+#### [MODIFY] [donation_receipt_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/profile/donation_receipt_screen.dart)
+- Update the "Share" button to trigger `PdfService.generateAndDownloadReceipt`, as it opens the native share sheet which supports sharing via other apps.
 
 ## Verification Plan
 
 ### Manual Verification
-1.  Log in as a **Hospital Admin**.
-2.  Navigate to an **Approved/Funded** case.
-3.  Click "Settle Case".
-4.  Fill in the summary and (optionally) upload a photo.
-5.  Verify that the case is successfully settled and a professional success notification appears.
-6.  If it fails, observe the **Professional Error Toast** which will now show the *actual* reason from the server.
+1.  **Donation Flow**: Perform a donation (direct or pool). Verify that on the "Payment Successful" screen, clicking **"View Receipt"** successfully takes you to the detailed receipt screen.
+2.  **Share Feature**: On any receipt screen, click the **"Share"** button. Verify that the native system share/save sheet appears and a PDF is generated.
+3.  **Cross-Check**: Ensure all data on the receipt matches the transaction performed.

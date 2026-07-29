@@ -215,7 +215,7 @@ class _DonationReceiptScreenState extends State<DonationReceiptScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _isGenerating ? null : _downloadPdf,
                     icon: const Icon(Icons.share_rounded),
                     label: const Text("Share"),
                     style: ElevatedButton.styleFrom(

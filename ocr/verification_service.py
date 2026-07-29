@@ -109,11 +109,13 @@ class VerificationService:
                     is_match = True
             elif ocr_key == "bill_amount":
                 # Use proportional financial buffer for amounts
+                # CHANGE: Allow documents with HIGHER amounts than requested
                 try:
                     f_amt = float(form_val)
                     o_amt = float(ocr_val)
                     buffer = max(100.0, f_amt * 0.05)
-                    if abs(f_amt - o_amt) <= buffer:
+                    # Match if document amount is at least (requested - buffer)
+                    if o_amt >= (f_amt - buffer):
                         is_match = True
                 except (ValueError, TypeError):
                     if ocr_val in form_val or form_val in ocr_val:

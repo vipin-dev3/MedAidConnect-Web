@@ -89,7 +89,7 @@ class VerifyPaymentView(APIView):
 
                 if emergency_id and str(emergency_id).strip():
                     emergency = EmergencyRequest.objects.select_for_update().get(id=emergency_id)
-                    EmergencyDonation.objects.create(
+                    direct_donation = EmergencyDonation.objects.create(
                         donor=request.user, 
                         emergency=emergency, 
                         hospital=emergency.hospital, 
@@ -99,8 +99,20 @@ class VerifyPaymentView(APIView):
                     emergency.amount_direct += decimal_amount
                     emergency.amount_raised = emergency.amount_direct + emergency.amount_pool
                     emergency.save()
+                    
+                    donation_data = {
+                        "id": str(direct_donation.id),
+                        "patient_name": emergency.patient_name,
+                        "disease": emergency.disease,
+                        "hospital": emergency.hospital.name,
+                        "amount": float(decimal_amount),
+                        "payment_status": "SUCCESS",
+                        "type": "EMERGENCY",
+                        "blockchain_transaction_hash": None,
+                        "created_at": timezone.now().isoformat()
+                    }
                 else:
-                    PoolDonation.objects.create(
+                    pool_donation = PoolDonation.objects.create(
                         donor=request.user, 
                         amount=decimal_amount, 
                         payment_id=payment_id
@@ -111,7 +123,23 @@ class VerifyPaymentView(APIView):
                     pool.total_received += decimal_amount
                     pool.save()
                     
-            return Response({"status": "verified", "type": "DIRECT" if (emergency_id and str(emergency_id).strip()) else "POOL"})
+                    donation_data = {
+                        "id": str(pool_donation.id),
+                        "patient_name": "Global Emergency Pool",
+                        "disease": "General Platform Support",
+                        "hospital": "MedAidConnect",
+                        "amount": float(decimal_amount),
+                        "payment_status": "SUCCESS",
+                        "type": "POOL",
+                        "blockchain_transaction_hash": None,
+                        "created_at": timezone.now().isoformat()
+                    }
+                    
+            return Response({
+                "status": "verified", 
+                "type": "DIRECT" if (emergency_id and str(emergency_id).strip()) else "POOL",
+                "donation": donation_data
+            })
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 

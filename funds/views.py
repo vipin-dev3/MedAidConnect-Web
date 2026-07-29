@@ -91,15 +91,18 @@ class HospitalPaymentsHubView(APIView):
     def get(self, request):
         """
         Returns all funds received by the authenticated hospital institution.
-        Includes both Pool Fund Releases and Direct Emergency Donations.
+        Includes Pool Fund Releases, Manual Pool Allocations, and Direct Emergency Donations.
         """
         hospital = request.user.hospital
         
-        # 1. Get Pool Fund Releases
-        releases = FundRelease.objects.filter(emergency__hospital=hospital).order_by("-created_at")
+        # 1. Get Pool Fund Releases (Final payouts)
+        releases = FundRelease.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
         
-        # 2. Get Direct Donations
+        # 2. Get Direct Case Donations
         direct_donations = EmergencyDonation.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
+
+        # 3. Get Pool Allocations (Committed from global pool)
+        allocations = PoolAllocation.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
         
         data = []
         
@@ -124,8 +127,16 @@ class HospitalPaymentsHubView(APIView):
                 "blockchain_hash": d.blockchain_hash,
                 "type": "DIRECT_DONATION"
             })
-            
-        # Sort combined data by date (you might need actual date objects for precise sorting)
-        # For simplicity, we just return them. Releases first then direct.
 
+        # Add Allocations to data
+        for a in allocations:
+            data.append({
+                "id": f"ALC_{str(a.id)[:8]}",
+                "patient": a.emergency.patient_name,
+                "amount": float(a.amount),
+                "date": a.created_at.strftime("%d %b %Y"),
+                "blockchain_hash": a.blockchain_hash,
+                "type": "POOL_ALLOCATION"
+            })
+            
         return Response(data)

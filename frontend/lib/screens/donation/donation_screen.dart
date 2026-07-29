@@ -9,6 +9,9 @@ import '../../core/constants/api_constants.dart';
 import '../../models/emergency_model.dart';
 import '../../services/donation_service.dart';
 import '../../services/dashboard_refresh_service.dart';
+import '../../services/auth_service.dart';
+import '../../models/donation_history_model.dart';
+import '../../models/user_model.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/donation/payment_failed_dialog.dart';
 import 'payment_success_screen.dart';
@@ -79,15 +82,23 @@ class _DonationScreenState extends State<DonationScreen> {
   void _handlePaymentSuccess(PaymentSuccessResponse response) async {
     try {
       setState(() => loading = true);
-      await donationService.verifyPayment(
+      final donation = await donationService.verifyPayment(
         orderId: response.orderId ?? "",
         paymentId: response.paymentId ?? "",
         signature: response.signature ?? "",
         amount: double.parse(amountController.text),
         emergencyId: widget.emergency.id,
       );
+      
+      UserModel? user;
+      try {
+        user = await AuthService().getProfile();
+      } catch (e) {
+        debugPrint("SuccessScreen: Profile load error: $e");
+      }
+
       DashboardRefreshService.notifyDonationSuccess();
-      _showSuccessScreen(response.paymentId ?? "N/A");
+      _showSuccessScreen(response.paymentId ?? "N/A", donation, user);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
@@ -135,13 +146,15 @@ class _DonationScreenState extends State<DonationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response.walletName ?? "External Wallet")));
   }
 
-  void _showSuccessScreen(String transactionId) {
+  void _showSuccessScreen(String transactionId, DonationHistoryModel donation, UserModel? user) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => PaymentSuccessScreen(
           amount: double.tryParse(amountController.text) ?? 0,
           transactionId: transactionId,
+          donation: donation,
+          user: user,
         ),
       ),
     );

@@ -1,3 +1,5 @@
+from decimal import Decimal
+from django.contrib.auth import get_user_model
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.views import APIView
@@ -196,6 +198,7 @@ class EmergencySettlementView(APIView):
             logger.info(f"SETTLEMENT: Case {pk} settled by {request.user.username}")
 
             # Find all unique donors for this case
+            User = get_user_model()
             donor_users = User.objects.filter(
                 id__in=EmergencyDonation.objects.filter(
                     emergency=emergency, 
@@ -204,11 +207,16 @@ class EmergencySettlementView(APIView):
             )
 
             # Send personalized impact messages with rich metadata
+            try:
+                recovery_image_url = request.build_absolute_uri(emergency.recovery_image.url) if emergency.recovery_image else None
+            except:
+                recovery_image_url = None
+
             extra_payload = {
                 "event_type": "RECOVERY_STORY",
                 "patient_name": emergency.patient_name,
                 "thank_you_note": thank_you,
-                "recovery_image_url": request.build_absolute_uri(emergency.recovery_image.url) if emergency.recovery_image else None
+                "recovery_image_url": recovery_image_url
             }
 
             for donor in donor_users:

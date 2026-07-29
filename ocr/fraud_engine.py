@@ -66,10 +66,14 @@ def detect_fraud(
                 # Dynamic Buffer: 5% or 100 rupees, whichever is higher
                 buffer = max(100.0, form_amt * 0.05)
                 
-                if abs(form_amt - ocr_amt) > buffer:
+                if ocr_amt < form_amt - buffer:
+                    # Penalize only if document amount is lower than requested
                     score += 25
                     ocr_mismatch = True
-                    reasons.append(f"AMOUNT MISMATCH: Form needs ₹{form_amt}, Document bills ₹{ocr_amt} (Allowed buffer: ₹{buffer})")
+                    reasons.append(f"INSUFFICIENT PROOF: Form needs ₹{form_amt}, Document only shows ₹{ocr_amt} (Missing: ₹{round(form_amt - ocr_amt, 2)})")
+                elif ocr_amt > form_amt + buffer:
+                    # Informational note if document covers more than needed
+                    reasons.append(f"NOTE: Document covers full requested amount (Surplus: ₹{round(ocr_amt - form_amt, 2)})")
             except (ValueError, TypeError):
                 pass
 

@@ -43,14 +43,18 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
 
         # 2. Update Emergency Progress
         emergency.amount_released += amount_val
-        if emergency.amount_raised < emergency.amount_released:
-            emergency.amount_raised = emergency.amount_released
+        emergency.amount_pool += amount_val # Funds from pool contribute to amount_pool
+        
+        # Total raised is the sum of direct donor contributions and pool allocations
+        emergency.amount_raised = emergency.amount_direct + emergency.amount_pool
+        
         if emergency.amount_released >= emergency.amount_needed:
             emergency.status = "FUNDED"
             emergency.amount_raised = emergency.amount_needed
             emergency.funded_at = timezone.now()
         emergency.save(update_fields=[
             "amount_released",
+            "amount_pool",
             "amount_raised",
             "status",
             "funded_at",

@@ -7,17 +7,24 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../models/donation_history_model.dart';
+import '../../models/user_model.dart';
 import '../../services/donor_dashboard_service.dart';
 import '../main/main_navigation_screen.dart';
+import '../profile/donation_receipt_screen.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
   final double amount;
   final String transactionId;
+  final DonationHistoryModel donation;
+  final UserModel? user;
 
   const PaymentSuccessScreen({
     super.key,
     required this.amount,
     required this.transactionId,
+    required this.donation,
+    this.user,
   });
 
   @override
@@ -186,7 +193,17 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DonationReceiptScreen(
+                              donation: widget.donation,
+                              user: widget.user,
+                            ),
+                          ),
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGold,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
