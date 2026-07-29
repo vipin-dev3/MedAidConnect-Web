@@ -96,45 +96,94 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text("Review Console", style: AppTextStyles.h3),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-            onPressed: () async {
-              await AuthService().logout();
-              if (context.mounted) {
-                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-              }
-            },
+          backgroundColor: Colors.white,
+          elevation: 0,
+          title: Text("Review Console", style: AppTextStyles.h3),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
+              onPressed: () async {
+                await AuthService().logout();
+                if (context.mounted) {
+                  Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(160),
+            child: Column(
+              children: [
+                _buildStatsHeader(),
+                TabBar(
+                  controller: _tabController,
+                  labelColor: AppColors.primaryGold,
+                  unselectedLabelColor: Colors.grey,
+                  indicatorColor: AppColors.primaryGold,
+                  indicatorWeight: 3,
+                  tabs: const [
+                    Tab(text: "Pending"),
+                    Tab(text: "Verified"),
+                    Tab(text: "Completed"),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
+        ),
+        body: _isLoading 
+          ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                _buildListView(_pendingReview, "No new cases to review"),
+                _buildListView(_verified, "No approved cases yet"),
+                _buildListView(_completed, "No settled cases"),
+              ],
+            ),
+      ),
+    );
+  }
+
+  Widget _buildStatsHeader() {
+    int highRisk = _pendingReview.where((e) => e.fraudScore >= 60).length;
+    double avgConfidence = 0;
+    if (_pendingReview.isNotEmpty) {
+      avgConfidence = _pendingReview.map((e) => e.verificationScore).reduce((a, b) => a + b) / _pendingReview.length;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: Row(
+        children: [
+          _statItem("Queue", _pendingReview.length.toString(), Colors.orange),
+          const SizedBox(width: 12),
+          _statItem("AI Avg", "${avgConfidence.toInt()}%", AppColors.primaryGold),
+          const SizedBox(width: 12),
+          _statItem("High Risk", highRisk.toString(), Colors.redAccent),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primaryGold,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: AppColors.primaryGold,
-          tabs: const [
-            Tab(text: "Pending"),
-            Tab(text: "Verified"),
-            Tab(text: "Completed"),
+      ),
+    );
+  }
+
+  Widget _statItem(String label, String val, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.1)),
+        ),
+        child: Column(
+          children: [
+            Text(val, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+            Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.grey)),
           ],
         ),
       ),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGold))
-        : TabBarView(
-            controller: _tabController,
-            children: [
-              _buildListView(_pendingReview, "No new cases to review"),
-              _buildListView(_verified, "No approved cases yet"),
-              _buildListView(_completed, "No settled cases"),
-            ],
-          ),
-    ),
     );
   }
 
@@ -184,6 +233,9 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
   }
 
   Widget _buildCaseCard(EmergencyModel item) {
+    final bool isHighRisk = item.fraudScore >= 60;
+    final Color riskColor = isHighRisk ? AppColors.danger : (item.fraudScore >= 20 ? AppColors.warning : AppColors.success);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -233,17 +285,52 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
                 ],
               ),
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
+                padding: EdgeInsets.symmetric(vertical: 16),
                 child: Divider(height: 1),
               ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("AI MATCH SCORE", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.analytics_outlined, size: 14, color: AppColors.primaryGold),
+                          const SizedBox(width: 4),
+                          Text("${item.verificationScore}%", style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text("FRAUD RISK", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: riskColor.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+                        child: Text(
+                          isHighRisk ? "HIGH" : (item.fraudScore >= 20 ? "MEDIUM" : "LOW"),
+                          style: TextStyle(color: riskColor, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("DIAGNOSIS", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  const Text("DIAGNOSIS", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(
                     item.disease.isNotEmpty ? item.disease : "N/A", 
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),

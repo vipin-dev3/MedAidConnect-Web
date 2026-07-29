@@ -65,30 +65,52 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
     def approve(self, request, pk=None):
         emergency = self.get_object()
         
-        # New: Support updating verification score on approval
+        # Admin Override Logic: Update fields if provided manually
+        overrides = {
+            "patient_name": request.data.get("patient_name"),
+            "disease": request.data.get("disease"),
+            "amount_needed": request.data.get("amount_needed"),
+            "priority": request.data.get("priority"),
+        }
+
+        update_fields = ["status", "ai_verified", "verification_score", "review_required", "reviewed_by", "reviewed_at", "rejection_reason", "updated_at"]
+        
+        for field, value in overrides.items():
+            if value is not None and value != "":
+                if field == "amount_needed":
+                    try:
+                        setattr(emergency, field, Decimal(str(value)))
+                    except: continue
+                else:
+                    setattr(emergency, field, value)
+                if field not in update_fields:
+                    update_fields.append(field)
+
+        # Handle Doctor Override
+        doctor_name = request.data.get("doctor_name")
+        if doctor_name:
+            # Try to find or create a doctor for this hospital
+            from hospitals.models import Doctor
+            doc = Doctor.objects.filter(doctor_name__icontains=doctor_name, hospital=emergency.hospital).first()
+            if doc:
+                emergency.doctor = doc
+                if "doctor" not in update_fields:
+                    update_fields.append("doctor")
+
         new_score = request.data.get("verification_score")
         if new_score is not None:
             try:
                 emergency.verification_score = int(new_score)
-            except ValueError:
-                pass
+            except: pass
 
         emergency.status = EmergencyRequest.Status.APPROVED
-        emergency.ai_verified = emergency.ai_verified or emergency.fraud_score < 20 or emergency.verification_score >= 90
+        emergency.ai_verified = True # Once human approved, it is verified
         emergency.review_required = False
         emergency.reviewed_by = request.user
         emergency.reviewed_at = timezone.now()
         emergency.rejection_reason = ""
-        emergency.save(update_fields=[
-            "status",
-            "ai_verified",
-            "verification_score",
-            "review_required",
-            "reviewed_by",
-            "reviewed_at",
-            "rejection_reason",
-            "updated_at",
-        ])
+        
+        emergency.save(update_fields=update_fields)
 
         # Record manual verification on blockchain
         try:

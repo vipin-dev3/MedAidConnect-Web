@@ -5,20 +5,28 @@ class MedicalDocumentModel {
   final String documentType;
   final String file;
   final String? ipfsCid;
+  final String? extractedText;
 
   MedicalDocumentModel({
     required this.id,
     required this.documentType,
     required this.file,
     this.ipfsCid,
+    this.extractedText,
   });
 
   factory MedicalDocumentModel.fromJson(Map<String, dynamic> json) {
+    String? rawText;
+    if (json['ocr_result'] != null && json['ocr_result'] is Map) {
+      rawText = json['ocr_result']['extracted_text']?.toString();
+    }
+
     return MedicalDocumentModel(
       id: json["id"]?.toString() ?? "",
       documentType: json["document_type"]?.toString() ?? "",
       file: json["file"]?.toString() ?? "",
       ipfsCid: json["ipfs_cid"]?.toString(),
+      extractedText: rawText,
     );
   }
 }
@@ -38,6 +46,7 @@ class EmergencyModel {
   final String priority;
   final bool isAiVerified;
   final int verificationScore;
+  final int fraudScore;
   final String doctorName;
   final DateTime createdAt;
   final List<MedicalDocumentModel> documents;
@@ -57,6 +66,7 @@ class EmergencyModel {
     required this.priority,
     this.isAiVerified = false,
     this.verificationScore = 0,
+    this.fraudScore = 0,
     required this.doctorName,
     required this.createdAt,
     required this.documents,
@@ -66,8 +76,12 @@ class EmergencyModel {
     try {
       bool verified = json['ai_verified'] == true;
       int maxScore = 0;
+      int maxFraud = 0;
       if (json['verification_score'] != null) {
         maxScore = int.tryParse(json['verification_score'].toString()) ?? 0;
+      }
+      if (json['fraud_score'] != null) {
+        maxFraud = int.tryParse(json['fraud_score'].toString()) ?? 0;
       }
 
       List<MedicalDocumentModel> docs = [];
@@ -81,10 +95,17 @@ class EmergencyModel {
             if (docMap['ocr_result'] != null && docMap['ocr_result'] is Map) {
               final ocr = Map<String, dynamic>.from(docMap['ocr_result']);
               if (ocr['is_verified'] == true) verified = true;
+              
               var score = ocr['verification_score'];
               if (score != null) {
                 int s = int.tryParse(score.toString()) ?? 0;
                 if (s > maxScore) maxScore = s;
+              }
+
+              var fScore = ocr['fraud_score'];
+              if (fScore != null) {
+                int f = int.tryParse(fScore.toString()) ?? 0;
+                if (f > maxFraud) maxFraud = f;
               }
             }
           }
@@ -108,6 +129,7 @@ class EmergencyModel {
         priority: json["priority"]?.toString() ?? "MEDIUM",
         isAiVerified: verified,
         verificationScore: maxScore,
+        fraudScore: maxFraud,
         doctorName: json["doctor_name"]?.toString() ?? "",
         createdAt: DateTime.tryParse(json["created_at"]?.toString() ?? "") ?? DateTime.now(),
         documents: docs,
@@ -119,7 +141,8 @@ class EmergencyModel {
         id: "", patientName: "Error loading", disease: "", description: "", 
         amountNeeded: 0, amountRaised: 0, amountDirect: 0, amountPool: 0, 
         status: "ERROR", hospital: "", hospitalName: "", priority: "", 
-        doctorName: "", createdAt: DateTime.now(), documents: []
+        doctorName: "", createdAt: DateTime.now(), documents: [],
+        verificationScore: 0, fraudScore: 0,
       );
     }
   }

@@ -222,7 +222,6 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
             ),
           ],
           const Divider(height: 32),
-          _buildDebugView(data),
           Row(
             children: [
               Icon(Icons.analytics_outlined, size: 14, color: AppColors.primaryGold.withOpacity(0.6)),

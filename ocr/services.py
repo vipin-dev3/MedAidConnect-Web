@@ -254,7 +254,7 @@ def evaluate_emergency_verification(emergency):
     emergency.fraud_level = fraud_level
     emergency.fraud_summary = fraud_reasons
 
-    if suspicious:
+    if suspicious or True: # Force all cases to UNDER_REVIEW for mandatory human audit
         emergency.status = "UNDER_REVIEW"
         emergency.ai_verified = False
         emergency.review_required = True
@@ -270,6 +270,7 @@ def evaluate_emergency_verification(emergency):
         ])
         return
 
+    # Auto-approval disabled: Legacy code below kept for reference only
     emergency.status = "APPROVED"
     emergency.ai_verified = True
     emergency.review_required = False

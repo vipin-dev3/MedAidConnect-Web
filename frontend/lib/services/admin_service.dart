@@ -166,7 +166,17 @@ class AdminService {
     }
   }
 
-  Future<void> submitReviewDecision(String id, bool approved, String notes, {int? score}) async {
+  Future<void> submitReviewDecision(
+    String id, 
+    bool approved, 
+    String notes, {
+    int? score,
+    String? patientName,
+    String? disease,
+    double? amount,
+    String? doctorName,
+    String? priority,
+  }) async {
     try {
       final action = approved ? "approve" : "reject";
       await ApiService.dio.post(
@@ -174,6 +184,11 @@ class AdminService {
         data: {
           if (!approved) "reason": notes,
           if (approved && score != null) "verification_score": score,
+          if (approved && patientName != null) "patient_name": patientName,
+          if (approved && disease != null) "disease": disease,
+          if (approved && amount != null) "amount_needed": amount,
+          if (approved && doctorName != null) "doctor_name": doctorName,
+          if (approved && priority != null) "priority": priority,
         },
       );
     } catch (e) {

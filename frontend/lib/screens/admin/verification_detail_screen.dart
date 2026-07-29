@@ -24,6 +24,13 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
   int _currentScore = 0;
   final TextEditingController _notesController = TextEditingController();
 
+  // Override Controllers
+  late TextEditingController _patientController;
+  late TextEditingController _diseaseController;
+  late TextEditingController _amountController;
+  late TextEditingController _doctorController;
+  late String _priority;
+
   final List<Map<String, dynamic>> _checklist = [
     {"title": "Patient Identity Matches", "checked": false},
     {"title": "Hospital Registration Valid", "checked": false},
@@ -38,8 +45,12 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
     super.initState();
     _currentScore = widget.emergency.verificationScore;
     
-    // Only auto-lock if it's ALREADY 100% AND Approved
-    // This makes the 100% verification optional unless the admin chooses to lock it
+    _patientController = TextEditingController(text: widget.emergency.patientName);
+    _diseaseController = TextEditingController(text: widget.emergency.disease);
+    _amountController = TextEditingController(text: widget.emergency.amountNeeded.toInt().toString());
+    _doctorController = TextEditingController(text: widget.emergency.doctorName);
+    _priority = widget.emergency.priority;
+
     if (_currentScore == 100 && widget.emergency.status.toUpperCase() == "APPROVED") {
       _isLockedLocally = true;
       for (var item in _checklist) {
@@ -51,29 +62,22 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
   @override
   void dispose() {
     _notesController.dispose();
+    _patientController.dispose();
+    _diseaseController.dispose();
+    _amountController.dispose();
+    _doctorController.dispose();
     super.dispose();
   }
 
   void _updateScore() {
     int checkedCount = _checklist.where((item) => item['checked'] == true).length;
-    
-    // If everything is checked, force 100%
     if (checkedCount == _checklist.length) {
-      setState(() {
-        _currentScore = 100;
-      });
+      setState(() => _currentScore = 100);
       return;
     }
-
-    // Otherwise, dynamic calculation:
-    // Human check adds up to 60% (15% per item)
-    // AI score is compressed to 40%
     double aiComponent = (widget.emergency.verificationScore / 100) * 40;
     double humanComponent = (checkedCount / _checklist.length) * 60;
-    
-    setState(() {
-      _currentScore = (aiComponent + humanComponent).toInt();
-    });
+    setState(() => _currentScore = (aiComponent + humanComponent).toInt());
   }
 
   Future<void> _submitDecision(bool approved) async {
@@ -89,26 +93,27 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
         approved,
         _notesController.text,
         score: approved ? _currentScore : null,
+        patientName: _patientController.text,
+        disease: _diseaseController.text,
+        amount: double.tryParse(_amountController.text),
+        doctorName: _doctorController.text,
+        priority: _priority,
       );
       
       if (mounted) {
-        // Trigger global sync so Admin Queue and Donor list update immediately
         DashboardRefreshService.triggerRefresh();
-
         if (approved) {
           setState(() {
             _isLockedLocally = true;
             _currentScore = 100;
           });
         }
-        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(approved ? "Case Verified & Locked at 100%" : "Case Rejected"),
+            content: Text(approved ? "Case Verified & Data Synchronized" : "Case Rejected"),
             backgroundColor: approved ? AppColors.success : AppColors.danger,
           ),
         );
-        // We stay on the screen for a moment to show the "Locked" state
         Future.delayed(const Duration(seconds: 2), () {
           if (mounted) Navigator.pop(context, true);
         });
@@ -122,12 +127,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Only lock the UI if the local lock flag is set (meaning we just finished 100% verification)
-    // or if the case is already 100% and Approved from the start.
-    // Otherwise, the checklist remains "optional" and clickable.
-    final bool isApproved = widget.emergency.status.toUpperCase() == "APPROVED";
     final bool isRejected = widget.emergency.status.toUpperCase() == "REJECTED";
-    
     final bool canReview = !isRejected && !_isLockedLocally;
 
     return Scaffold(
@@ -135,7 +135,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: Text("Verification Details", style: AppTextStyles.h3),
+        title: Text("Verification Console", style: AppTextStyles.h3),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
@@ -148,6 +148,10 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           children: [
             _buildCaseOverview(),
             const SizedBox(height: 32),
+            _buildSectionTitle("AI Metadata (Edit to correct)"),
+            const SizedBox(height: 16),
+            _buildEditConsole(enabled: canReview),
+            const SizedBox(height: 32),
             _buildSectionTitle("Medical Evidence"),
             const SizedBox(height: 16),
             _buildDocumentsList(),
@@ -155,6 +159,8 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             _buildSectionTitle("AI Integrity Check"),
             const SizedBox(height: 16),
             _buildAiInsightCard(),
+            const SizedBox(height: 24),
+            _buildRawAiInsights(),
             const SizedBox(height: 32),
             _buildSectionTitle("Verification Checklist"),
             const SizedBox(height: 16),
@@ -169,6 +175,81 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildEditConsole({required bool enabled}) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primaryGold.withOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          _editRow("Patient", _patientController, enabled),
+          const SizedBox(height: 16),
+          _editRow("Disease", _diseaseController, enabled),
+          const SizedBox(height: 16),
+          _editRow("Amount (₹)", _amountController, enabled, isNumber: true),
+          const SizedBox(height: 16),
+          _editRow("Doctor", _doctorController, enabled),
+          const SizedBox(height: 16),
+          _priorityPicker(enabled),
+        ],
+      ),
+    );
+  }
+
+  Widget _editRow(String label, TextEditingController controller, bool enabled, {bool isNumber = false}) {
+    return Row(
+      children: [
+        SizedBox(width: 80, child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey))),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            decoration: InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              filled: true,
+              fillColor: enabled ? AppColors.background : Colors.grey[50],
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _priorityPicker(bool enabled) {
+    final priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+    return Row(
+      children: [
+        const SizedBox(width: 80, child: Text("Priority", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey))),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: priorities.map((p) {
+              final sel = _priority == p;
+              return GestureDetector(
+                onTap: enabled ? () => setState(() => _priority = p) : null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: sel ? AppColors.primaryGold : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: sel ? AppColors.primaryGold : Colors.grey.shade300),
+                  ),
+                  child: Text(p, style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: sel ? Colors.white : Colors.grey)),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -478,6 +559,47 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRawAiInsights() {
+    final docsWithText = widget.emergency.documents.where((d) => d.extractedText != null).toList();
+    if (docsWithText.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.psychology_outlined, size: 16, color: Colors.blue),
+            const SizedBox(width: 8),
+            Text("Admin Deep Insight (Raw OCR)", style: AppTextStyles.bodySm.copyWith(color: Colors.blue, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...docsWithText.map((d) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.blue.withOpacity(0.02),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.blue.withOpacity(0.1)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(d.documentType.replaceAll("_", " "), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
+              const SizedBox(height: 8),
+              Text(
+                d.extractedText ?? "",
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 10, height: 1.4),
+                maxLines: 5,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        )).toList(),
+      ],
     );
   }
 
