@@ -1,63 +1,49 @@
-# Standardize Case Verification Workflow and Admin Dashboard Overhaul
+# Synchronize Financials and Add Case Editing for Hospitals
 
-This plan transitions MedAidConnect to a **Manual-Override Verification Model**, where AI provides insights but never auto-approves. It also overhauls the Review Admin experience for better professionalism and data control.
+This plan ensures hospital financial totals are consistent across all screens and empowers hospital admins to edit their case details (before they are fully funded).
 
 ## Proposed Changes
 
-### 1. Backend: Mandatory Review Workflow
+### 1. Backend: Unified Dashboard Stats API
 
-#### [MODIFY] [ocr/services.py](file:///C:/Users/avata/MedAidConnect/ocr/services.py)
-- Update `evaluate_emergency_verification`:
-  - Disable auto-approval logic.
-  - Even if AI verification is successful (low fraud, high confidence), set the status to `UNDER_REVIEW` instead of `APPROVED`.
-  - Set `review_required = True`.
+#### [MODIFY] [hospitals/views.py](file:///C:/Users/avata/MedAidConnect/hospitals/views.py)
+- Add a `@action(detail=False, methods=['get'])` named `dashboard_stats` to the `HospitalViewSet`.
+- Logic:
+    1.  Get the hospital linked to the user.
+    2.  Calculate `total_raised` using the **same robust formula** as the Profile: Sum of `EmergencyDonation` + `FundRelease` + `PoolAllocation`.
+    3.  Count `active_cases` and other relevant institutional metrics.
+- Benefit: This creates a single source of truth for the institutional "Top Line" number.
+
+### 2. Backend: Enable Case Editing
 
 #### [MODIFY] [emergency/views.py](file:///C:/Users/avata/MedAidConnect/emergency/views.py)
-- Update `approve` action:
-  - Add support for accepting override fields: `patient_name`, `disease`, `amount_needed`, and `doctor_name`.
-  - Logic: If these fields are provided in the request, update the `EmergencyRequest` object before marking it as `APPROVED`.
-  - For `doctor_name`, attempt to find a matching `Doctor` record to update the foreign key.
+- The `EmergencyRequestViewSet` already supports `PATCH` for admins, but we need to ensure Hospital Admins can edit their own cases.
+- Update `get_permissions` or `perform_update` to allow `HOSPITAL_ADMIN` to modify fields like `patient_name`, `disease`, `description`, `amount_needed`, and `priority` if the case is in `PENDING` or `UNDER_REVIEW` status.
 
 ---
 
-### 2. Frontend: Admin Dashboard Standardizations
+### 3. Frontend: Editing Interface
 
-#### [MODIFY] [review_dashboard_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/review/review_dashboard_screen.dart)
-- **Top Stats Widgets**: Add 3 widgets for quick overview:
-  1. **Pending Review** (Count of cases needing human eyes).
-  2. **AI Confidence Avg** (Avg match score).
-  3. **High Risk Flag** (Count of cases with HIGH fraud level).
-- **Professional Case Cards**: Redesign cards to show diagnosis, hospital, and a clear "AI MATCH: XX%" badge.
+#### [NEW] [edit_emergency_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/edit_emergency_screen.dart)
+- Create a new screen (refactored from `CreateEmergencyScreen`) that allows editing existing case details.
+- It will pre-fill with existing data and call a new `updateEmergencyRequest` service method.
 
-#### [MODIFY] [verification_detail_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/admin/verification_detail_screen.dart)
-- **Data Editing Console**: Add editable TextFields for:
-  - Patient Name
-  - Disease/Diagnosis
-  - Requested Amount
-  - Doctor Name
-- **AI Debug Insight**:
-  - Add a dedicated section to view "Raw OCR Extracted Text" for each document, allowing admins to verify why AI made certain decisions.
-- **Workflow Update**: Update the "Verify & Approve" button to send any modified fields to the backend.
+#### [MODIFY] [hospital_service.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/services/hospital_service.dart)
+- Implement `updateEmergencyRequest(String id, ...)` to perform a `PATCH` request to the backend.
+- Update `getHospitalDashboardStats` to use the new backend `dashboard_stats` endpoint.
 
----
+#### [MODIFY] [hospital_emergency_detail_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_emergency_detail_screen.dart)
+- Add an **"Edit Case"** button (pencil icon) in the AppBar or as a floating action button.
+- Logic: Only show the button if the case status allows for editing.
 
-### 3. Frontend: Hospital UI Cleanup
+### 4. Frontend: Dashboard Synchronization
 
-#### [MODIFY] [hospital_ocr_history_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_ocr_history_screen.dart)
-- Remove the "Debug: Raw AI Data" section to keep the institutional view clean and non-technical.
-
----
-
-### 4. Data Models
-
-#### [MODIFY] [emergency_model.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/models/emergency_model.dart)
-- Update `MedicalDocumentModel` to store the `extractedText` from the OCR result.
-- Update `EmergencyModel.fromJson` to correctly map this new field.
+#### [MODIFY] [hospital_dashboard_screen.dart](file:///C:/Users/avata/MedAidConnect/frontend/lib/screens/hospital/hospital_dashboard_screen.dart)
+- Update the "Total Raised" card to display the exact value returned by the backend stats API.
 
 ## Verification Plan
 
 ### Manual Verification
-1.  **Workflow Check**: Create a new case. Verify that even with perfect AI scores, it stays in the Review Console and is **NOT** automatically visible to donors.
-2.  **Edit Check**: As Review Admin, change the patient name and amount of a pending case. Approve it and verify the changes are reflected on the blockchain and in the donor list.
-3.  **UI Check**: Verify the Review Dashboard shows the new stats widgets and the Hospital OCR history is clean.
-4.  **Admin Debug**: Verify raw AI text is visible in the Admin Detail screen.
+1.  **Sync Check**: Log in as a Hospital Admin. Verify that the **Dashboard Total** and **Profile Total** match exactly.
+2.  **Edit Flow**: Open an existing `PENDING` case. Click "Edit", change the patient name, and save. Verify the update is reflected in the list and on the backend.
+3.  **Security Check**: Verify that a hospital admin **cannot** edit a case belonging to a different hospital.

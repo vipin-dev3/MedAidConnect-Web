@@ -8,23 +8,8 @@ import 'api_service.dart';
 class HospitalService {
   Future<Map<String, dynamic>> getHospitalDashboardStats() async {
     try {
-      final emergencies = await getHospitalEmergencies();
-      double totalRaised = 0;
-      int activeCases = 0;
-      int pendingOCR = 0;
-
-      for (var e in emergencies) {
-        totalRaised += e.amountRaised;
-        if (e.status == "PENDING" || e.status == "APPROVED" || e.status == "UNDER_REVIEW") {
-          activeCases++;
-        }
-      }
-
-      return {
-        "active_cases": activeCases,
-        "total_raised": totalRaised,
-        "pending_ocr": pendingOCR,
-      };
+      final response = await ApiService.dio.get("hospitals/dashboard_stats/");
+      return Map<String, dynamic>.from(response.data);
     } catch (e) {
       rethrow;
     }
@@ -63,6 +48,32 @@ class HospitalService {
         },
       );
       return response.data['id'].toString();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> updateEmergencyRequest({
+    required String id,
+    String? patientName,
+    String? disease,
+    String? description,
+    double? amountNeeded,
+    String? priority,
+    String? doctorId,
+  }) async {
+    try {
+      await ApiService.dio.patch(
+        "emergencies/$id/",
+        data: {
+          if (patientName != null) "patient_name": patientName,
+          if (disease != null) "disease": disease,
+          if (description != null) "description": description,
+          if (amountNeeded != null) "amount_needed": amountNeeded,
+          if (priority != null) "priority": priority,
+          if (doctorId != null) "doctor": doctorId,
+        },
+      );
     } catch (e) {
       rethrow;
     }

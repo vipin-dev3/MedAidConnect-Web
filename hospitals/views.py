@@ -62,6 +62,26 @@ class HospitalViewSet(viewsets.ModelViewSet):
 
         return Response(self.get_serializer(hospital).data, status=status.HTTP_200_OK)
 
+    @action(detail=False, methods=["get"])
+    def dashboard_stats(self, request):
+        """
+        Unified source of truth for hospital dashboard and profile financials.
+        """
+        if not hasattr(request.user, 'hospital'):
+            return Response({"error": "No linked hospital profile"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        hospital = request.user.hospital
+        serializer = self.get_serializer(hospital)
+        
+        from emergency.models import EmergencyRequest
+        emergencies = EmergencyRequest.objects.filter(hospital=hospital)
+        
+        return Response({
+            "active_cases": emergencies.filter(status__in=["PENDING", "APPROVED", "UNDER_REVIEW"]).count(),
+            "total_raised": serializer.data['total_received'], # Use the robust Profile math
+            "total_cases": emergencies.count(),
+        })
+
 
 class DoctorViewSet(viewsets.ModelViewSet):
     queryset = Doctor.objects.all().order_by("-created_at")

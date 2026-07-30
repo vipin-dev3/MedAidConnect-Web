@@ -57,7 +57,10 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             return [(IsSuperAdmin | IsReviewAdmin)()]
         if self.request.method == "POST":
             return [IsHospitalAdmin()]
-        if self.request.method in ["PATCH", "DELETE"]:
+        if self.request.method in ["PATCH", "PUT"]:
+            # Allow both hospital admin and review admins to update
+            return [(IsHospitalAdmin | IsSuperAdmin | IsReviewAdmin)()]
+        if self.request.method == "DELETE":
             return [(IsSuperAdmin | IsReviewAdmin)()]
         return [IsAuthenticated()]
 

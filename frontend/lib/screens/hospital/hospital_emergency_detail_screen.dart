@@ -7,6 +7,7 @@ import '../../models/emergency_model.dart';
 import '../../services/hospital_service.dart';
 import 'emergency_settlement_screen.dart';
 import 'upload_reports_screen.dart';
+import 'edit_emergency_screen.dart';
 
 class HospitalEmergencyDetailScreen extends StatefulWidget {
   final EmergencyModel emergency;
@@ -56,6 +57,17 @@ class _HospitalEmergencyDetailScreenState extends State<HospitalEmergencyDetailS
       appBar: AppBar(
         title: const Text("Case Details"),
         actions: [
+          if (["PENDING", "OCR_PROCESSING", "UNDER_REVIEW", "APPROVED"].contains(_emergency.status))
+            IconButton(
+              icon: const Icon(Icons.edit_note_rounded, color: AppColors.primaryGold),
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => EditEmergencyScreen(emergency: _emergency))
+                );
+                if (result == true) _refreshDetails();
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _refreshDetails,

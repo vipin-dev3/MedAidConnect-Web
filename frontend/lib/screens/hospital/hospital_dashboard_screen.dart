@@ -292,7 +292,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
       children: [
         Expanded(child: _miniStat("Active Cases", stats?['active_cases']?.toString() ?? '0', Colors.redAccent)),
         const SizedBox(width: 16),
-        Expanded(child: _miniStat("Total Raised", fmt.format(stats?['total_raised'] ?? 0), AppColors.primaryGold)),
+        Expanded(child: _miniStat("Total Raised", fmt.format(double.tryParse(stats?['total_raised']?.toString() ?? '0') ?? 0), AppColors.primaryGold)),
       ],
     );
   }
