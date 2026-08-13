@@ -96,8 +96,9 @@ class _ManageHospitalsScreenState extends State<ManageHospitalsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildMiniMetric("Reg No", h.registrationNumber),
-              _buildMiniMetric("Contact", h.contactPhone),
+              Expanded(flex: 2, child: _buildMiniMetric("Reg No", h.registrationNumber)),
+              const SizedBox(width: 8),
+              Expanded(flex: 2, child: _buildMiniMetric("Contact", h.contactPhone)),
               TextButton(
                 onPressed: () async {
                   final result = await Navigator.push(

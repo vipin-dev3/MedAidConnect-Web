@@ -73,10 +73,19 @@ class AdminService {
   }
 
   Future<void> verifyHospital(String id, bool status) async {
+    final action = status ? "approve" : "reject";
     await ApiService.dio.post(
-      "hospitals/$id/${status ? "approve" : "reject"}/",
+      "hospitals/$id/$action/",
       data: status ? {} : {"reason": "Administrative rejection"},
     );
+  }
+
+  Future<void> approveHospital(String id) async {
+    await ApiService.dio.post("hospitals/$id/approve/");
+  }
+
+  Future<void> rejectHospital(String id, String reason) async {
+    await ApiService.dio.post("hospitals/$id/reject/", data: {"reason": reason});
   }
 
   Future<List<Map<String, dynamic>>> getAuditLogs() async {

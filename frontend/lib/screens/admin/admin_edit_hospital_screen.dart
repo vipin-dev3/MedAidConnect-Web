@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/constants/api_constants.dart';
 import '../../models/hospital_model.dart';
 import '../../services/api_service.dart';
+import '../../services/admin_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AdminEditHospitalScreen extends StatefulWidget {
   final HospitalModel hospital;
@@ -15,6 +18,7 @@ class AdminEditHospitalScreen extends StatefulWidget {
 }
 
 class _AdminEditHospitalScreenState extends State<AdminEditHospitalScreen> {
+  final AdminService _adminService = AdminService();
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _addressController;
@@ -22,6 +26,7 @@ class _AdminEditHospitalScreenState extends State<AdminEditHospitalScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _regNoController;
   bool _loading = false;
+  bool _verifying = false;
 
   @override
   void initState() {
@@ -41,6 +46,40 @@ class _AdminEditHospitalScreenState extends State<AdminEditHospitalScreen> {
     _phoneController.dispose();
     _regNoController.dispose();
     super.dispose();
+  }
+
+  Future<void> _launchLicense() async {
+    if (widget.hospital.licenseFile == null) return;
+    String url = widget.hospital.licenseFile!;
+    if (!url.startsWith('http')) {
+      String base = ApiConstants.baseUrl.split('/api/')[0];
+      url = "$base$url";
+    }
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _approveHospital() async {
+    setState(() => _verifying = true);
+    try {
+      await _adminService.approveHospital(widget.hospital.id);
+      if (mounted) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Institution Approved Successfully"), backgroundColor: AppColors.success),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Approval Failed: $e"), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
   }
 
   Future<void> _updateHospital() async {
@@ -100,7 +139,26 @@ class _AdminEditHospitalScreenState extends State<AdminEditHospitalScreen> {
               _buildField("Contact Phone", _phoneController, Icons.phone_rounded, keyboardType: TextInputType.phone),
               const SizedBox(height: 20),
               _buildField("Registered Address", _addressController, Icons.location_on_rounded, maxLines: 3),
+              const SizedBox(height: 32),
+              _buildLicenseSection(),
               const SizedBox(height: 40),
+              if (!widget.hospital.verified) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    onPressed: _verifying ? null : _approveHospital,
+                    icon: _verifying ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.verified_user_rounded),
+                    label: Text(_verifying ? "Approving..." : "Approve Institution", style: AppTextStyles.button.copyWith(color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -144,6 +202,53 @@ class _AdminEditHospitalScreenState extends State<AdminEditHospitalScreen> {
           validator: (value) => value == null || value.isEmpty ? "Required" : null,
         ),
       ],
+    );
+  }
+
+  Widget _buildLicenseSection() {
+    final bool hasLicense = widget.hospital.licenseFile != null && widget.hospital.licenseFile!.isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primaryGold.withOpacity(0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.description_rounded, color: AppColors.primaryGold, size: 20),
+              const SizedBox(width: 12),
+              Text("Medical License Proof", style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            hasLicense 
+              ? "The institution has uploaded a digital copy of their registration license." 
+              : "No license document has been uploaded yet.",
+            style: AppTextStyles.bodySm,
+          ),
+          const SizedBox(height: 20),
+          if (hasLicense)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _launchLicense,
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: const Text("View Document"),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryGold,
+                  side: const BorderSide(color: AppColors.primaryGold),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

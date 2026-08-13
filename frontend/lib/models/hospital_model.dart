@@ -31,6 +31,7 @@ class HospitalModel {
   final String address;
   final String contactEmail;
   final String contactPhone;
+  final String? licenseFile;
   final bool verified;
   final double totalReceived;
   final HospitalBankAccountModel? bankAccount;
@@ -42,6 +43,7 @@ class HospitalModel {
     required this.address,
     required this.contactEmail,
     required this.contactPhone,
+    this.licenseFile,
     required this.verified,
     this.totalReceived = 0.0,
     this.bankAccount,
@@ -55,6 +57,7 @@ class HospitalModel {
       address: json['address']?.toString() ?? "Address not specified",
       contactEmail: json['contact_email']?.toString() ?? "",
       contactPhone: json['contact_phone']?.toString() ?? "",
+      licenseFile: json['license_file']?.toString(),
       verified: json['verified'] ?? false,
       totalReceived: double.tryParse(json['total_received']?.toString() ?? "0") ?? 0.0,
       bankAccount: json['bank_account'] != null 
