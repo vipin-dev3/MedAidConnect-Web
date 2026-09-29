@@ -2,8 +2,15 @@ import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from google.oauth2 import id_token
-from google.auth.transport import requests
+try:
+    from google.oauth2 import id_token
+    from google.auth.transport import requests as google_requests
+    GOOGLE_AUTH_AVAILABLE = True
+except (ImportError, Exception) as import_err:
+    id_token = None
+    google_requests = None
+    GOOGLE_AUTH_AVAILABLE = False
+    logger.warning(f"Google auth libraries unavailable: {import_err}")
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
 from decouple import config
@@ -19,13 +26,19 @@ ALLOWED_CLIENT_IDS = {
 
 class GoogleLoginView(APIView):
     def post(self, request):
+        if not GOOGLE_AUTH_AVAILABLE or id_token is None or google_requests is None:
+            return Response(
+                {'error': 'Google authentication is currently unavailable on this server.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
         token = request.data.get('token')
         if not token:
             return Response({'error': 'Token is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             # Verify the ID token signature and issuer with Google
-            idinfo = id_token.verify_oauth2_token(token, requests.Request(), audience=None)
+            idinfo = id_token.verify_oauth2_token(token, google_requests.Request(), audience=None)
 
             # Validate that the audience belongs to one of our registered Google client IDs
             token_aud = idinfo.get('aud')
