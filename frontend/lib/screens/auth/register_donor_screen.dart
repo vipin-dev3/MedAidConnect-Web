@@ -47,26 +47,6 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
     }
   }
 
-  Future<void> _handleGoogleSignIn() async {
-    setState(() => _loading = true);
-    try {
-      await AuthService().loginWithGoogle();
-      if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-          (route) => false,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ToastUtils.showError(context, e.toString());
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
   void _showSuccessDialog() {
     showDialog(
       context: context,
@@ -159,9 +139,6 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
                           : Text("Register as Donor", style: AppTextStyles.button),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  // SSO button integrated with AuthService
-                  _buildSSOSection(),
                   const SizedBox(height: 32),
                   Center(
                     child: TextButton(
@@ -216,39 +193,5 @@ class _RegisterDonorScreenState extends State<RegisterDonorScreen> {
       ),
       validator: (val) => val!.isEmpty ? "Required" : null,
     );
-  }
-
-  Widget _buildSSOSection() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            const Expanded(child: Divider()),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text("Or continue with", style: AppTextStyles.bodySm),
-            ),
-            const Expanded(child: Divider()),
-          ],
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: _loading ? null : _handleGoogleSignIn,
-          icon: SvgPicture.asset(
-            'assets/icons/google_logo.svg',
-            height: 24,
-          ),
-          label: Text(
-            _loading ? "Connecting..." : "Sign in with Google",
-            style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(60),
-            side: const BorderSide(color: Colors.black12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-        ),
-      ],
-    ).animate().fadeIn(delay: const Duration(milliseconds: 400));
   }
 }

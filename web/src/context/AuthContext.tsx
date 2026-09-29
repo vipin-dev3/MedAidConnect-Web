@@ -8,7 +8,6 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<User>;
-  loginWithGoogle: (token: string) => Promise<User>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -56,17 +55,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return profileRes.data;
   };
 
-  const loginWithGoogle = async (token: string): Promise<User> => {
-    const res = await api.post('/login/google/', { token });
-    localStorage.setItem('mac_access_token', res.data.access);
-    localStorage.setItem('mac_refresh_token', res.data.refresh);
-
-    const profileRes = await api.get('/profile/');
-    setUser(profileRes.data);
-    localStorage.setItem('mac_user', JSON.stringify(profileRes.data));
-    return profileRes.data;
-  };
-
   const logout = () => {
     localStorage.removeItem('mac_access_token');
     localStorage.removeItem('mac_refresh_token');
@@ -75,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,7 +7,6 @@ from .views import (
     AdminUserListView
 )
 from .admin_views import AdminRevenueStatsView, AdminKPIView
-from .google_auth_view import GoogleLoginView
 
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -59,10 +58,5 @@ urlpatterns = [
         "admin/kpis/",
         AdminKPIView.as_view(),
         name="admin-kpis"
-    ),
-    path(
-        "login/google/",
-        GoogleLoginView.as_view(),
-        name="google-login"
     ),
 ]

@@ -49,20 +49,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> loginWithGoogle() async {
-    try {
-      setState(() => loading = true);
-      final bool success = await AuthService().loginWithGoogle();
-      if (!success) return; // User closed or dismissed the Google popup
-      await _navigateToDashboard();
-    } catch (e) {
-      if (!mounted) return;
-      ToastUtils.showError(context, e.toString());
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
-  }
-
   Future<void> _navigateToDashboard() async {
     final UserModel user = await AuthService().getProfile();
     final String role = user.role.toUpperCase();
@@ -325,48 +311,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ).animate().fadeIn(delay: const Duration(milliseconds: 800)).scale(begin: const Offset(0.9, 0.9)),
 
                       const SizedBox(height: 32),
-
-                      const Row(
-                        children: [
-                          Expanded(child: Divider()),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16),
-                            child: Text("OR", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
-                          ),
-                          Expanded(child: Divider()),
-                        ],
-                      ).animate().fadeIn(delay: const Duration(milliseconds: 850)),
-
-                      const SizedBox(height: 32),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: OutlinedButton.icon(
-                          onPressed: loading ? null : loginWithGoogle,
-                          icon: SvgPicture.asset(
-                            'assets/icons/google_logo.svg',
-                            height: 24,
-                          ),
-                          label: Text(
-                            "Continue with Google",
-                            style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            side: BorderSide(color: Colors.black.withOpacity(0.1)),
-                          ),
-                        ),
-                      ).animate().fadeIn(delay: const Duration(milliseconds: 900)),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        "Note: Google Login is reserved for Donors",
-                        style: AppTextStyles.label.copyWith(color: AppColors.textSecondary, fontStyle: FontStyle.italic),
-                      ).animate().fadeIn(delay: const Duration(milliseconds: 950)),
-
-                      const SizedBox(height: 48),
 
                       Text("New to MedAidConnect?", style: AppTextStyles.bodyMd),
                       const SizedBox(height: 16),

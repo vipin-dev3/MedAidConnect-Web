@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import '../core/constants/api_constants.dart';
 import '../core/utils/file_upload_helper.dart';
 import '../models/user_model.dart';
@@ -10,50 +9,6 @@ import 'websocket_service.dart';
 
 class AuthService {
   static const FlutterSecureStorage storage = FlutterSecureStorage();
-
-  Future<bool> loginWithGoogle() async {
-    try {
-      // Synchronized with Web Client ID from Google Cloud / google-services.json
-      final GoogleSignIn googleSignIn = GoogleSignIn(
-        clientId: kIsWeb ? ApiConstants.googleWebClientId : null,
-        serverClientId: ApiConstants.googleWebClientId,
-      );
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      
-      if (googleUser == null) {
-        debugPrint("Google Sign-In dismissed by user");
-        return false; // User cancelled
-      }
-
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final String? idToken = googleAuth.idToken;
-
-      if (idToken == null) {
-        throw Exception("Failed to get ID Token from Google");
-      }
-
-      // Send token to backend
-      try {
-        Response response = await ApiService.dio.post(
-          "login/google/",
-          data: {"token": idToken},
-        );
-
-        // Save JWT tokens
-        await storage.write(key: "access", value: response.data["access"]);
-        await storage.write(key: "refresh", value: response.data["refresh"]);
-
-        debugPrint("GOOGLE LOGIN SUCCESSFUL");
-        return true;
-      } on DioException catch (e) {
-        debugPrint("BACKEND GOOGLE LOGIN ERROR => ${e.response?.data}");
-        throw Exception("Server Error: ${e.response?.data['error'] ?? e.message}");
-      }
-    } catch (e) {
-      debugPrint("GOOGLE LOGIN ERROR => $e");
-      throw Exception("Google Login Failed: ${e.toString()}");
-    }
-  }
 
   Future<void> registerDonor({
     required String username,

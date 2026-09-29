@@ -14,7 +14,4 @@ class ApiConstants {
 
   // Razorpay
   static const String razorpayKey = "rzp_test_T4wQTBvNo4poxJ";
-
-  // Google OAuth Web Client ID
-  static const String googleWebClientId = "177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com";
 }
