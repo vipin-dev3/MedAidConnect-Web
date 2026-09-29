@@ -3,7 +3,18 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { HeartHandshake, ShieldCheck, LogIn, User as UserIcon, LogOut, Menu, X } from 'lucide-react';
+import { getDashboardPath, getRoleLabel } from '@/lib/auth-utils';
+import {
+  HeartHandshake,
+  ShieldCheck,
+  LogIn,
+  User as UserIcon,
+  LogOut,
+  Menu,
+  X,
+  LayoutDashboard,
+  ArrowRight,
+} from 'lucide-react';
 import AuthModal from './AuthModal';
 
 export default function Navbar() {
@@ -11,64 +22,83 @@ export default function Navbar() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const dashboardPath = user ? getDashboardPath(user.role) : '/';
+  const roleName = user ? getRoleLabel(user.role) : '';
+
   return (
     <>
-      <header className="sticky top-0 z-50 glass-panel border-b border-black/[0.06] backdrop-blur-md">
+      <header className="sticky top-0 z-50 glass-panel border-b border-black/[0.06] backdrop-blur-md bg-white/90">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-12 h-12 rounded-2xl gold-gradient flex items-center justify-center text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200">
-              <HeartHandshake className="w-7 h-7" />
+            <div className="w-11 h-11 rounded-2xl gold-gradient flex items-center justify-center text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200">
+              <HeartHandshake className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-2xl font-extrabold tracking-tight text-neutral-900 group-hover:text-amber-700 transition-colors">
+              <span className="text-xl sm:text-2xl font-black tracking-tight text-neutral-900 group-hover:text-amber-700 transition-colors">
                 MedAid<span className="text-amber-600">Connect</span>
               </span>
-              <p className="text-[11px] font-medium text-neutral-500 hidden sm:block">
+              <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider hidden sm:block">
                 Zero-Misuse Emergency Healthcare
               </p>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 font-medium text-sm text-neutral-700">
-            <Link href="#emergencies" className="hover:text-amber-600 transition-colors">
-              Active Emergencies
+          <nav className="hidden lg:flex items-center gap-7 font-semibold text-xs text-neutral-700 uppercase tracking-wider">
+            <Link href="/" className="hover:text-amber-600 transition-colors">
+              Home
             </Link>
-            <Link href="#pool" className="hover:text-amber-600 transition-colors">
+            <Link href="/emergencies" className="hover:text-amber-600 transition-colors">
+              Emergency Cases
+            </Link>
+            <Link href="/#pool" className="hover:text-amber-600 transition-colors">
               Medical Pool
             </Link>
-            <Link href="#transparency" className="hover:text-amber-600 transition-colors flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Audit Ledger
+            <Link href="/about" className="hover:text-amber-600 transition-colors">
+              About Platform
+            </Link>
+            <Link href="/contact" className="hover:text-amber-600 transition-colors">
+              Contact & Support
             </Link>
           </nav>
 
           {/* Auth State & Action Button */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-3">
             {user ? (
-              <div className="flex items-center gap-3">
-                <div className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200/60 flex items-center gap-2">
-                  <UserIcon className="w-4 h-4 text-amber-700" />
-                  <span className="text-xs font-bold text-amber-900">
-                    {user.username} ({user.role})
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href={dashboardPath}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-500/20 hover:shadow-lg transition-all"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Go to {user.role.replace('_', ' ')} Dashboard</span>
+                </Link>
+
+                <div className="px-3 py-1.5 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-800 font-black text-[11px] flex items-center justify-center">
+                    {user.username.slice(0, 1).toUpperCase()}
+                  </div>
+                  <span className="text-xs font-bold text-neutral-800">
+                    {user.username}
                   </span>
                 </div>
+
                 <button
                   onClick={logout}
-                  className="p-2 text-neutral-500 hover:text-red-600 rounded-xl hover:bg-neutral-100 transition-colors"
-                  title="Logout"
+                  className="p-2 text-neutral-400 hover:text-red-600 rounded-xl hover:bg-neutral-100 transition-colors"
+                  title="Sign Out"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
               <button
                 onClick={() => setAuthModalOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-md shadow-amber-600/20 hover:shadow-lg transition-all duration-200"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-600/20 hover:shadow-lg transition-all"
               >
                 <LogIn className="w-4 h-4" />
-                Sign In
+                Sign In / Register
               </button>
             )}
           </div>
@@ -76,7 +106,7 @@ export default function Navbar() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-neutral-600 hover:text-neutral-900"
+            className="lg:hidden p-2 text-neutral-600 hover:text-neutral-900"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -84,36 +114,62 @@ export default function Navbar() {
 
         {/* Mobile Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-neutral-200 px-6 py-4 space-y-3">
+          <div className="lg:hidden bg-white border-b border-neutral-200 px-6 py-4 space-y-3 font-semibold text-xs">
             <Link
-              href="#emergencies"
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 font-medium py-2"
+              className="block text-neutral-700 py-1.5"
             >
-              Active Emergencies
+              Home
             </Link>
             <Link
-              href="#pool"
+              href="/emergencies"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 font-medium py-2"
+              className="block text-neutral-700 py-1.5"
+            >
+              Emergency Cases
+            </Link>
+            <Link
+              href="/#pool"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-neutral-700 py-1.5"
             >
               Medical Pool
             </Link>
             <Link
-              href="#transparency"
+              href="/about"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 font-medium py-2"
+              className="block text-neutral-700 py-1.5"
             >
-              Audit Ledger
+              About Platform
             </Link>
-            <div className="pt-2 border-t border-neutral-100">
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-neutral-700 py-1.5"
+            >
+              Contact & Support
+            </Link>
+
+            <div className="pt-3 border-t border-neutral-100">
               {user ? (
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-bold text-neutral-800">
-                    {user.username} ({user.role})
-                  </span>
-                  <button onClick={logout} className="text-red-600 text-sm font-semibold">
-                    Logout
+                <div className="space-y-2">
+                  <Link
+                    href={dashboardPath}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 gold-gradient text-white rounded-xl font-bold flex items-center justify-center gap-2"
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    Enter {user.role.replace('_', ' ')} Dashboard
+                  </Link>
+                  <button
+                    onClick={() => {
+                      logout();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-red-600 py-2 text-center font-bold"
+                  >
+                    Sign Out
                   </button>
                 </div>
               ) : (
@@ -122,9 +178,9 @@ export default function Navbar() {
                     setMobileMenuOpen(false);
                     setAuthModalOpen(true);
                   }}
-                  className="w-full py-3 bg-amber-600 text-white rounded-xl font-semibold text-sm shadow"
+                  className="w-full py-2.5 gold-gradient text-white rounded-xl font-bold"
                 >
-                  Sign In
+                  Sign In / Register
                 </button>
               )}
             </div>
