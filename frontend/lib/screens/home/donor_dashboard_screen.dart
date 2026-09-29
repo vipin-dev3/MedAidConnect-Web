@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/hover_card.dart';
 import '../../services/auth_service.dart';
 import '../../services/donor_dashboard_service.dart';
 import '../../services/dashboard_refresh_service.dart';
@@ -144,9 +146,9 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
                             poolDonated: stats?.poolDonations ?? 0,
                             emergencyDirect: stats?.emergencyDonations ?? 0,
                             livesSaved: stats?.patientsSupported ?? 0,
-                          ),
+                          ).animate().fadeIn(duration: const Duration(milliseconds: 400)).moveY(begin: 10, end: 0),
                           const SizedBox(height: 32),
-                          _buildBadgeAndStreakRow(),
+                          _buildBadgeAndStreakRow().animate().fadeIn(delay: const Duration(milliseconds: 200)).moveY(begin: 10, end: 0),
                           const SizedBox(height: 40),
                           Text("Quick Actions", style: AppTextStyles.h3),
                           const SizedBox(height: 24),
@@ -246,19 +248,9 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   }
 
   Widget _achievementCard(String title, String value, IconData icon, Color color) {
-    return Container(
+    return HoverCard(
+      borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          )
-        ],
-      ),
       child: Row(
         children: [
           Icon(icon, color: color, size: 28),
@@ -276,76 +268,84 @@ class _DonorDashboardScreenState extends State<DonorDashboardScreen> {
   }
 
   Widget _buildQuickActionsGrid() {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 20,
-      crossAxisSpacing: 20,
-      childAspectRatio: 1.1,
-      children: [
-        _quickAction(
-          "Support Pool", 
-          Icons.shield_rounded, 
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GeneralPoolDonationScreen()))
-        ),
-        _quickAction(
-          "Leaderboard", 
-          Icons.emoji_events_rounded, 
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()))
-        ),
-        _quickAction(
-          "Emergencies", 
-          Icons.add_box_rounded, 
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen()))
-        ),
-        _quickAction(
-          "Profile", 
-          Icons.person_rounded, 
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))
-        ),
-      ],
+    final actions = [
+      (
+        title: "Support Pool",
+        icon: Icons.shield_rounded,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GeneralPoolDonationScreen())),
+      ),
+      (
+        title: "Leaderboard",
+        icon: Icons.emoji_events_rounded,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
+      ),
+      (
+        title: "Emergencies",
+        icon: Icons.add_box_rounded,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyListScreen())),
+      ),
+      (
+        title: "Profile",
+        icon: Icons.person_rounded,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth >= 720
+            ? 4
+            : (constraints.maxWidth >= 480 ? 3 : 2);
+        final childAspectRatio = constraints.maxWidth >= 720 ? 1.15 : 1.1;
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 20,
+            crossAxisSpacing: 20,
+            childAspectRatio: childAspectRatio,
+          ),
+          itemCount: actions.length,
+          itemBuilder: (context, index) {
+            final action = actions[index];
+            return _quickAction(
+              action.title,
+              action.icon,
+              action.onTap,
+            ).animate().fadeIn(delay: Duration(milliseconds: 100 * index)).moveY(begin: 12, end: 0);
+          },
+        );
+      },
     );
   }
 
   Widget _quickAction(String title, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
+    return HoverCard(
       borderRadius: BorderRadius.circular(32),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 15,
-              offset: const Offset(0, 8),
-            )
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primaryGold.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: AppColors.primaryGold, size: 32),
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primaryGold.withOpacity(0.08),
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 16),
-            Text(
-              title, 
-              style: GoogleFonts.poppins(
-                fontSize: 14, 
-                fontWeight: FontWeight.w600, 
-                color: AppColors.textPrimary
-              ),
+            child: Icon(icon, color: AppColors.primaryGold, size: 32),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

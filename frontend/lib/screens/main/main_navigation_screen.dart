@@ -170,55 +170,266 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           return;
         }
         
-        // If within 2 seconds, we allow popping which exits the app
         Navigator.of(context).pop();
       },
       child: Scaffold(
         body: Row(
-        children: [
-          if (isWide)
-            NavigationRail(
-              selectedIndex: currentIndex,
-              onDestinationSelected: (index) => setState(() => currentIndex = index),
-              backgroundColor: Colors.white,
-              selectedIconTheme: const IconThemeData(color: AppColors.primaryGold),
-              unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
-              selectedLabelTextStyle: GoogleFonts.poppins(color: AppColors.primaryGold, fontSize: 12, fontWeight: FontWeight.bold),
-              unselectedLabelTextStyle: GoogleFonts.poppins(color: AppColors.textMuted, fontSize: 12),
-              labelType: NavigationRailLabelType.all,
-              destinations: const [
-                NavigationRailDestination(icon: Icon(Icons.home_rounded), label: Text("Home")),
-                NavigationRailDestination(icon: Icon(Icons.add_box_rounded), label: Text("Emergencies")),
-                NavigationRailDestination(icon: Icon(Icons.shield_rounded), label: Text("Transparency")),
-                NavigationRailDestination(icon: Icon(Icons.history_rounded), label: Text("Profile")),
-              ],
+          children: [
+            if (isWide) _buildDesktopSidebar(),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0.015, 0),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey<int>(currentIndex),
+                  child: pages[currentIndex],
+                ),
+              ),
             ),
-          Expanded(child: pages[currentIndex]),
+          ],
+        ),
+        bottomNavigationBar: isWide
+            ? null
+            : Container(
+                decoration: BoxDecoration(
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20)],
+                ),
+                child: BottomNavigationBar(
+                  currentIndex: currentIndex,
+                  onTap: (index) => setState(() => currentIndex = index),
+                  type: BottomNavigationBarType.fixed,
+                  backgroundColor: Colors.white,
+                  selectedItemColor: AppColors.primaryGold,
+                  unselectedItemColor: AppColors.textMuted,
+                  selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold),
+                  unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
+                  items: const [
+                    BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: "Home"),
+                    BottomNavigationBarItem(icon: Icon(Icons.add_box_rounded), label: "Emergencies"),
+                    BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: "Transparency"),
+                    BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: "Profile"),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopSidebar() {
+    final navItems = [
+      {"icon": Icons.dashboard_rounded, "label": "Dashboard"},
+      {"icon": Icons.medical_services_rounded, "label": "Emergencies"},
+      {"icon": Icons.shield_rounded, "label": "Transparency Pool"},
+      {"icon": Icons.person_rounded, "label": "My Profile"},
+    ];
+
+    return Container(
+      width: 270,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: Colors.black.withOpacity(0.06), width: 1.2)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 16,
+            offset: const Offset(4, 0),
+          ),
         ],
       ),
-      bottomNavigationBar: isWide
-          ? null
-          : Container(
-              decoration: BoxDecoration(
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20)],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Brand Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Row(
+              children: [
+                Container(
+                  height: 44,
+                  width: 44,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.goldGradient,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryGold.withOpacity(0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "MedAidConnect",
+                      style: GoogleFonts.poppins(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkGold,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: AppColors.success,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          "Verified Platform",
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFF0F0F0)),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              "NAVIGATION",
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade400,
               ),
-              child: BottomNavigationBar(
-                currentIndex: currentIndex,
-                onTap: (index) => setState(() => currentIndex = index),
-                type: BottomNavigationBarType.fixed,
-                backgroundColor: Colors.white,
-                selectedItemColor: AppColors.primaryGold,
-                unselectedItemColor: AppColors.textMuted,
-                selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold),
-                unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
-                items: const [
-                  BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: "Home"),
-                  BottomNavigationBarItem(icon: Icon(Icons.add_box_rounded), label: "Emergencies"),
-                  BottomNavigationBarItem(icon: Icon(Icons.shield_rounded), label: "Transparency"),
-                  BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: "Profile"),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              itemCount: navItems.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final isSelected = currentIndex == index;
+                final item = navItems[index];
+
+                return MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: InkWell(
+                    onTap: () => setState(() => currentIndex = index),
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.primaryGold.withOpacity(0.12) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected ? AppColors.primaryGold.withOpacity(0.25) : Colors.transparent,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            item["icon"] as IconData,
+                            size: 22,
+                            color: isSelected ? AppColors.primaryGold : AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 14),
+                          Text(
+                            item["label"] as String,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (isSelected)
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primaryGold,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Bottom verified assurance card
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primaryGold.withOpacity(0.08),
+                    AppColors.primaryGold.withOpacity(0.02),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.primaryGold.withOpacity(0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.verified_user_rounded, color: AppColors.primaryGold, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Zero-Misuse Pool",
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: AppColors.darkGold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Every transaction is cryptographically secured on the Ethereum ledger.",
+                    style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textSecondary, height: 1.4),
+                  ),
                 ],
               ),
             ),
+          ),
+        ],
       ),
     );
   }

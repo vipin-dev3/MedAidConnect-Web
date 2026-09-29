@@ -11,6 +11,7 @@ import '../../models/donation_history_model.dart';
 import '../../models/user_model.dart';
 import '../../widgets/common/loading_overlay.dart';
 import '../../widgets/donation/payment_failed_dialog.dart';
+import '../../core/widgets/hover_card.dart';
 import 'payment_success_screen.dart';
 
 class GeneralPoolDonationScreen extends StatefulWidget {
@@ -142,19 +143,24 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
       appBar: AppBar(title: Text("Support the Pool", style: AppTextStyles.h3)),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 40),
-                _buildAmountInput(),
-                const SizedBox(height: 32),
-                _buildPresets(),
-                const SizedBox(height: 48),
-                _buildDonateButton(),
-              ],
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 40),
+                    _buildAmountInput(),
+                    const SizedBox(height: 32),
+                    _buildPresets(),
+                    const SizedBox(height: 48),
+                    _buildDonateButton(),
+                  ],
+                ),
+              ),
             ),
           ),
           if (loading) const LoadingOverlay(title: "Finalizing Support..."),
@@ -214,16 +220,21 @@ class _GeneralPoolDonationScreenState extends State<GeneralPoolDonationScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [1000, 2000, 5000, 10000].map((amt) {
         bool sel = selectedAmount == amt;
-        return InkWell(
-          onTap: () => setState(() { selectedAmount = amt; amountController.text = amt.toString(); }),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: sel ? AppColors.primaryGold : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: sel ? AppColors.primaryGold : Colors.black12),
+        return HoverCard(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() {
+            selectedAmount = amt;
+            amountController.text = amt.toString();
+          }),
+          backgroundColor: sel ? AppColors.primaryGold : Colors.white,
+          hoverBorderColor: AppColors.primaryGold,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Text(
+            "₹$amt",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: sel ? Colors.white : AppColors.textPrimary,
             ),
-            child: Text("₹$amt", style: TextStyle(fontWeight: FontWeight.bold, color: sel ? Colors.white : AppColors.textPrimary)),
           ),
         );
       }).toList(),
