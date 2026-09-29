@@ -14,6 +14,7 @@ __pycache__/
 *.pyc
 db.sqlite3
 media/
+staticfiles/
 
 # Flutter/Dart
 frontend/build/

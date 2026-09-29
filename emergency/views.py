@@ -4,7 +4,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.utils import timezone
 from .models import EmergencyRequest
 from .serializers import EmergencyRequestSerializer
@@ -62,6 +62,8 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
             return [(IsHospitalAdmin | IsSuperAdmin | IsReviewAdmin)()]
         if self.request.method == "DELETE":
             return [(IsSuperAdmin | IsReviewAdmin)()]
+        if self.request.method in ["GET", "HEAD", "OPTIONS"]:
+            return [AllowAny()]
         return [IsAuthenticated()]
 
     @action(detail=True, methods=["post"])

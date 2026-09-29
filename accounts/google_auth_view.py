@@ -1,14 +1,21 @@
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from google.oauth2 import id_token
 from google.auth.transport import requests
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
 from decouple import config
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
+
+ALLOWED_CLIENT_IDS = {
+    config('GOOGLE_CLIENT_ID', default='177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com'),
+    '177047582793-shkptrpqh1jde9amdiljr7adp937h32r.apps.googleusercontent.com',
+    '177047582793-q764dutul5k6ls2u00ussndvsk4jj3h2.apps.googleusercontent.com',
+}
 
 class GoogleLoginView(APIView):
     def post(self, request):
@@ -17,17 +24,24 @@ class GoogleLoginView(APIView):
             return Response({'error': 'Token is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            # Verify the ID token from Google
-            client_id = config('GOOGLE_CLIENT_ID')
-            idinfo = id_token.verify_oauth2_token(token, requests.Request(), client_id)
+            # Verify the ID token signature and issuer with Google
+            idinfo = id_token.verify_oauth2_token(token, requests.Request(), audience=None)
 
-            # ID token is valid. Get the user's Google ID information from the decoded token.
-            email = idinfo['email']
+            # Validate that the audience belongs to one of our registered Google client IDs
+            token_aud = idinfo.get('aud')
+            if token_aud not in ALLOWED_CLIENT_IDS:
+                logger.warning(f"Google login audience mismatch: {token_aud} not in {ALLOWED_CLIENT_IDS}")
+                return Response({'error': f'Audience mismatch: {token_aud}'}, status=status.HTTP_400_BAD_REQUEST)
+
+            email = idinfo.get('email')
+            if not email:
+                return Response({'error': 'Email not provided in Google token'}, status=status.HTTP_400_BAD_REQUEST)
+
             first_name = idinfo.get('given_name', '')
             last_name = idinfo.get('family_name', '')
             
-            # Check if user exists
-            user = User.objects.filter(email=email).first()
+            # Check if user exists by email
+            user = User.objects.filter(email__iexact=email).first()
             
             if user:
                 # If user exists but is NOT a donor, reject Google login
@@ -37,15 +51,25 @@ class GoogleLoginView(APIView):
                         status=status.HTTP_403_FORBIDDEN
                     )
             else:
-                # Create new user as Donor
+                # Generate unique username
+                base_username = email.split('@')[0]
+                username = base_username
+                counter = 1
+                while User.objects.filter(username=username).exists():
+                    username = f"{base_username}_{counter}"
+                    counter += 1
+
+                # Create new user as verified Donor
                 user = User.objects.create(
                     email=email,
-                    username=email.split('@')[0],
+                    username=username,
                     first_name=first_name,
                     last_name=last_name,
                     role=User.Role.DONOR,
                     is_verified=True
                 )
+                user.set_unusable_password()
+                user.save()
 
             # Generate JWT tokens
             refresh = RefreshToken.for_user(user)
@@ -60,8 +84,9 @@ class GoogleLoginView(APIView):
                 }
             })
 
-        except ValueError:
-            # Invalid token
-            return Response({'error': 'Invalid Google token'}, status=status.HTTP_400_BAD_REQUEST)
+        except ValueError as ve:
+            logger.warning(f"Invalid Google token received: {ve}")
+            return Response({'error': f'Invalid Google token: {str(ve)}'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
+            logger.exception("Unexpected error in GoogleLoginView")
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
