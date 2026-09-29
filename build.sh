@@ -10,3 +10,6 @@ python manage.py collectstatic --no-input
 
 # Run database migrations
 python manage.py migrate
+
+# Seed database records and guarantee demo credentials
+python manage.py seed_initial_data
