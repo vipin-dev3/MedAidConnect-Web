@@ -1,21 +1,28 @@
 import logging
 import numpy as np
 import cv2
-from paddleocr import PaddleOCR
 
 logger = logging.getLogger(__name__)
+
+try:
+    from paddleocr import PaddleOCR
+    PADDLE_AVAILABLE = True
+except Exception:
+    PaddleOCR = None
+    PADDLE_AVAILABLE = False
 
 # Initialize PaddleOCR reader globally
 _READER = None
 
 def get_reader():
     global _READER
-    if _READER is None:
-        # PaddleOCR is much more accurate for structured forms/digital docs
-        # Note: use_textline_orientation is the new version of use_angle_cls
-        # enable_mkldnn=False is necessary due to PIR-oneDNN implementation gap in PaddlePaddle 3.3.0
-        _READER = PaddleOCR(use_textline_orientation=True, lang='en', enable_mkldnn=False)
-        logger.info("PaddleOCR engine initialized successfully.")
+    if _READER is None and PADDLE_AVAILABLE:
+        try:
+            _READER = PaddleOCR(use_textline_orientation=True, lang='en', enable_mkldnn=False)
+            logger.info("PaddleOCR engine initialized successfully.")
+        except Exception as e:
+            logger.warning(f"PaddleOCR init failed: {e}")
+            _READER = None
     return _READER
 
 class TextExtractor:
@@ -34,6 +41,21 @@ class TextExtractor:
         """
         try:
             reader = get_reader()
+            if not reader:
+                # Safe fallback to pytesseract
+                try:
+                    import pytesseract
+                    from PIL import Image
+                    if len(image.shape) == 2:
+                        pil_img = Image.fromarray(image)
+                    else:
+                        pil_img = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
+                    raw_text = pytesseract.image_to_string(pil_img)
+                    lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
+                    blocks = [{'text': ln, 'confidence': 0.85, 'bbox': []} for ln in lines]
+                    return blocks, 85.0
+                except Exception:
+                    return [], 0.0
             
             # PaddleOCR 3.7.0 requires 3-channel (BGR) images
             # ImagePreprocessor often returns grayscale (1-channel)
