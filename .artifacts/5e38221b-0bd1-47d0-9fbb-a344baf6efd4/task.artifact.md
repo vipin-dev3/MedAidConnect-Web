@@ -1,4 +1,0 @@
-- [ ] Fix invalid `baseUrl` syntax in `api_constants.dart`
-- [ ] Implement collision-resistant username logic in `google_auth_view.py`
-- [ ] Add enhanced logging to `auth_service.dart`
-- [ ] Verify connectivity and SSO flow

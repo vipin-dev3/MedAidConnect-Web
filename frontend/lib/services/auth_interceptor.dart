@@ -48,7 +48,7 @@ class AuthInterceptor extends Interceptor {
         debugPrint("AuthInterceptor: Token expired, attempting refresh...");
         
         final response = await _retryDio.post(
-          "/refresh/",
+          "refresh/",
           data: {"refresh": refreshToken},
         );
         

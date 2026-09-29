@@ -1,6 +1,7 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as path;
+import '../core/utils/file_upload_helper.dart';
 import '../models/emergency_model.dart';
 import '../models/hospital_model.dart';
 import 'api_service.dart';
@@ -102,14 +103,18 @@ class HospitalService {
   Future<void> uploadMedicalDocument({
     required String emergencyId,
     required String documentType,
-    required File file,
+    required dynamic file,
   }) async {
     try {
-      String fileName = path.basename(file.path);
+      final multipartFile = await FileUploadHelper.toMultipartFile(
+        file,
+        defaultFileName: "document.pdf",
+      );
+
       FormData formData = FormData.fromMap({
         "emergency_request": emergencyId,
         "document_type": documentType,
-        "file": await MultipartFile.fromFile(file.path, filename: fileName),
+        "file": multipartFile,
       });
 
       await ApiService.dio.post(
@@ -153,18 +158,22 @@ class HospitalService {
     required String summary,
     required double extraExpenses,
     String thankYouNote = "",
-    File? recoveryImage,
+    dynamic recoveryImage,
   }) async {
     try {
+      MultipartFile? multipartImage;
+      if (recoveryImage != null) {
+        multipartImage = await FileUploadHelper.toMultipartFile(
+          recoveryImage,
+          defaultFileName: "recovery.jpg",
+        );
+      }
+
       FormData formData = FormData.fromMap({
         "treatment_summary": summary,
         "extra_expenses": extraExpenses.toString(),
         "thank_you_note": thankYouNote,
-        if (recoveryImage != null)
-          "recovery_image": await MultipartFile.fromFile(
-            recoveryImage.path,
-            filename: path.basename(recoveryImage.path),
-          ),
+        if (multipartImage != null) "recovery_image": multipartImage,
       });
 
       await ApiService.dio.post(

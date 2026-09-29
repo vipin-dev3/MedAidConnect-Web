@@ -1,9 +1,10 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as path;
 import 'package:google_sign_in/google_sign_in.dart';
+import '../core/utils/file_upload_helper.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
 import 'websocket_service.dart';
@@ -95,7 +96,7 @@ class AuthService {
     required String address,
     required String email,
     required String phone,
-    required File licenseFile,
+    required dynamic licenseFile,
     required String accountHolderName,
     required String bankName,
     required String accountNumber,
@@ -103,7 +104,11 @@ class AuthService {
     String upiId = "",
   }) async {
     try {
-      String fileName = path.basename(licenseFile.path);
+      final multipartLicense = await FileUploadHelper.toMultipartFile(
+        licenseFile,
+        defaultFileName: "license.pdf",
+      );
+
       FormData formData = FormData.fromMap({
         "username": username,
         "password": password,
@@ -112,7 +117,7 @@ class AuthService {
         "address": address,
         "email": email,
         "phone": phone,
-        "license": await MultipartFile.fromFile(licenseFile.path, filename: fileName),
+        "license": multipartLicense,
         "account_holder_name": accountHolderName,
         "bank_name": bankName,
         "account_number": accountNumber,
@@ -178,21 +183,12 @@ class AuthService {
         final data = e.response?.data as Map;
         // SimpleJWT usually returns "detail" or specific field errors
         errorMessage = data['detail'] ?? data['error'] ?? data['message'] ?? "Invalid credentials";
-      } else if (e.type == DioExceptionType.connectionTimeout) {
-        errorMessage = "Connection Timeout";
+      } else if (e.type == DioExceptionType.connectionTimeout || 
+                 e.type == DioExceptionType.connectionError) {
+        errorMessage = "Cannot connect to server";
       }
 
       throw Exception(errorMessage);
-
-    } on SocketException catch (e) {
-
-      debugPrint(
-        "SOCKET ERROR => $e",
-      );
-
-      throw Exception(
-        "Cannot connect to server",
-      );
 
     } catch (e) {
 

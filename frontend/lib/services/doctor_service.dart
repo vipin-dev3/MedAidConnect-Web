@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
-import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import '../core/utils/file_upload_helper.dart';
 
 class DoctorService {
   Future<Options> _options() async {
@@ -18,14 +19,18 @@ class DoctorService {
     required String name,
     required String regNo,
     required String department,
-    required File signature,
+    required dynamic signature,
   }) async {
-    String fileName = signature.path.split('/').last;
+    final multipartSignature = await FileUploadHelper.toMultipartFile(
+      signature,
+      defaultFileName: "signature.png",
+    );
+
     FormData formData = FormData.fromMap({
       "doctor_name": name,
       "registration_number": regNo,
       "department": department,
-      "signature_image": await MultipartFile.fromFile(signature.path, filename: fileName),
+      "signature_image": multipartSignature,
       "status": "VERIFIED",
     });
 

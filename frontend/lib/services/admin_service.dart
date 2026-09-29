@@ -114,7 +114,7 @@ class AdminService {
 
   Future<List<EmergencyModel>> getPendingReviewQueue() async {
     try {
-      final response = await ApiService.dio.get("/emergencies/?status=UNDER_REVIEW");
+      final response = await ApiService.dio.get("emergencies/?status=UNDER_REVIEW");
       return (response.data as List).map((e) => EmergencyModel.fromJson(e)).toList();
     } catch (e) {
       rethrow;

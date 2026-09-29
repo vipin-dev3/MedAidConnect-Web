@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -20,7 +19,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
   
   EmergencyModel? _selectedCase;
   String _selectedType = "MEDICAL_REPORT";
-  File? _selectedFile;
+  PlatformFile? _selectedFile;
   bool _isUploading = false;
   String _loadingTitle = "Uploading...";
   List<EmergencyModel> _myCases = [];
@@ -54,11 +53,12 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      withData: true,
     );
 
     if (result != null) {
       setState(() {
-        _selectedFile = File(result.files.single.path!);
+        _selectedFile = result.files.single;
       });
     }
   }
@@ -269,7 +269,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              _selectedFile == null ? "Tap to browse files" : _selectedFile!.path.split('/').last,
+              _selectedFile == null ? "Tap to browse files" : _selectedFile!.name,
               style: AppTextStyles.bodyMd.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),

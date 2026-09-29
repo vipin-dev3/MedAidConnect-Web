@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -30,7 +29,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
   final _ifscController = TextEditingController();
   final _upiController = TextEditingController();
   
-  File? _licenseFile;
+  PlatformFile? _licenseFile;
   bool _loading = false;
   bool _obscurePassword = true;
 
@@ -38,10 +37,11 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'png'],
+      withData: true,
     );
 
     if (result != null) {
-      setState(() => _licenseFile = File(result.files.single.path!));
+      setState(() => _licenseFile = result.files.single);
     }
   }
 
@@ -256,7 +256,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
         children: [
           Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.primaryGold.withOpacity(0.5)),
           const SizedBox(height: 12),
-          Text(_licenseFile == null ? "Upload Hospital Registration/License" : _licenseFile!.path.split('/').last, 
+          Text(_licenseFile == null ? "Upload Hospital Registration/License" : _licenseFile!.name, 
             style: AppTextStyles.bodyMd, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           OutlinedButton(

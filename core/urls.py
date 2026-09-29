@@ -86,6 +86,14 @@ urlpatterns = [
         ),
         name='swagger-ui'
     ),
+
+    path(
+        'api/schema/swagger-ui/',
+        SpectacularSwaggerView.as_view(
+            url_name='schema'
+        ),
+        name='swagger-ui-alias'
+    ),
 ]
 
 if settings.DEBUG:

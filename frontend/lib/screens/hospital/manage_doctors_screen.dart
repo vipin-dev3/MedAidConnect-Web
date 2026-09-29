@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -38,7 +37,7 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
     final nameController = TextEditingController();
     final regController = TextEditingController();
     final deptController = TextEditingController();
-    File? signatureFile;
+    PlatformFile? signatureFile;
     bool registering = false;
 
     showDialog(
@@ -79,9 +78,9 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                   signatureFile == null
                       ? GestureDetector(
                           onTap: () async {
-                            FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image);
+                            FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
                             if (result != null) {
-                              setDialogState(() => signatureFile = File(result.files.single.path!));
+                              setDialogState(() => signatureFile = result.files.single);
                             }
                           },
                           child: Container(
@@ -117,7 +116,9 @@ class _ManageDoctorsScreenState extends State<ManageDoctorsScreen> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(19),
-                                child: Image.file(signatureFile!, height: 120, width: double.infinity, fit: BoxFit.contain),
+                                child: signatureFile!.bytes != null
+                                    ? Image.memory(signatureFile!.bytes!, height: 120, width: double.infinity, fit: BoxFit.contain)
+                                    : const SizedBox(height: 120),
                               ),
                               TextButton.icon(
                                 onPressed: () => setDialogState(() => signatureFile = null),

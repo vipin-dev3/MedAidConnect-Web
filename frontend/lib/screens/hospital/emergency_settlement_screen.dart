@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -25,16 +24,17 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
   final _thankYouController = TextEditingController();
   final _expensesController = TextEditingController(text: "0");
   
-  File? _recoveryImage;
+  PlatformFile? _recoveryImage;
   bool _submitting = false;
 
   Future<void> _pickImage() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.image,
+      withData: true,
     );
 
     if (result != null) {
-      setState(() => _recoveryImage = File(result.files.single.path!));
+      setState(() => _recoveryImage = result.files.single);
     }
   }
 
@@ -148,7 +148,9 @@ class _EmergencySettlementScreenState extends State<EmergencySettlementScreen> {
             child: _recoveryImage != null
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: Image.file(_recoveryImage!, fit: BoxFit.cover),
+                    child: _recoveryImage!.bytes != null
+                        ? Image.memory(_recoveryImage!.bytes!, fit: BoxFit.cover)
+                        : const SizedBox(),
                   )
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,

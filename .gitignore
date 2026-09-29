@@ -2,6 +2,9 @@
 .env
 blockchain/contracts/*.json
 
+# Artifacts
+.artifacts/
+
 # IDE
 .idea/
 
