@@ -19,7 +19,10 @@ router.register(r'emergency-donations', EmergencyDonationViewSet, basename='emer
 
 urlpatterns = [
     path('create-order/', CreateOrderView.as_view(), name='create-order'),
+    path('donations/create-order/', CreateOrderView.as_view(), name='donations-create-order'),
     path('verify-payment/', VerifyPaymentView.as_view(), name='verify-payment'),
+    path('donations/verify/', VerifyPaymentView.as_view(), name='donations-verify'),
+    path('donations/verify-payment/', VerifyPaymentView.as_view(), name='donations-verify-payment'),
     path('payment-failed/', PaymentFailedView.as_view(), name='payment-failed'),
     path('donations/my-stats/', MyDonationStatsView.as_view(), name='my-stats'),
     path('donations/my-history/', UnifiedDonationHistoryView.as_view(), name='my-history'),

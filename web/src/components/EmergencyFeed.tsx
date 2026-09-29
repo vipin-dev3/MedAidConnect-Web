@@ -63,7 +63,7 @@ export default function EmergencyFeed() {
 
     try {
       setDonating(true);
-      const { data: order } = await api.post('/donations/create-order/', {
+      const { data: order } = await api.post('/create-order/', {
         amount: numAmount,
         emergency_id: selectedCase.id,
       });
@@ -84,7 +84,7 @@ export default function EmergencyFeed() {
         },
         handler: async function (response: any) {
           try {
-            await api.post('/donations/verify/', {
+            await api.post('/verify-payment/', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,

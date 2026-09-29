@@ -53,7 +53,7 @@ export default function PoolSection() {
     try {
       setLoading(true);
       // 1. Create Order with Django backend
-      const { data: order } = await api.post('/donations/create-order/', {
+      const { data: order } = await api.post('/create-order/', {
         amount: amount,
         emergency_id: null, // Global Pool
       });
@@ -75,7 +75,7 @@ export default function PoolSection() {
         },
         handler: async function (response: any) {
           try {
-            await api.post('/donations/verify/', {
+            await api.post('/verify-payment/', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
