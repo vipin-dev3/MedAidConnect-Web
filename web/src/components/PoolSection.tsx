@@ -1,0 +1,274 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import { PoolStatus } from '@/types';
+import { Shield, Sparkles, CheckCircle2, Heart } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { useAuth } from '@/context/AuthContext';
+import AuthModal from './AuthModal';
+
+export default function PoolSection() {
+  const { user } = useAuth();
+  const [status, setStatus] = useState<PoolStatus | null>(null);
+  const [amount, setAmount] = useState<number>(5000);
+  const [customAmount, setCustomAmount] = useState<string>('5000');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+
+  const presets = [1000, 2000, 5000, 10000];
+
+  useEffect(() => {
+    fetchPoolStatus();
+  }, []);
+
+  const fetchPoolStatus = async () => {
+    try {
+      const res = await api.get('/pool/status/');
+      setStatus(res.data);
+    } catch (err) {
+      console.error('Failed to load pool status:', err);
+    }
+  };
+
+  const handlePreset = (val: number) => {
+    setAmount(val);
+    setCustomAmount(val.toString());
+  };
+
+  const handleCustomChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCustomAmount(e.target.value);
+    const num = parseFloat(e.target.value);
+    if (!isNaN(num)) setAmount(num);
+  };
+
+  const handleDonate = async () => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    if (!amount || amount <= 0) return;
+
+    try {
+      setLoading(true);
+      // 1. Create Order with Django backend
+      const { data: order } = await api.post('/donations/create-order/', {
+        amount: amount,
+        emergency_id: null, // Global Pool
+      });
+
+      // 2. Open Razorpay Checkout
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY || 'rzp_test_T4wQTBvNo4poxJ',
+        amount: order.amount,
+        currency: 'INR',
+        name: 'MedAidConnect Global Pool',
+        description: 'Zero-Misuse Emergency Medical Fund',
+        order_id: order.id,
+        prefill: {
+          name: user.username,
+          email: user.email,
+        },
+        theme: {
+          color: '#d4a017',
+        },
+        handler: async function (response: any) {
+          try {
+            await api.post('/donations/verify/', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              amount: amount,
+              emergency_id: null,
+            });
+
+            // Trigger celebration confetti
+            confetti({
+              particleCount: 100,
+              spread: 70,
+              origin: { y: 0.6 },
+            });
+
+            fetchPoolStatus();
+          } catch (verifyErr) {
+            console.error('Payment verification failed:', verifyErr);
+          }
+        },
+      };
+
+      // Load Razorpay dynamically if not already loaded
+      if (typeof window !== 'undefined') {
+        const loadScript = () => {
+          return new Promise((resolve) => {
+            if ((window as any).Razorpay) {
+              resolve(true);
+              return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.onload = () => resolve(true);
+            document.body.appendChild(script);
+          });
+        };
+
+        await loadScript();
+        const rzp = new (window as any).Razorpay(options);
+        rzp.open();
+      }
+    } catch (err) {
+      console.error('Payment initiation error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(val);
+  };
+
+  return (
+    <>
+      <section id="pool" className="py-20 bg-neutral-900 text-white relative overflow-hidden">
+        {/* Subtle decorative circles */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold mb-4">
+              <Shield className="w-3.5 h-3.5" />
+              <span>Collective Humanitarian Reserve</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+              Medical Emergency Pool
+            </h2>
+            <p className="mt-4 text-base text-neutral-400">
+              When life-or-death emergencies cannot wait for individual crowdfunding campaigns, platform administrators disburse funds immediately from this reserve directly to partner hospitals.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-5xl mx-auto">
+            {/* Left: Pool Status Gauge Card */}
+            <div className="lg:col-span-6 p-8 rounded-3xl bg-neutral-800/80 border border-neutral-700/60 backdrop-blur-md">
+              <div className="flex items-center justify-between text-neutral-400 text-sm mb-2 font-medium">
+                <span>Active Reserve</span>
+                <span className="text-amber-400 font-bold flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Live Sync
+                </span>
+              </div>
+
+              <div className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+                {formatCurrency(status?.current_balance || 0)}
+              </div>
+
+              <div className="mt-8">
+                <div className="flex justify-between text-xs text-neutral-400 mb-2 font-medium">
+                  <span>Capacity: {formatCurrency(status?.max_capacity || 2000000)}</span>
+                  <span>{status?.fill_percentage || 0}% Funded</span>
+                </div>
+                <div className="w-full h-3 bg-neutral-700/80 rounded-full overflow-hidden">
+                  <div
+                    className="h-full gold-gradient rounded-full transition-all duration-700"
+                    style={{ width: `${Math.min(status?.fill_percentage || 0, 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-neutral-700/60 grid grid-cols-2 gap-4 text-left">
+                <div>
+                  <span className="text-xs text-neutral-400">Total Received</span>
+                  <p className="text-lg font-bold text-neutral-200 mt-0.5">
+                    {formatCurrency(status?.total_received || 0)}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-neutral-400">Total Disbursed</span>
+                  <p className="text-lg font-bold text-emerald-400 mt-0.5">
+                    {formatCurrency(status?.total_disbursed || 0)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Donation Action Card */}
+            <div className="lg:col-span-6 p-8 rounded-3xl bg-white text-neutral-900 shadow-2xl">
+              <h3 className="text-xl font-bold text-neutral-900 mb-1">
+                Contribute to Pool
+              </h3>
+              <p className="text-xs text-neutral-500 mb-6">
+                Tax-exempt eligible • Direct hospital escrow disbursement
+              </p>
+
+              {/* Amount Presets */}
+              <div className="grid grid-cols-4 gap-2 mb-6">
+                {presets.map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => handlePreset(val)}
+                    className={`py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
+                      amount === val
+                        ? 'gold-gradient text-white border-transparent shadow-md shadow-amber-500/20'
+                        : 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:bg-neutral-100'
+                    }`}
+                  >
+                    ₹{val.toLocaleString('en-IN')}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Input */}
+              <div className="mb-6">
+                <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+                  Contribution Amount (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-amber-600">
+                    ₹
+                  </span>
+                  <input
+                    type="number"
+                    value={customAmount}
+                    onChange={handleCustomChange}
+                    className="w-full pl-10 pr-4 py-3.5 bg-neutral-50 border border-neutral-200 rounded-xl text-2xl font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    placeholder="Enter amount"
+                  />
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <button
+                type="button"
+                onClick={handleDonate}
+                disabled={loading}
+                className="w-full py-4 gold-gradient text-white font-bold rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-2xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 text-base"
+              >
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <Heart className="w-5 h-5 fill-white" />
+                    Contribute {formatCurrency(amount)}
+                  </>
+                )}
+              </button>
+
+              <div className="mt-4 flex items-center justify-center gap-2 text-neutral-400 text-xs">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Zero platform deduction guarantee</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+    </>
+  );
+}
