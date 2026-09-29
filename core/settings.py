@@ -103,6 +103,8 @@ ASGI_APPLICATION = 'core.asgi.application'
 import dj_database_url
 
 DATABASE_URL = config('DATABASE_URL', default=None)
+DB_NAME = config('DB_NAME', default=None)
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
@@ -111,15 +113,22 @@ if DATABASE_URL:
             conn_health_checks=True,
         )
     }
-else:
+elif DB_NAME:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': config('DB_NAME'),
-            'USER': config('DB_USER'),
-            'PASSWORD': config('DB_PASSWORD'),
-            'HOST': config('DB_HOST'),
-            'PORT': config('DB_PORT'),
+            'NAME': DB_NAME,
+            'USER': config('DB_USER', default='postgres'),
+            'PASSWORD': config('DB_PASSWORD', default=''),
+            'HOST': config('DB_HOST', default='localhost'),
+            'PORT': config('DB_PORT', default='5432'),
+        }
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
 
@@ -231,11 +240,13 @@ REST_FRAMEWORK = {
 }
 
 RAZORPAY_KEY_ID = config(
-    "RAZORPAY_KEY_ID"
+    "RAZORPAY_KEY_ID",
+    default="rzp_test_T4wQTBvNo4poxJ"
 )
 
 RAZORPAY_KEY_SECRET = config(
-    "RAZORPAY_KEY_SECRET"
+    "RAZORPAY_KEY_SECRET",
+    default="demo_secret_key"
 )
 MEDIA_URL = "/media/"
 
