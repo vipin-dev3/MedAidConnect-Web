@@ -52,7 +52,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> loginWithGoogle() async {
     try {
       setState(() => loading = true);
-      await AuthService().loginWithGoogle();
+      final bool success = await AuthService().loginWithGoogle();
+      if (!success) return; // User closed or dismissed the Google popup
       await _navigateToDashboard();
     } catch (e) {
       if (!mounted) return;
