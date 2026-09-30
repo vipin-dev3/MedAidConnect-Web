@@ -10,8 +10,15 @@ from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularSwaggerView
 )
+from core.views import api_root_view
 
 urlpatterns = [
+
+    path(
+        '',
+        api_root_view,
+        name='api-root'
+    ),
 
     path(
         'admin/',
