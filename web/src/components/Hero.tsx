@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, ArrowRight, Heart, Sparkles, Building2, LockKeyhole } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Heart, Building2, LockKeyhole, CheckCircle2 } from 'lucide-react';
 
 export default function Hero() {
   return (
@@ -18,7 +18,7 @@ export default function Hero() {
           transition={{ duration: 0.5 }}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm font-semibold mb-6 shadow-sm"
         >
-          <Sparkles className="w-4 h-4 text-amber-600" />
+          <CheckCircle2 className="w-4 h-4 text-amber-600" />
           <span>India&apos;s Zero-Misuse Healthcare Protocol</span>
           <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
           <span className="text-amber-700/80 font-medium">Blockchain Audited</span>
@@ -101,8 +101,8 @@ export default function Hero() {
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-neutral-900 text-sm">Doctor & AI Audited</h4>
-              <p className="text-xs text-neutral-500 mt-0.5">Automated OCR and clinical audit boards verify diagnosis legitimacy</p>
+              <h4 className="font-bold text-neutral-900 text-sm">Doctor & Clinically Audited</h4>
+              <p className="text-xs text-neutral-500 mt-0.5">Automated document verification and clinical audit boards verify diagnosis legitimacy</p>
             </div>
           </div>
         </motion.div>

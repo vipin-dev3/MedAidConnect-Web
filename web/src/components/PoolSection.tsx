@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { PoolStatus } from '@/types';
-import { Shield, Sparkles, CheckCircle2, Heart } from 'lucide-react';
+import { Shield, Activity, CheckCircle2, Heart } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from './AuthModal';
@@ -158,7 +158,7 @@ export default function PoolSection() {
               <div className="flex items-center justify-between text-neutral-400 text-sm mb-2 font-medium">
                 <span>Active Reserve</span>
                 <span className="text-amber-400 font-bold flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Activity className="w-3.5 h-3.5" />
                   Live Sync
                 </span>
               </div>

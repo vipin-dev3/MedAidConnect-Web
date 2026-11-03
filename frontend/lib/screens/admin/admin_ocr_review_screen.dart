@@ -127,9 +127,9 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.auto_awesome_motion_rounded, size: 64, color: AppColors.textMuted.withOpacity(0.2)),
+          Icon(Icons.description_outlined, size: 64, color: AppColors.textMuted.withOpacity(0.2)),
           const SizedBox(height: 16),
-          Text("No AI records found.", style: AppTextStyles.bodyMd),
+          Text("No verification records found.", style: AppTextStyles.bodyMd),
           const SizedBox(height: 24),
           ElevatedButton(onPressed: () => Navigator.pop(context), child: const Text("Go Back")),
         ],
@@ -157,7 +157,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("AI Trust Confidence", style: AppTextStyles.bodySm.copyWith(color: Colors.grey, fontWeight: FontWeight.bold)),
+                Text("Verification Confidence", style: AppTextStyles.bodySm.copyWith(color: Colors.grey, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
                   level == "LOW" ? "High Integrity Verified" : (level == "MEDIUM" ? "Review Recommended" : "Flagged: Critical Risk"),
@@ -333,7 +333,7 @@ class _AdminOCRReviewScreenState extends State<AdminOCRReviewScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 32),
-        Text("AI Safety Warnings", style: AppTextStyles.h3),
+        Text("System Safety Warnings", style: AppTextStyles.h3),
         const SizedBox(height: 16),
         ...reasons.map((r) => Container(
           margin: const EdgeInsets.only(bottom: 8),

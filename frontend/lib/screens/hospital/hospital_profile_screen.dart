@@ -237,7 +237,7 @@ class _HospitalProfileScreenState extends State<HospitalProfileScreen> {
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              verified ? "This hospital is officially verified by MedAidConnect." : "Verification pending. AI review in progress.",
+              verified ? "This hospital is officially verified by MedAidConnect." : "Verification pending. Review in progress.",
               style: AppTextStyles.bodySm.copyWith(color: verified ? AppColors.success : AppColors.warning, fontWeight: FontWeight.bold),
             ),
           ),

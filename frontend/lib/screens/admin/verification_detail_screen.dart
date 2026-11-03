@@ -148,7 +148,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
           children: [
             _buildCaseOverview(),
             const SizedBox(height: 32),
-            _buildSectionTitle("AI Metadata (Edit to correct)"),
+            _buildSectionTitle("Extracted Metadata (Edit to correct)"),
             const SizedBox(height: 16),
             _buildEditConsole(enabled: canReview),
             const SizedBox(height: 32),
@@ -156,7 +156,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
             const SizedBox(height: 16),
             _buildDocumentsList(),
             const SizedBox(height: 32),
-            _buildSectionTitle("AI Integrity Check"),
+            _buildSectionTitle("System Integrity Check"),
             const SizedBox(height: 16),
             _buildAiInsightCard(),
             const SizedBox(height: 24),
@@ -571,7 +571,7 @@ class _VerificationDetailScreenState extends State<VerificationDetailScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.psychology_outlined, size: 16, color: Colors.blue),
+            const Icon(Icons.find_in_page_outlined, size: 16, color: Colors.blue),
             const SizedBox(width: 8),
             Text("Admin Deep Insight (Raw OCR)", style: AppTextStyles.bodySm.copyWith(color: Colors.blue, fontWeight: FontWeight.bold)),
           ],

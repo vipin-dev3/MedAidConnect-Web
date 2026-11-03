@@ -17,7 +17,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="mt-4 text-sm text-neutral-500 max-w-sm leading-relaxed">
-              India&apos;s decentralized, zero-misuse medical emergency crowdfunding protocol. Direct hospital disbursement powered by Ethereum and AI record audits.
+              India&apos;s decentralized, zero-misuse medical emergency crowdfunding protocol. Direct hospital disbursement powered by Ethereum and clinical record audits.
             </p>
           </div>
 

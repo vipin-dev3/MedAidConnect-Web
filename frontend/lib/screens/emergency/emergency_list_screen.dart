@@ -259,9 +259,9 @@ class _EmergencyListScreenState extends State<EmergencyListScreen> {
                   decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
                   child: Row(
                     children: [
-                      const Icon(Icons.auto_awesome_rounded, size: 10, color: AppColors.success),
+                      const Icon(Icons.verified_rounded, size: 10, color: AppColors.success),
                       const SizedBox(width: 4),
-                      const Text("AI AUDITED", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
+                      const Text("AUDITED", style: TextStyle(color: AppColors.success, fontSize: 8, fontWeight: FontWeight.bold)),
                       if (e.doctorName.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         const Icon(Icons.verified_user_rounded, size: 10, color: Colors.blue),

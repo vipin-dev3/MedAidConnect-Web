@@ -233,13 +233,13 @@ class _HospitalEmergencyDetailScreenState extends State<HospitalEmergencyDetailS
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isVerified ? "AI Verification Complete" : "Verification Pending",
+                      isVerified ? "Verification Complete" : "Verification Pending",
                       style: TextStyle(fontWeight: FontWeight.bold, color: color),
                     ),
                     Text(
                       isVerified 
                         ? "Case audited and cleared for public funding." 
-                        : "Upload reports to trigger AI analysis.",
+                        : "Upload reports to trigger verification analysis.",
                       style: AppTextStyles.bodySm,
                     ),
                   ],

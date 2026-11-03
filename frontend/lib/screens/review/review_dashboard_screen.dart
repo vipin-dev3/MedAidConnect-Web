@@ -160,7 +160,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
         children: [
           _statItem("Queue", _pendingReview.length.toString(), Colors.orange),
           const SizedBox(width: 12),
-          _statItem("AI Avg", "${avgConfidence.toInt()}%", AppColors.primaryGold),
+          _statItem("Integrity Avg", "${avgConfidence.toInt()}%", AppColors.primaryGold),
           const SizedBox(width: 12),
           _statItem("High Risk", highRisk.toString(), Colors.redAccent),
         ],
@@ -294,7 +294,7 @@ class _ReviewDashboardScreenState extends State<ReviewDashboardScreen> with Sing
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text("AI MATCH SCORE", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
+                      const Text("MATCH SCORE", style: TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
                       Row(
                         children: [

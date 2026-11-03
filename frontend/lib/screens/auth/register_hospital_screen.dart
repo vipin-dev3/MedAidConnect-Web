@@ -95,7 +95,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
             Text("Registration Submitted!", style: AppTextStyles.h3, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             Text(
-              "Your institution's details have been submitted for AI verification. You will be notified once approved.",
+              "Your institution's details have been submitted for verification review. You will be notified once approved.",
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
             ),
@@ -142,7 +142,7 @@ class _RegisterHospitalScreenState extends State<RegisterHospitalScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text("Register Institution", style: AppTextStyles.h1),
-                  Text("Submit credentials for AI verification",
+                  Text("Submit credentials for institutional verification",
                       style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
                   const SizedBox(height: 32),
                   _buildSectionTitle("Account Security"),

@@ -116,7 +116,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
     final isVerified = data['is_verified'] == true;
     final fraudScore = data['fraud_score'] ?? 0;
     
-    // Improved Logic: "Verified" if AI verification passed and fraud risk is negligible
+    // Improved Logic: "Verified" if verification passed and fraud risk is negligible
     final bool isSuccess = isVerified && fraudScore < 30;
     
     final color = level == "LOW" ? AppColors.success : (level == "MEDIUM" ? AppColors.warning : AppColors.danger);
@@ -258,7 +258,7 @@ class _HospitalOCRHistoryScreenState extends State<HospitalOCRHistoryScreen> {
   Widget _buildDebugView(Map<String, dynamic> data) {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: Text("Debug: Raw AI Data", style: AppTextStyles.bodySm.copyWith(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 10)),
+      title: Text("Debug: Raw Extracted Data", style: AppTextStyles.bodySm.copyWith(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 10)),
       children: [
         Container(
           width: double.infinity,

@@ -61,7 +61,7 @@ class _PlatformKPIDashboardState extends State<PlatformKPIDashboard> {
                       color: Colors.blue,
                     ),
                     PremiumStatCard(
-                      title: "AI Efficiency",
+                      title: "Audit Efficiency",
                       value: kpis['verification_efficiency']?.toString() ?? "N/A",
                       icon: Icons.bolt_rounded,
                       color: AppColors.success,

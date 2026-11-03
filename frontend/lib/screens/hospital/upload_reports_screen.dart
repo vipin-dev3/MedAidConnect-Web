@@ -106,7 +106,7 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("AI Verification Successful!"),
+          content: Text("Document Verification Successful!"),
           backgroundColor: AppColors.success,
         ),
       );
@@ -173,10 +173,10 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("AI Verification", style: AppTextStyles.h2),
+        Text("Document Verification", style: AppTextStyles.h2),
         const SizedBox(height: 8),
         Text(
-          "Upload high-quality medical documents. Our AI will automatically verify patient names, diagnoses, and hospital authenticity.",
+          "Upload high-quality medical documents. Our automated system will verify patient names, diagnoses, and hospital authenticity.",
           style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
         ),
       ],
@@ -296,9 +296,9 @@ class _UploadReportsScreenState extends State<UploadReportsScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+            const Icon(Icons.verified_user_rounded, color: Colors.white, size: 20),
             const SizedBox(width: 12),
-            Text("Verify with AI", style: AppTextStyles.button),
+            Text("Verify Document", style: AppTextStyles.button),
           ],
         ),
       ),

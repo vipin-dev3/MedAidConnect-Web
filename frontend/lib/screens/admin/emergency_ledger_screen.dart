@@ -136,7 +136,7 @@ class _EmergencyLedgerScreenState extends State<EmergencyLedgerScreen> {
           // Verification & Signature Badges
           Row(
             children: [
-              _verificationBadge("AI AUDITED", Colors.teal, Icons.auto_awesome_rounded),
+              _verificationBadge("VERIFIED", Colors.teal, Icons.verified_rounded),
               const SizedBox(width: 8),
               _verificationBadge("DR VERIFIED", Colors.blue, Icons.verified_user_rounded),
               const Spacer(),

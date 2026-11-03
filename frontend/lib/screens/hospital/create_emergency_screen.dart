@@ -143,7 +143,7 @@ class _CreateEmergencyScreenState extends State<CreateEmergencyScreen> {
       children: [
         Text("New Case", style: AppTextStyles.h2),
         const SizedBox(height: 8),
-        Text("Submit a new funding application. You can upload medical documents for AI verification later.", 
+        Text("Submit a new funding application. You can upload medical documents for verification review later.", 
           style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary)),
       ],
     ).animate().fadeIn();

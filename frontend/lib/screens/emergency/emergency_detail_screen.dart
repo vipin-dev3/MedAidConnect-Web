@@ -66,7 +66,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
                       const SizedBox(height: 12),
                       _buildDescriptionCard(),
                       const SizedBox(height: 32),
-                      _buildSectionTitle("AI Verified Evidence"),
+                      _buildSectionTitle("Verified Medical Evidence"),
                       const SizedBox(height: 16),
                       _buildDocumentsList(),
                       const SizedBox(height: 32),
@@ -391,7 +391,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(verified ? "AI Verified Case" : "Verification in Progress", 
+                    Text(verified ? "Verified Case" : "Verification in Progress", 
                       style: TextStyle(fontWeight: FontWeight.bold, color: verified ? AppColors.success : AppColors.warning)),
                     Text("This case has been audited for medical and institutional integrity.", style: AppTextStyles.bodySm),
                   ],
@@ -433,7 +433,7 @@ class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _transItem("AI Integrity", "${widget.emergency.verificationScore}%"),
+          _transItem("System Integrity", "${widget.emergency.verificationScore}%"),
           _transItem("OCR Match", "Verified"),
           _transItem("Signature", "Matched"),
         ],
