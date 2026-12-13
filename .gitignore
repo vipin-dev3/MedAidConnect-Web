@@ -4,20 +4,28 @@ blockchain/contracts/*.json
 
 # Artifacts
 .artifacts/
+frontend/.artifacts/
 
 # IDE
 .idea/
+.vscode/
 
 # Python
 venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 db.sqlite3
 media/
 staticfiles/
 
 # Flutter/Dart
 frontend/build/
+frontend/android/build/
 frontend/.dart_tool/
 frontend/.packages
 frontend/.flutter-plugins
@@ -29,3 +37,6 @@ credentials/google-vision-key.json
 web/node_modules/
 web/.next/
 web/out/
+web/.env*
+!web/.env.example
+web/coverage/
