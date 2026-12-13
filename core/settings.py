@@ -12,34 +12,36 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 from decouple import config
+import dj_database_url
 import os
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Set Google Vision Credentials Environment Variable
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = config(
-    "GOOGLE_APPLICATION_CREDENTIALS", 
-    default=""
-)
-
+TESTING = 'test' in sys.argv or 'pytest' in sys.modules
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-=sx@bl)$$2%dht^d=x%xfhv+kf-^(wv^2x(0k+4z2)ky++q!+i'
+SECRET_KEY = config(
+    'SECRET_KEY',
+    default='django-insecure-local-dev-only-change-in-production'
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = [
+    h.strip() for h in config('ALLOWED_HOSTS', default='*').split(',') if h.strip()
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'daphne',
+    *([] if TESTING else ['daphne']),
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -100,12 +102,18 @@ ASGI_APPLICATION = 'core.asgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-import dj_database_url
-
 DATABASE_URL = config('DATABASE_URL', default=None)
 DB_NAME = config('DB_NAME', default=None)
+USE_SQLITE = config('USE_SQLITE', default=False, cast=bool)
 
-if DATABASE_URL:
+if (TESTING and not config('USE_POSTGRES_FOR_TESTS', default=False, cast=bool)) or USE_SQLITE:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3' if USE_SQLITE else ':memory:',
+        }
+    }
+elif DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
@@ -194,11 +202,18 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if TESTING
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
     },
 }
 
-CORS_ALLOW_ALL_ORIGINS = True  # In production, you might want to restrict this to your frontend URL
+CORS_ALLOW_ALL_ORIGINS = config('CORS_ALLOW_ALL_ORIGINS', default=True, cast=bool)
+CORS_ALLOWED_ORIGINS = [
+    o.strip() for o in config('CORS_ALLOWED_ORIGINS', default='').split(',') if o.strip()
+]
 CORS_ALLOW_CREDENTIALS = True
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -241,12 +256,12 @@ REST_FRAMEWORK = {
 
 RAZORPAY_KEY_ID = config(
     "RAZORPAY_KEY_ID",
-    default="rzp_test_T4wQTBvNo4poxJ"
+    default=""
 )
 
 RAZORPAY_KEY_SECRET = config(
     "RAZORPAY_KEY_SECRET",
-    default="demo_secret_key"
+    default=""
 )
 MEDIA_URL = "/media/"
 

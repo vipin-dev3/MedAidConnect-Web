@@ -12,6 +12,9 @@ class ApiConstants {
     defaultValue: _defaultUrl,
   );
 
-  // Razorpay
-  static const String razorpayKey = "rzp_test_T4wQTBvNo4poxJ";
+  // Razorpay (pass via --dart-define=RAZORPAY_KEY=...)
+  static const String razorpayKey = String.fromEnvironment(
+    'RAZORPAY_KEY',
+    defaultValue: '',
+  );
 }

@@ -1,3 +1,4 @@
+from django.conf import settings
 from .models import Notification
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
@@ -13,7 +14,10 @@ def send_notification(user, title, message, extra_data=None):
         title=title,
         message=message
     )
-    
+
+    if getattr(settings, "TESTING", False) and not getattr(settings, "ENABLE_WS_IN_TESTS", False):
+        return notification
+
     # 2. Push via WebSocket
     try:
         channel_layer = get_channel_layer()

@@ -6,7 +6,7 @@ class BlockchainService:
     def __init__(self):
         self.network = getattr(settings, 'BLOCKCHAIN_NETWORK', 'ganache')
         self.rpc_url = getattr(settings, 'BLOCKCHAIN_RPC_URL', 'http://127.0.0.1:7545')
-        self.w3 = Web3(Web3.HTTPProvider(self.rpc_url))
+        self.w3 = Web3(Web3.HTTPProvider(self.rpc_url, request_kwargs={'timeout': 2}))
         self.account = getattr(settings, 'BLOCKCHAIN_ADMIN_ACCOUNT', None)
         self.private_key = getattr(settings, 'BLOCKCHAIN_PRIVATE_KEY', None)
         self.contract_address = getattr(settings, 'BLOCKCHAIN_CONTRACT_ADDRESS', None)

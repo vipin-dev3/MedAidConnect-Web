@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -57,7 +58,10 @@ class CreateOrderView(APIView):
                 status=PendingDonation.Status.PENDING
             )
 
-            return Response(order)
+            return Response({
+                **order,
+                "key_id": settings.RAZORPAY_KEY_ID,
+            })
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 

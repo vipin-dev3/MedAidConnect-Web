@@ -18,7 +18,7 @@ services:
       - key: CORS_ALLOW_ALL_ORIGINS
         value: "True"
       - key: PYTHON_VERSION
-        value: "3.11.9"
+        value: "3.12.8"
 
 databases:
   - name: medaidconnect-db

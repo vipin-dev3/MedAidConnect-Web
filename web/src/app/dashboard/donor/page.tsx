@@ -87,7 +87,7 @@ function DonorDashboardContent() {
       });
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY || 'rzp_test_T4wQTBvNo4poxJ',
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY || order.key_id || '',
         amount: order.amount,
         currency: 'INR',
         name: `Aid: ${selectedCase.patient_name}`,
