@@ -30,5 +30,5 @@ requests==2.34.2                     # HTTP client for Pinata IPFS pinning API
 pillow==13.0.0                       # Image decoding and validation
 pytesseract==0.3.13                  # Tesseract OCR engine wrapper
 opencv-python-headless==5.0.0.93     # Headless OpenCV preprocessing & signature matching
-pdf2image==1.17.0                    # Convert PDF medical reports into images
+pdf2image==1.17.1                    # Convert PDF medical reports into images
 numpy==2.3.5                         # Numerical arrays for OpenCV verification
