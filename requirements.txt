@@ -1,34 +1,34 @@
 # Core Web & API Framework
-Django==6.0.11                       # Backend web framework & ORM
+Django==6.1.4                       # Backend web framework & ORM
 djangorestframework==3.18.3          # REST API serialization, viewsets, and permissions
 djangorestframework_simplejwt==5.5.1 # Stateless JWT authentication
 PyJWT==2.15.1                        # JWT token encoding/decoding backend
-drf-spectacular==0.29.0              # OpenAPI 3.0 schema & Swagger UI documentation
+drf-spectacular==0.30.0              # OpenAPI 3.0 schema & Swagger UI documentation
 django-cors-headers==4.9.0           # Cross-Origin Resource Sharing middleware
 
 # ASGI, Real-Time WebSockets & Production Serving
-asgiref==3.11.1                      # ASGI specification utilities
+asgiref==3.13.0                      # ASGI specification utilities
 channels==4.3.2                      # WebSocket consumers & channel layers
 daphne==4.2.3                        # ASGI server for HTTP + WebSocket traffic
-gunicorn==23.0.0                     # Production WSGI HTTP server
+gunicorn==27.0.1                     # Production WSGI HTTP server
 whitenoise==6.12.0                   # Zero-dependency static asset serving
 
 # Database & Configuration
-psycopg2-binary==2.9.12              # PostgreSQL database adapter
+psycopg2-binary==2.9.13              # PostgreSQL database adapter
 dj-database-url==3.1.2               # Parse DATABASE_URL strings for cloud PostgreSQL
 python-decouple==3.8                 # Separation of settings from environment variables
 sqlparse==0.6.1                      # SQL formatting/parsing required by Django
-tzdata==2026.2                       # Cross-platform IANA timezone database
+tzdata==2026.6                       # Cross-platform IANA timezone database
 
 # Payments, Blockchain & IPFS
 razorpay==2.0.1                      # Payment order creation & HMAC signature verification
-web3==7.16.0                         # Ethereum/Ganache/Polygon smart-contract interaction
-py-solc-x==2.0.5                     # Solidity compiler wrapper for contract deployment
+web3==8.0.0                         # Ethereum/Ganache/Polygon smart-contract interaction
+py-solc-x==2.1.0                     # Solidity compiler wrapper for contract deployment
 requests==2.34.2                     # HTTP client for Pinata IPFS pinning API
 
 # Clinical Document OCR & Image Verification
 pillow==13.0.0                       # Image decoding and validation
 pytesseract==0.3.13                  # Tesseract OCR engine wrapper
-opencv-python-headless==5.0.0.93     # Headless OpenCV preprocessing & signature matching
-pdf2image==1.17.0                    # Convert PDF medical reports into images
-numpy==2.3.5                         # Numerical arrays for OpenCV verification
+opencv-python-headless==5.1.0.95     # Headless OpenCV preprocessing & signature matching
+pdf2image==1.17.1                    # Convert PDF medical reports into images
+numpy==2.5.5                         # Numerical arrays for OpenCV verification
