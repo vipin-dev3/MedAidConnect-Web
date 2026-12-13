@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir -p dist
           cp schema.yml dist/medaidconnect-openapi-${{ github.ref_name }}.yml
-          cp blockchain/DonationLedger.sol dist/DonationLedger-${{ github.ref_name }}.sol
+          cp blockchain/contracts/DonationLedger.sol dist/DonationLedger-${{ github.ref_name }}.sol
           (cd dist && sha256sum * > SHA256SUMS.txt)
 
       - name: Create GitHub Release
