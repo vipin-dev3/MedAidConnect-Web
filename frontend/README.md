@@ -1,17 +1,14 @@
-# frontend
+# MedAidConnect Companion Mobile App (Flutter)
 
-A new Flutter project.
+Flutter 3.x cross-platform companion client targeting the same Django REST + Channels WebSocket backend as the Next.js web application (`../web/`).
 
-## Getting Started
+See the root [README.md](../README.md) for backend setup, environment configuration, and API endpoints.
 
-This project is a starting point for a Flutter application.
+## Running Locally
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/ --dart-define=RAZORPAY_KEY=rzp_test_your_key_id
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Pass `API_BASE_URL` and `RAZORPAY_KEY` at build/run time via `--dart-define` rather than committing keys into source files.
