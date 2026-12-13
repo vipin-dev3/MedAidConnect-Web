@@ -18,7 +18,7 @@ psycopg2-binary==2.9.12              # PostgreSQL database adapter
 dj-database-url==3.1.2               # Parse DATABASE_URL strings for cloud PostgreSQL
 python-decouple==3.8                 # Separation of settings from environment variables
 sqlparse==0.6.1                      # SQL formatting/parsing required by Django
-tzdata==2026.2                       # Cross-platform IANA timezone database
+tzdata==2026.6                       # Cross-platform IANA timezone database
 
 # Payments, Blockchain & IPFS
 razorpay==2.0.1                      # Payment order creation & HMAC signature verification
