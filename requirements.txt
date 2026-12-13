@@ -7,7 +7,7 @@ drf-spectacular==0.29.0              # OpenAPI 3.0 schema & Swagger UI documenta
 django-cors-headers==4.9.0           # Cross-Origin Resource Sharing middleware
 
 # ASGI, Real-Time WebSockets & Production Serving
-asgiref==3.11.1                      # ASGI specification utilities
+asgiref==3.13.0                      # ASGI specification utilities
 channels==4.3.2                      # WebSocket consumers & channel layers
 daphne==4.2.3                        # ASGI server for HTTP + WebSocket traffic
 gunicorn==23.0.0                     # Production WSGI HTTP server
