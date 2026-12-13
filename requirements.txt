@@ -1,8 +1,8 @@
 # Core Web & API Framework
-Django==6.0.5                        # Backend web framework & ORM
-djangorestframework==3.17.1          # REST API serialization, viewsets, and permissions
+Django==6.0.11                       # Backend web framework & ORM
+djangorestframework==3.18.3          # REST API serialization, viewsets, and permissions
 djangorestframework_simplejwt==5.5.1 # Stateless JWT authentication
-PyJWT==2.13.0                        # JWT token encoding/decoding backend
+PyJWT==2.15.1                        # JWT token encoding/decoding backend
 drf-spectacular==0.29.0              # OpenAPI 3.0 schema & Swagger UI documentation
 django-cors-headers==4.9.0           # Cross-Origin Resource Sharing middleware
 
@@ -17,7 +17,7 @@ whitenoise==6.12.0                   # Zero-dependency static asset serving
 psycopg2-binary==2.9.12              # PostgreSQL database adapter
 dj-database-url==3.1.2               # Parse DATABASE_URL strings for cloud PostgreSQL
 python-decouple==3.8                 # Separation of settings from environment variables
-sqlparse==0.5.5                      # SQL formatting/parsing required by Django
+sqlparse==0.6.1                      # SQL formatting/parsing required by Django
 tzdata==2026.2                       # Cross-platform IANA timezone database
 
 # Payments, Blockchain & IPFS
@@ -27,7 +27,7 @@ py-solc-x==2.0.5                     # Solidity compiler wrapper for contract de
 requests==2.34.2                     # HTTP client for Pinata IPFS pinning API
 
 # Clinical Document OCR & Image Verification
-pillow==12.2.0                       # Image decoding and validation
+pillow==13.0.0                       # Image decoding and validation
 pytesseract==0.3.13                  # Tesseract OCR engine wrapper
 opencv-python-headless==5.0.0.93     # Headless OpenCV preprocessing & signature matching
 pdf2image==1.17.0                    # Convert PDF medical reports into images

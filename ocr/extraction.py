@@ -1,5 +1,4 @@
 import logging
-import numpy as np
 import cv2
 
 logger = logging.getLogger(__name__)
@@ -30,7 +29,7 @@ class TextExtractor:
     Step 2: PaddleOCR Extraction
     Reads processed image and extracts text blocks with confidence.
     """
-    
+
     @staticmethod
     def extract(image):
         """
@@ -56,32 +55,32 @@ class TextExtractor:
                     return blocks, 85.0
                 except Exception:
                     return [], 0.0
-            
+
             # PaddleOCR 3.7.0 requires 3-channel (BGR) images
             # ImagePreprocessor often returns grayscale (1-channel)
             if len(image.shape) == 2:
                 image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
             elif len(image.shape) == 3 and image.shape[2] == 4:
                 image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
-            
+
             # PaddleOCR extraction (cls=True moved to constructor as use_angle_cls=True)
             result = reader.ocr(image)
-            
+
             extracted_blocks = []
             total_confidence = 0
             count = 0
-            
+
             # PaddleOCR 3.7.0+ returns a list of dictionary-like OCRResult objects
             # Legacy PaddleOCR returns a list of lists: [[[bbox], [text, confidence]], ...]
             if result and isinstance(result, list) and len(result) > 0:
                 res_obj = result[0]
-                
+
                 # Check for new structured format (PaddleX / PaddleOCR 3.x)
                 if hasattr(res_obj, 'get') and 'rec_texts' in res_obj:
                     texts = res_obj.get('rec_texts', [])
                     scores = res_obj.get('rec_scores', [])
                     boxes = res_obj.get('dt_polys', [])
-                    
+
                     for text, score, box in zip(texts, scores, boxes):
                         try:
                             extracted_blocks.append({
@@ -93,23 +92,23 @@ class TextExtractor:
                             count += 1
                         except Exception:
                             continue
-                
+
                 # Fallback to legacy nested list format
                 elif isinstance(res_obj, list):
                     for line in res_obj:
                         try:
                             if not line or len(line) < 2:
                                 continue
-                                
+
                             bbox = line[0]
                             text_data = line[1]
-                            
+
                             if not text_data or len(text_data) < 2:
                                 continue
-                                
+
                             text = text_data[0]
                             confidence = text_data[1]
-                            
+
                             extracted_blocks.append({
                                 'text': text,
                                 'confidence': float(confidence),
@@ -121,7 +120,7 @@ class TextExtractor:
                             continue
 
             avg_confidence = (total_confidence / count) * 100 if count > 0 else 0
-            
+
             return extracted_blocks, round(avg_confidence, 2)
 
         except Exception as e:

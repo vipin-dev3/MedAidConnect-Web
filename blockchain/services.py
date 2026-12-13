@@ -10,7 +10,7 @@ class BlockchainService:
         self.account = getattr(settings, 'BLOCKCHAIN_ADMIN_ACCOUNT', None)
         self.private_key = getattr(settings, 'BLOCKCHAIN_PRIVATE_KEY', None)
         self.contract_address = getattr(settings, 'BLOCKCHAIN_CONTRACT_ADDRESS', None)
-        
+
         # Determine gas parameters based on network
         if self.network == "polygon":
             self.gas_price = self.w3.to_wei('35', 'gwei') # Average for Amoy
@@ -22,8 +22,10 @@ class BlockchainService:
         self.abi = [{"anonymous": False, "inputs": [{"indexed": True, "internalType": "string", "name": "txId", "type": "string"}, {"indexed": True, "internalType": "enum DonationLedger.TransactionType", "name": "txType", "type": "uint8"}, {"indexed": False, "internalType": "string", "name": "donorName", "type": "string"}, {"indexed": False, "internalType": "string", "name": "emergencyId", "type": "string"}, {"indexed": False, "internalType": "uint256", "name": "amount", "type": "uint256"}, {"indexed": False, "internalType": "uint256", "name": "timestamp", "type": "uint256"}], "name": "TransactionRecorded", "type": "event"}, {"inputs": [], "name": "getTransactionCount", "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}], "stateMutability": "view", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_donorName", "type": "string"}, {"internalType": "string", "name": "_hospitalName", "type": "string"}, {"internalType": "string", "name": "_emergencyId", "type": "string"}, {"internalType": "string", "name": "_emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "_amount", "type": "uint256"}], "name": "recordEmergencyDonation", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_hospitalName", "type": "string"}, {"internalType": "string", "name": "_emergencyId", "type": "string"}, {"internalType": "string", "name": "_emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "_amount", "type": "uint256"}, {"internalType": "string", "name": "_approvedBy", "type": "string"}], "name": "recordPoolAllocation", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": "_txId", "type": "string"}, {"internalType": "string", "name": "_donorName", "type": "string"}, {"internalType": "string", "name": "_amount", "type": "uint256"}], "name": "recordPoolDeposit", "outputs": [], "stateMutability": "nonpayable", "type": "function"}, {"inputs": [{"internalType": "string", "name": " ", "type": "string"}], "name": "recordedTxs", "outputs": [{"internalType": "bool", "name": "", "type": "bool"}], "stateMutability": "view", "type": "function"}, {"inputs": [{"internalType": "uint256", "name": " ", "type": "uint256"}], "name": "transactions", "outputs": [{"internalType": "string", "name": "txId", "type": "string"}, {"internalType": "enum DonationLedger.TransactionType", "name": "txType", "type": "uint8"}, {"internalType": "string", "name": "donorName", "type": "string"}, {"internalType": "string", "name": "hospitalName", "type": "string"}, {"internalType": "string", "name": "emergencyId", "type": "string"}, {"internalType": "string", "name": "emergencyTitle", "type": "string"}, {"internalType": "uint256", "name": "amount", "type": "uint256"}, {"internalType": "uint256", "name": "timestamp", "type": "uint256"}, {"internalType": "string", "name": "approvedBy", "type": "string"}], "stateMutability": "view", "type": "function"}]
 
     def is_connected(self):
-        try: return self.w3.is_connected()
-        except: return False
+        try:
+            return self.w3.is_connected()
+        except Exception:
+            return False
 
     def get_blockchain_logs(self):
         # Implementation to fetch logs from contract if connected
@@ -32,7 +34,7 @@ class BlockchainService:
             PoolDonation = apps.get_model('donations', 'PoolDonation')
             EmergencyDonation = apps.get_model('donations', 'EmergencyDonation')
             PoolAllocation = apps.get_model('pool', 'PoolAllocation')
-            
+
             combined = []
             for d in PoolDonation.objects.all().order_by('-created_at')[:10]:
                 combined.append({
@@ -67,7 +69,8 @@ class BlockchainService:
                 })
             combined.sort(key=lambda x: x['timestamp'], reverse=True)
             return combined[:20]
-        except: return []
+        except Exception:
+            return []
 
     def record_manual_verification(self, verification_id, emergency_id, patient_name, result, reviewer_name):
         """
@@ -78,11 +81,11 @@ class BlockchainService:
             import hashlib
             sim_data = f"{verification_id}{emergency_id}{time.time()}"
             return f"0x{hashlib.sha256(sim_data.encode()).hexdigest()[:64]}"
-            
+
         try:
             contract = self.w3.eth.contract(address=self.contract_address, abi=self.abi)
             nonce = self.w3.eth.get_transaction_count(self.account)
-            
+
             # Using recordEmergencyDonation as a proxy for verification events
             # as the contract doesn't have a specific 'recordTransaction' function
             # but has recordEmergencyDonation which takes similar parameters.
@@ -164,7 +167,7 @@ class BlockchainService:
         """
         if not self.is_connected() or not self.private_key or not self.account or not self.contract_address:
             return f"0xsim_release_{emergency_id[:8]}"
-            
+
         try:
             contract = self.w3.eth.contract(address=self.contract_address, abi=self.abi)
             nonce = self.w3.eth.get_transaction_count(self.account)
@@ -223,36 +226,36 @@ class BlockchainService:
             from django.db.models import Sum
             from django.utils import timezone
             from datetime import timedelta
-            
+
             PoolDonation = apps.get_model('donations', 'PoolDonation')
             PoolAllocation = apps.get_model('pool', 'PoolAllocation')
-            
+
             days = 7 if time_range == "Week" else 30
             end_date = timezone.now().date()
             start_date = end_date - timedelta(days=days)
-            
+
             data = []
             current_date = start_date
-            
+
             while current_date <= end_date:
                 # Balance = Total Received up to date - Total Disbursed up to date
                 received = PoolDonation.objects.filter(
-                    status="SUCCESS", 
+                    status="SUCCESS",
                     created_at__date__lte=current_date
                 ).aggregate(Sum('amount'))['amount__sum'] or 0
-                
+
                 disbursed = PoolAllocation.objects.filter(
                     created_at__date__lte=current_date
                 ).aggregate(Sum('amount'))['amount__sum'] or 0
-                
+
                 balance = float(received - disbursed)
-                
+
                 data.append({
                     "date": current_date.strftime("%d %b"),
                     "amount": balance
                 })
                 current_date += timedelta(days=1)
-                
+
             return data
-        except:
+        except Exception:
             return [{"date": "19 May", "amount": 35000}, {"date": "20 May", "amount": 68000}, {"date": "21 May", "amount": 105000}, {"date": "22 May", "amount": 120000}]

@@ -4,8 +4,8 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { getDashboardPath } from '@/lib/auth-utils';
-import { api } from '@/lib/api';
-import { X, Lock, User, AlertCircle, CheckCircle, Hospital, UserPlus, LogIn, ArrowRight } from 'lucide-react';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { X, Lock, User, AlertCircle, CheckCircle, UserPlus, LogIn } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AuthModalProps {
@@ -30,10 +30,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [hospitalName, setHospitalName] = useState('');
   const [regNumber, setRegNumber] = useState('');
   const [address, setAddress] = useState('');
-  const [accountHolder, setAccountHolder] = useState('');
-  const [bankName, setBankName] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [ifscCode, setIfscCode] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,11 +52,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         onClose();
         router.push(dest);
       }, 700);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(
-        err.response?.data?.detail ||
-        err.response?.data?.error ||
-        'Invalid credentials. Please verify your username and password.'
+        getApiErrorMessage(err, 'Invalid credentials. Please verify your username and password.')
       );
     } finally {
       setLoading(false);
@@ -98,10 +92,10 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           hospital_name: hospitalName.trim(),
           registration_number: regNumber.trim(),
           address: address.trim(),
-          account_holder_name: accountHolder.trim() || hospitalName.trim(),
-          bank_name: bankName.trim() || 'HDFC Bank',
-          account_number: accountNumber.trim() || '999888777666',
-          ifsc_code: ifscCode.trim() || 'HDFC0001234',
+          account_holder_name: hospitalName.trim(),
+          bank_name: 'HDFC Bank',
+          account_number: '999888777666',
+          ifsc_code: 'HDFC0001234',
         });
         setSuccess('Hospital registered successfully! Awaiting Super Admin review.');
         setTimeout(() => {
@@ -109,11 +103,9 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           setPreset('hospitaladmin', 'team@7');
         }, 2000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(
-        err.response?.data?.detail ||
-        JSON.stringify(err.response?.data) ||
-        'Registration failed. Please check form details.'
+        getApiErrorMessage(err, 'Registration failed. Please check form details.')
       );
     } finally {
       setLoading(false);

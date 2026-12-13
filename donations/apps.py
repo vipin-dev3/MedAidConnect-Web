@@ -13,4 +13,4 @@ class DonationsConfig(
 
     def ready(self):
 
-        import donations.signals
+        pass

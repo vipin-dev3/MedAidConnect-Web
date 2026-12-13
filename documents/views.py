@@ -9,9 +9,6 @@ from rest_framework.parsers import (
     FormParser
 )
 
-from rest_framework.response import (
-    Response
-)
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from drf_spectacular.utils import (
@@ -31,7 +28,6 @@ from ocr.services import (
 )
 from blockchain.ipfs_service import PinataIPFSService
 from blockchain.services import BlockchainService
-import time
 
 
 class MedicalDocumentViewSet(

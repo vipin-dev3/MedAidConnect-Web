@@ -89,14 +89,14 @@ class HospitalSerializer(
         from donations.models import EmergencyDonation
         from funds.models import FundRelease
         from pool.models import PoolAllocation
-        
+
         direct_total = EmergencyDonation.objects.filter(
-            hospital=obj, 
+            hospital=obj,
             status="SUCCESS"
         ).aggregate(total=Sum('amount'))['total'] or 0
-        
+
         pool_release_total = FundRelease.objects.filter(
-            hospital=obj, 
+            hospital=obj,
             status="SUCCESS"
         ).aggregate(total=Sum('amount'))['total'] or 0
 
@@ -104,5 +104,5 @@ class HospitalSerializer(
             hospital=obj,
             status="SUCCESS"
         ).aggregate(total=Sum('amount'))['total'] or 0
-        
+
         return float(direct_total + pool_release_total + pool_alloc_total)

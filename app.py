@@ -9,7 +9,7 @@ import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 django.setup()
 
-from core.wsgi import application as app
+from core.wsgi import application as app  # noqa: E402
 
 # Alias for both `app` and `application`
 application = app

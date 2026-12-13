@@ -12,7 +12,7 @@ class NotificationTests(APITestCase):
         self.donor1 = User.objects.create_user(username="donor1", password="password123", role="DONOR")
         self.donor2 = User.objects.create_user(username="donor2", password="password123", role="DONOR")
         self.hospital = User.objects.create_user(username="hosp", password="password123", role="HOSPITAL_ADMIN")
-        
+
         self.list_url = reverse('notifications-list')
         self.broadcast_url = reverse('notifications-broadcast')
 

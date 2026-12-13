@@ -1,5 +1,4 @@
 import hashlib
-import os
 import time
 import logging
 from django.utils import timezone
@@ -16,8 +15,6 @@ from .parser import (
     extract_amount,
     extract_diagnosis,
     extract_registration_number,
-    extract_date,
-    calculate_score,
     normalize_ocr_text
 )
 
@@ -38,7 +35,7 @@ def run_ocr(medical_document):
     file_path = medical_document.file.path
     emergency = medical_document.emergency_request
     start_time = time.time()
-    
+
     # 1. Duplicate Detection
     file_hash = get_file_hash(file_path)
     is_duplicate = OCRResult.objects.filter(file_hash=file_hash).exclude(document=medical_document).exists()
@@ -46,12 +43,12 @@ def run_ocr(medical_document):
     try:
         # Step 1: Preprocessing
         processed_image = ImagePreprocessor.process(file_path)
-        
+
         # Step 2: Extraction (EasyOCR)
         blocks, ocr_confidence = TextExtractor.extract(processed_image)
         full_text = " ".join([b['text'] for b in blocks])
         logger.info(f"Full Extracted Text: {full_text[:500]}...") # Log first 500 chars
-        
+
         # Step 3: Parsing (Regex)
         ocr_data = {
             "hospital_name": extract_hospital_name(full_text, target_hospital=emergency.hospital.name),
@@ -63,41 +60,42 @@ def run_ocr(medical_document):
             "bill_amount": extract_amount(full_text),
             "confidence": ocr_confidence
         }
-        
+
         # Step 4: Database Validation
         db_validation = VerificationService.validate_against_db(ocr_data)
-        
+
         # Step 5: Signature Verification with Dynamic ROI
         doctor_id = None
         if db_validation["doctor_verified"]:
             from hospitals.models import Doctor
             doc = Doctor.objects.filter(registration_number__iexact=ocr_data["registration_no"]).first()
-            if doc: doctor_id = doc.id
-        
+            if doc:
+                doctor_id = doc.id
+
         if not doctor_id and emergency.doctor:
             doctor_id = emergency.doctor.id
-            
+
         sig_results = {"score": 0, "status": "Not Detected"}
         signatory_results = {"score": 0, "status": "Not Detected"}
-        
+
         if doctor_id:
             # ROI Strategy: Identify potential signature areas
             h, w = processed_image.shape[:2]
-            
+
             for b in blocks:
                 norm_block = normalize_ocr_text(b['text'])
-                
+
                 # Check for Doctor Signature
                 if any(label in norm_block for label in ['signature', 'sign']):
                     y_coords = [point[1] for point in b['bbox']]
                     x_coords = [point[0] for point in b['bbox']]
                     y_min, y_max = min(y_coords), max(y_coords)
                     x_min, x_max = min(x_coords), max(x_coords)
-                    
+
                     r_y_start, r_y_end = max(0, y_min - 200), min(h, y_max + 200)
                     r_x_start, r_x_end = max(0, x_min - 200), min(w, x_max + 500)
                     roi = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
-                    
+
                     res = SignatureVerifier.verify(roi, doctor_id)
                     if res["status"] == "Verified":
                         sig_results = res
@@ -108,11 +106,11 @@ def run_ocr(medical_document):
                     x_coords = [point[0] for point in b['bbox']]
                     y_min, y_max = min(y_coords), max(y_coords)
                     x_min, x_max = min(x_coords), max(x_coords)
-                    
+
                     r_y_start, r_y_end = max(0, y_min - 250), min(h, y_max + 250)
                     r_x_start, r_x_end = max(0, x_min - 200), min(w, x_max + 400)
                     roi = processed_image[r_y_start:r_y_end, r_x_start:r_x_end]
-                    
+
                     if SignatureVerifier.verify_presence(roi):
                         signatory_results = {"score": 100, "status": "Verified"}
 
@@ -122,7 +120,7 @@ def run_ocr(medical_document):
         overall_score = (ocr_confidence * 0.4) + (db_score * 0.2) + (sig_results["score"] * 0.2) + (signatory_results["score"] * 0.2)
 
         processing_time = time.time() - start_time
-        
+
         # Logging
         logger.info(f"OCR Complete: Time={processing_time:.2f}s, Conf={ocr_confidence}%, Sig={sig_results['score']}%, Signatory={signatory_results['score']}%")
 
@@ -136,7 +134,7 @@ def run_ocr(medical_document):
                 "signatory": signatory_results["status"] == "Verified"
             }
         }
-        
+
         fraud = detect_fraud(
             text=full_text,
             patient_name=ocr_data["patient_name"],
@@ -206,7 +204,7 @@ def evaluate_emergency_verification(emergency):
 
     # Support for Combined Document
     is_combined = "COMBINED_DOCUMENT" in uploaded_types
-    
+
     if not is_combined and not mandatory_types.issubset(uploaded_types):
         if emergency.status == "PENDING":
             emergency.status = "OCR_PROCESSING"

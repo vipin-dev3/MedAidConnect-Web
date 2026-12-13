@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { isAxiosError } from 'axios';
 
 const getApiBaseUrl = () => {
   const raw = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
@@ -7,6 +7,17 @@ const getApiBaseUrl = () => {
 };
 
 export const API_BASE_URL = getApiBaseUrl();
+
+export function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as Record<string, unknown> | undefined;
+    if (typeof data?.detail === 'string') return data.detail;
+    if (typeof data?.error === 'string') return data.error;
+    if (data && Object.keys(data).length > 0) return JSON.stringify(data);
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -41,7 +52,7 @@ api.interceptors.response.use(
             localStorage.setItem('mac_access_token', data.access);
             originalRequest.headers.Authorization = `Bearer ${data.access}`;
             return api(originalRequest);
-          } catch (refreshErr) {
+          } catch {
             localStorage.removeItem('mac_access_token');
             localStorage.removeItem('mac_refresh_token');
             localStorage.removeItem('mac_user');

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
-import { PoolStatus } from '@/types';
+import { PoolStatus, RazorpayPaymentResponse } from '@/types';
 import { Shield, Activity, CheckCircle2, Heart } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/context/AuthContext';
@@ -18,18 +18,30 @@ export default function PoolSection() {
 
   const presets = [1000, 2000, 5000, 10000];
 
-  useEffect(() => {
-    fetchPoolStatus();
-  }, []);
-
-  const fetchPoolStatus = async () => {
+  const fetchPoolStatus = useCallback(async () => {
     try {
       const res = await api.get('/pool/status/');
       setStatus(res.data);
     } catch (err) {
       console.error('Failed to load pool status:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await api.get('/pool/status/');
+        if (active) setStatus(res.data);
+      } catch (err) {
+        console.error('Failed to load pool status:', err);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handlePreset = (val: number) => {
     setAmount(val);
@@ -73,7 +85,7 @@ export default function PoolSection() {
         theme: {
           color: '#d4a017',
         },
-        handler: async function (response: any) {
+        handler: async function (response: RazorpayPaymentResponse) {
           try {
             await api.post('/verify-payment/', {
               razorpay_order_id: response.razorpay_order_id,
@@ -90,7 +102,7 @@ export default function PoolSection() {
               origin: { y: 0.6 },
             });
 
-            fetchPoolStatus();
+            void fetchPoolStatus();
           } catch (verifyErr) {
             console.error('Payment verification failed:', verifyErr);
           }
@@ -100,8 +112,8 @@ export default function PoolSection() {
       // Load Razorpay dynamically if not already loaded
       if (typeof window !== 'undefined') {
         const loadScript = () => {
-          return new Promise((resolve) => {
-            if ((window as any).Razorpay) {
+          return new Promise<boolean>((resolve) => {
+            if (window.Razorpay) {
               resolve(true);
               return;
             }
@@ -113,8 +125,10 @@ export default function PoolSection() {
         };
 
         await loadScript();
-        const rzp = new (window as any).Razorpay(options);
-        rzp.open();
+        if (window.Razorpay) {
+          const rzp = new window.Razorpay(options);
+          rzp.open();
+        }
       }
     } catch (err) {
       console.error('Payment initiation error:', err);

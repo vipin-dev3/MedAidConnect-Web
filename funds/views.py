@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework import status
 from .models import FundRelease
-from pool.models import EmergencyPool, PoolAllocation
+from pool.models import PoolAllocation
 from emergency.models import EmergencyRequest
 from donations.models import EmergencyDonation
 from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
@@ -16,12 +16,12 @@ class PlatformTransparencyStatsView(APIView):
     def get(self, request):
         total_disbursed = FundRelease.objects.aggregate(total=Sum("amount"))["total"] or 0
         total_allocated = PoolAllocation.objects.aggregate(total=Sum("amount"))["total"] or 0
-        
+
         latest_releases = FundRelease.objects.all().order_by("-created_at")[:5]
         latest_allocations = PoolAllocation.objects.all().order_by("-created_at")[:5]
-        
+
         ledger_data = []
-        
+
         # 1. Add final payouts
         for r in latest_releases:
             ledger_data.append({
@@ -32,7 +32,7 @@ class PlatformTransparencyStatsView(APIView):
                 "type": "PAYOUT",
                 "blockchain_hash": r.blockchain_hash
             })
-            
+
         # 2. Add pool allocations
         for a in latest_allocations:
             ledger_data.append({
@@ -94,18 +94,18 @@ class HospitalPaymentsHubView(APIView):
         Includes Pool Fund Releases, Manual Pool Allocations, and Direct Emergency Donations.
         """
         hospital = request.user.hospital
-        
+
         # 1. Get Pool Fund Releases (Final payouts)
         releases = FundRelease.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
-        
+
         # 2. Get Direct Case Donations
         direct_donations = EmergencyDonation.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
 
         # 3. Get Pool Allocations (Committed from global pool)
         allocations = PoolAllocation.objects.filter(hospital=hospital, status="SUCCESS").order_by("-created_at")
-        
+
         data = []
-        
+
         # Add Releases to data
         for p in releases:
             data.append({
@@ -116,7 +116,7 @@ class HospitalPaymentsHubView(APIView):
                 "blockchain_hash": p.blockchain_hash,
                 "type": "POOL_RELEASE"
             })
-            
+
         # Add Direct Donations to data
         for d in direct_donations:
             data.append({
@@ -138,5 +138,5 @@ class HospitalPaymentsHubView(APIView):
                 "blockchain_hash": a.blockchain_hash,
                 "type": "POOL_ALLOCATION"
             })
-            
+
         return Response(data)

@@ -14,7 +14,7 @@ class AuthTests(APITestCase):
         self.register_url = reverse('register')
         self.login_url = reverse('token_obtain_pair')
         self.profile_url = reverse('profile')
-        
+
         self.user_data = {
             "username": "testuser",
             "email": "test@example.com",
@@ -74,7 +74,7 @@ class AdminRevenueStatsViewTest(APITestCase):
             password="password123",
             role="HOSPITAL_ADMIN"
         )
-        
+
         self.hospital = Hospital.objects.create(
             user=self.hospital_admin,
             name="Test Hospital",
@@ -83,7 +83,7 @@ class AdminRevenueStatsViewTest(APITestCase):
             contact_email="test@hospital.com",
             contact_phone="1234567890"
         )
-        
+
         self.emergency = EmergencyRequest.objects.create(
             hospital=self.hospital,
             patient_name="Test Patient",
@@ -91,14 +91,14 @@ class AdminRevenueStatsViewTest(APITestCase):
             description="Test Description",
             amount_needed=Decimal("1000.00")
         )
-        
+
         # Create some donations
         PoolDonation.objects.create(donor=self.donor, amount=Decimal("500.00"), status="SUCCESS")
         EmergencyDonation.objects.create(
-            donor=self.donor, 
-            emergency=self.emergency, 
-            hospital=self.hospital, 
-            amount=Decimal("1200.00"), 
+            donor=self.donor,
+            emergency=self.emergency,
+            hospital=self.hospital,
+            amount=Decimal("1200.00"),
             status="SUCCESS"
         )
 
@@ -115,3 +115,11 @@ class AdminRevenueStatsViewTest(APITestCase):
         self.client.force_authenticate(user=self.donor)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_get_admin_kpis_as_super_admin(self):
+        self.client.force_authenticate(user=self.super_admin)
+        response = self.client.get(reverse('admin-kpis'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('active_cases', response.data)
+        self.assertIn('total_donors', response.data)
+        self.assertEqual(response.data['total_donors'], 1)

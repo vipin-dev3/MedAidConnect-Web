@@ -42,7 +42,7 @@ class NotificationViewSet(viewsets.ModelViewSet):
             Notification(user=user, title=title, message=message)
             for user in users
         ]
-        
+
         Notification.objects.bulk_create(notifications)
-        
+
         return Response({"status": "success", "sent_to": users.count()})

@@ -1,6 +1,6 @@
 from django.test import TestCase
 from .services import BlockchainService
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 class BlockchainServiceTest(TestCase):
     def setUp(self):
@@ -22,7 +22,7 @@ class BlockchainServiceTest(TestCase):
         from accounts.models import User
         from donations.models import PoolDonation
         from decimal import Decimal
-        
+
         user = User.objects.create_user(username="test_donor", password="password123")
         PoolDonation.objects.create(
             donor=user,
@@ -30,7 +30,7 @@ class BlockchainServiceTest(TestCase):
             status="SUCCESS",
             blockchain_hash="0x123"
         )
-        
+
         logs = self.service.get_blockchain_logs()
         self.assertEqual(len(logs), 1)
         self.assertEqual(logs[0]['donor'], "test_donor")

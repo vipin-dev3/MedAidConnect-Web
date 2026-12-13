@@ -11,7 +11,6 @@ from .serializers import EmergencyRequestSerializer
 from accounts.permissions import IsHospitalAdmin, IsSuperAdmin, IsReviewAdmin
 from rest_framework.exceptions import ValidationError
 from donations.models import EmergencyDonation
-from notifications.models import Notification
 from notifications.services import send_notification
 
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -24,7 +23,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return EmergencyRequest.objects.filter(status="APPROVED")
-        
+
         role = getattr(user, 'role', 'DONOR')
         queryset = EmergencyRequest.objects.all()
 
@@ -33,7 +32,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         elif role not in ["REVIEW_ADMIN", "SUPER_ADMIN"]:
             # For Donors and public: show approved AND funded (success stories)
             queryset = queryset.filter(status__in=["APPROVED", "FUNDED"])
-            
+
         requested_status = self.request.query_params.get("status")
         if requested_status:
             # If status=APPROVED is requested, also include FUNDED cases as they are also verified
@@ -41,7 +40,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(status__in=["APPROVED", "FUNDED"])
             else:
                 queryset = queryset.filter(status=requested_status)
-        
+
         return queryset.order_by("-created_at")
 
     def perform_create(self, serializer):
@@ -69,7 +68,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         emergency = self.get_object()
-        
+
         # Admin Override Logic: Update fields if provided manually
         overrides = {
             "patient_name": request.data.get("patient_name"),
@@ -79,13 +78,14 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         }
 
         update_fields = ["status", "ai_verified", "verification_score", "review_required", "reviewed_by", "reviewed_at", "rejection_reason", "updated_at"]
-        
+
         for field, value in overrides.items():
             if value is not None and value != "":
                 if field == "amount_needed":
                     try:
                         setattr(emergency, field, Decimal(str(value)))
-                    except: continue
+                    except Exception:
+                        continue
                 else:
                     setattr(emergency, field, value)
                 if field not in update_fields:
@@ -106,7 +106,8 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         if new_score is not None:
             try:
                 emergency.verification_score = int(new_score)
-            except: pass
+            except Exception:
+                pass
 
         emergency.status = EmergencyRequest.Status.APPROVED
         emergency.ai_verified = True # Once human approved, it is verified
@@ -114,7 +115,7 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
         emergency.reviewed_by = request.user
         emergency.reviewed_at = timezone.now()
         emergency.rejection_reason = ""
-        
+
         emergency.save(update_fields=update_fields)
 
         # Record manual verification on blockchain
@@ -129,7 +130,8 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
                 result="APPROVED",
                 reviewer_name=request.user.username
             )
-        except: pass
+        except Exception:
+            pass
 
         # Real-time alert to Hospital
         if hasattr(emergency.hospital, 'user'):
@@ -179,7 +181,8 @@ class EmergencyRequestViewSet(viewsets.ModelViewSet):
                 result="REJECTED",
                 reviewer_name=request.user.username
             )
-        except: pass
+        except Exception:
+            pass
 
         return Response(self.get_serializer(emergency).data)
 
@@ -194,18 +197,18 @@ class EmergencySettlementView(APIView):
         """
         import logging
         logger = logging.getLogger(__name__)
-        
+
         try:
             emergency = EmergencyRequest.objects.get(id=pk, hospital=request.user.hospital)
             summary = request.data.get("treatment_summary")
             thank_you = request.data.get("thank_you_note", "")
             recovery_img = request.FILES.get("recovery_image")
-            
+
             # Robust extraction of extra_expenses
             raw_extra = request.data.get("extra_expenses", 0)
             try:
                 extra = Decimal(str(raw_extra))
-            except:
+            except Exception:
                 extra = Decimal("0.00")
 
             if not summary:
@@ -226,7 +229,7 @@ class EmergencySettlementView(APIView):
             User = get_user_model()
             donor_users = User.objects.filter(
                 id__in=EmergencyDonation.objects.filter(
-                    emergency=emergency, 
+                    emergency=emergency,
                     status="SUCCESS"
                 ).values_list('donor', flat=True).distinct()
             )
@@ -234,7 +237,7 @@ class EmergencySettlementView(APIView):
             # Send personalized impact messages with rich metadata
             try:
                 recovery_image_url = request.build_absolute_uri(emergency.recovery_image.url) if emergency.recovery_image else None
-            except:
+            except Exception:
                 recovery_image_url = None
 
             extra_payload = {

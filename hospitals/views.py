@@ -69,13 +69,13 @@ class HospitalViewSet(viewsets.ModelViewSet):
         """
         if not hasattr(request.user, 'hospital'):
             return Response({"error": "No linked hospital profile"}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         hospital = request.user.hospital
         serializer = self.get_serializer(hospital)
-        
+
         from emergency.models import EmergencyRequest
         emergencies = EmergencyRequest.objects.filter(hospital=hospital)
-        
+
         return Response({
             "active_cases": emergencies.filter(status__in=["PENDING", "APPROVED", "UNDER_REVIEW"]).count(),
             "total_raised": serializer.data['total_received'], # Use the robust Profile math

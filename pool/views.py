@@ -22,7 +22,7 @@ class PoolStatusView(APIView):
                 total_disbursed=0,
                 max_capacity=2000000,
             )
-        
+
         return Response({
             "current_balance": pool.current_balance,
             "total_received": pool.total_received,
@@ -50,7 +50,7 @@ class AllocatePoolFundsView(APIView):
                     return Response({"error": "Insufficient pool balance"}, status=400)
 
                 emergency = EmergencyRequest.objects.select_for_update().get(id=emergency_id)
-                
+
                 # 2. Pool Balance Update
                 pool.current_balance -= amount
                 pool.total_disbursed += amount
@@ -59,7 +59,7 @@ class AllocatePoolFundsView(APIView):
                 # 3. Emergency Raised Update
                 emergency.amount_pool += amount
                 emergency.amount_raised = emergency.amount_direct + emergency.amount_pool
-                
+
                 if emergency.amount_raised >= emergency.amount_needed:
                     emergency.status = EmergencyRequest.Status.FUNDED
                     emergency.funded_at = timezone.now()

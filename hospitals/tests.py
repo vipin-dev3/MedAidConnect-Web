@@ -11,7 +11,7 @@ User = get_user_model()
 class HospitalRegistrationTests(APITestCase):
     def setUp(self):
         self.url = reverse('register-hospital')
-        
+
     def generate_dummy_image(self):
         file = io.BytesIO()
         image = Image.new('RGB', (100, 100))

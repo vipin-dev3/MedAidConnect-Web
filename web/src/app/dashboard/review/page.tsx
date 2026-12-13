@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
@@ -11,11 +11,6 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  FileCheck2,
-  AlertTriangle,
-  Activity,
-  Building2,
-  Search,
 } from 'lucide-react';
 
 function ReviewDashboardContent() {
@@ -24,7 +19,6 @@ function ReviewDashboardContent() {
   const activeTab = searchParams.get('tab') || 'queue';
 
   const [allCases, setAllCases] = useState<Emergency[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Approve / Reject modal state
   const [selectedCase, setSelectedCase] = useState<Emergency | null>(null);
@@ -34,21 +28,31 @@ function ReviewDashboardContent() {
   const [processing, setProcessing] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
 
-  useEffect(() => {
-    fetchReviewData();
-  }, [user]);
-
-  const fetchReviewData = async () => {
+  const fetchReviewData = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await api.get('/emergencies/');
       setAllCases(res.data);
     } catch (err) {
       console.error('Failed to load review queue:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await api.get('/emergencies/');
+        if (active) setAllCases(res.data);
+      } catch (err) {
+        console.error('Failed to load review queue:', err);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const pendingCases = allCases.filter((c) => c.status === 'PENDING' || c.status === 'UNDER_REVIEW');
   const approvedCases = allCases.filter((c) => c.status === 'APPROVED' || c.status === 'FUNDED');
@@ -64,9 +68,9 @@ function ReviewDashboardContent() {
       setActionMessage(`Case for ${selectedCase.patient_name} approved and published to the public feed.`);
       setSelectedCase(null);
       setActionType(null);
-      fetchReviewData();
+      void fetchReviewData();
       setTimeout(() => setActionMessage(''), 4000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Approval failed:', err);
     } finally {
       setProcessing(false);
@@ -83,9 +87,9 @@ function ReviewDashboardContent() {
       setActionMessage(`Case for ${selectedCase.patient_name} rejected.`);
       setSelectedCase(null);
       setActionType(null);
-      fetchReviewData();
+      void fetchReviewData();
       setTimeout(() => setActionMessage(''), 4000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Rejection failed:', err);
     } finally {
       setProcessing(false);

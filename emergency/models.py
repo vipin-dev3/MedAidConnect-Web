@@ -43,10 +43,10 @@ class EmergencyRequest(BaseModel):
 
     # Step 8: Verification Database
     doctor = models.ForeignKey(
-        Doctor, 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True, 
+        Doctor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="emergency_requests"
     )
 

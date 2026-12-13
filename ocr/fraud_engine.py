@@ -1,4 +1,3 @@
-import hashlib
 import difflib
 
 def detect_fraud(
@@ -18,7 +17,7 @@ def detect_fraud(
     """
     score = 0
     reasons = []
-    
+
     # OCR Engine Confidence Multiplier
     # If the engine itself is unsure, we reduce the penalty weight of missing labels
     confidence_factor = 1.0 if ocr_confidence > 70 else 0.5
@@ -27,17 +26,17 @@ def detect_fraud(
     if not hospital_name:
         score += int(25 * confidence_factor)
         reasons.append("Hospital branding not detected on document.")
-    
+
     if not doctor_name:
         score += int(15 * confidence_factor)
         reasons.append("Physician name not detected.")
-    
+
     # Signature Check
     signatures = form_data.get('signatures', {}) if form_data else {}
     if not signatures.get("doctor"):
         score += 20
         reasons.append("Doctor signature not detected in required area.")
-    
+
     if not signatures.get("signatory"):
         score += 15
         reasons.append("Authorized signatory stamp/signature missing.")
@@ -56,16 +55,16 @@ def detect_fraud(
                 score += 30
                 ocr_mismatch = True
                 reasons.append(f"NAME MISMATCH: Form says '{form_data.get('patient_name')}', Document says '{patient_name}' (Fuzzy Match: {int(ratio*100)}%)")
-        
+
         # Check Amount Mismatch (Proportional Buffer)
         if amount and form_data.get('amount_needed'):
             try:
                 form_amt = float(form_data.get('amount_needed'))
                 ocr_amt = float(amount)
-                
+
                 # Dynamic Buffer: 5% or 100 rupees, whichever is higher
                 buffer = max(100.0, form_amt * 0.05)
-                
+
                 if ocr_amt < form_amt - buffer:
                     # Penalize only if document amount is lower than requested
                     score += 25
@@ -80,7 +79,7 @@ def detect_fraud(
     # 3. Duplicate Report Detection
     is_duplicate = form_data.get('is_duplicate', False) if form_data else False
     if is_duplicate:
-        score += 100 
+        score += 100
         reasons.append("CRITICAL: This document has been used for another case previously.")
 
     # 4. Content Density Check

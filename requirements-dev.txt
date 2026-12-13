@@ -1,7 +1,7 @@
 -r requirements.txt
 
 # Testing, Coverage, Linting & Security Scanning
-coverage==7.10.6
-ruff==0.14.10
-pip-audit==2.9.0
-pre-commit==4.3.0
+coverage==7.18.0
+ruff==0.17.7
+pip-audit==2.10.1
+pre-commit==4.7.0

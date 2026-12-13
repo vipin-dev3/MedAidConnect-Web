@@ -1,11 +1,19 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
-import { PoolStatus, BlockchainLog, Emergency } from '@/types';
+import { api, getApiErrorMessage } from '@/lib/api';
+import {
+  PoolStatus,
+  BlockchainLog,
+  Emergency,
+  AdminRevenueStats,
+  AdminKPIStats,
+  AdminUserRecord,
+  HospitalRecord,
+} from '@/types';
 import {
   ShieldAlert,
   Users,
@@ -13,13 +21,8 @@ import {
   Coins,
   Send,
   CheckCircle,
-  XCircle,
-  Hash,
-  Activity,
   Heart,
-  MessageSquare,
   Search,
-  Filter,
 } from 'lucide-react';
 
 function SuperAdminDashboardContent() {
@@ -27,15 +30,13 @@ function SuperAdminDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
 
-  const [revenueStats, setRevenueStats] = useState<any>(null);
-  const [kpis, setKpis] = useState<any>(null);
+  const [revenueStats, setRevenueStats] = useState<AdminRevenueStats | null>(null);
+  const [kpis, setKpis] = useState<AdminKPIStats | null>(null);
   const [poolStatus, setPoolStatus] = useState<PoolStatus | null>(null);
-  const [usersList, setUsersList] = useState<any[]>([]);
-  const [hospitalsList, setHospitalsList] = useState<any[]>([]);
+  const [usersList, setUsersList] = useState<AdminUserRecord[]>([]);
+  const [hospitalsList, setHospitalsList] = useState<HospitalRecord[]>([]);
   const [blockchainLogs, setBlockchainLogs] = useState<BlockchainLog[]>([]);
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
-  const [feedbacks, setFeedbacks] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Pool Allocation Modal
   const [allocModalOpen, setAllocModalOpen] = useState(false);
@@ -55,14 +56,9 @@ function SuperAdminDashboardContent() {
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
 
-  useEffect(() => {
-    fetchAdminData();
-  }, [user]);
-
-  const fetchAdminData = async () => {
+  const fetchAdminData = useCallback(async () => {
     try {
-      setLoading(true);
-      const [revRes, kpiRes, poolRes, usersRes, hospRes, bchainRes, casesRes, fbRes] = await Promise.allSettled([
+      const [revRes, kpiRes, poolRes, usersRes, hospRes, bchainRes, casesRes] = await Promise.allSettled([
         api.get('/admin/revenue-stats/'),
         api.get('/admin/kpis/'),
         api.get('/pool/status/'),
@@ -70,7 +66,6 @@ function SuperAdminDashboardContent() {
         api.get('/hospitals/'),
         api.get('/blockchain/logs/'),
         api.get('/emergencies/'),
-        api.get('/feedback/'),
       ]);
 
       if (revRes.status === 'fulfilled') setRevenueStats(revRes.value.data);
@@ -80,18 +75,47 @@ function SuperAdminDashboardContent() {
       if (hospRes.status === 'fulfilled') setHospitalsList(hospRes.value.data);
       if (bchainRes.status === 'fulfilled') setBlockchainLogs(bchainRes.value.data);
       if (casesRes.status === 'fulfilled') setEmergencies(casesRes.value.data);
-      if (fbRes.status === 'fulfilled') setFeedbacks(fbRes.value.data);
     } catch (err) {
       console.error('Failed to load superadmin data:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const [revRes, kpiRes, poolRes, usersRes, hospRes, bchainRes, casesRes] = await Promise.allSettled([
+          api.get('/admin/revenue-stats/'),
+          api.get('/admin/kpis/'),
+          api.get('/pool/status/'),
+          api.get('/admin/users/'),
+          api.get('/hospitals/'),
+          api.get('/blockchain/logs/'),
+          api.get('/emergencies/'),
+        ]);
+        if (!active) return;
+        if (revRes.status === 'fulfilled') setRevenueStats(revRes.value.data);
+        if (kpiRes.status === 'fulfilled') setKpis(kpiRes.value.data);
+        if (poolRes.status === 'fulfilled') setPoolStatus(poolRes.value.data);
+        if (usersRes.status === 'fulfilled') setUsersList(usersRes.value.data);
+        if (hospRes.status === 'fulfilled') setHospitalsList(hospRes.value.data);
+        if (bchainRes.status === 'fulfilled') setBlockchainLogs(bchainRes.value.data);
+        if (casesRes.status === 'fulfilled') setEmergencies(casesRes.value.data);
+      } catch (err) {
+        console.error('Failed to load superadmin data:', err);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleApproveHospital = async (id: string) => {
     try {
       await api.post(`/hospitals/${id}/approve/`);
-      fetchAdminData();
+      void fetchAdminData();
     } catch (err) {
       console.error('Failed to approve hospital:', err);
     }
@@ -100,7 +124,7 @@ function SuperAdminDashboardContent() {
   const handleRejectHospital = async (id: string) => {
     try {
       await api.post(`/hospitals/${id}/reject/`, { reason: 'Registration credentials unverified.' });
-      fetchAdminData();
+      void fetchAdminData();
     } catch (err) {
       console.error('Failed to reject hospital:', err);
     }
@@ -120,10 +144,10 @@ function SuperAdminDashboardContent() {
 
       setAllocMessage(`₹${allocAmount} allocated successfully. Hash: ${res.data?.tx_hash}`);
       setAllocModalOpen(false);
-      fetchAdminData();
+      void fetchAdminData();
       setTimeout(() => setAllocMessage(''), 5000);
-    } catch (err: any) {
-      setAllocMessage(err.response?.data?.error || 'Allocation failed.');
+    } catch (err: unknown) {
+      setAllocMessage(getApiErrorMessage(err, 'Allocation failed.'));
     } finally {
       setAllocating(false);
     }

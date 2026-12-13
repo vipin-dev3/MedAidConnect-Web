@@ -3,7 +3,7 @@
 import React from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { ShieldCheck, Lock, Activity, Eye, FileText, CheckCircle2, HeartHandshake } from 'lucide-react';
+import { ShieldCheck, Lock, Eye, FileText, HeartHandshake } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AboutPage() {

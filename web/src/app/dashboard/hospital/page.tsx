@@ -1,25 +1,21 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
-import { Emergency } from '@/types';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { Emergency, HospitalStats, DoctorRecord, NotificationItem } from '@/types';
 import {
   Building2,
   Stethoscope,
   Activity,
   Plus,
   CheckCircle,
-  Clock,
-  AlertCircle,
-  FileText,
   Upload,
   UserPlus,
   Heart,
   Bell,
-  ShieldCheck,
 } from 'lucide-react';
 
 function HospitalDashboardContent() {
@@ -27,11 +23,10 @@ function HospitalDashboardContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
 
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<HospitalStats | null>(null);
   const [cases, setCases] = useState<Emergency[]>([]);
-  const [doctors, setDoctors] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [doctors, setDoctors] = useState<DoctorRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   // New Emergency Modal State
   const [caseModalOpen, setCaseModalOpen] = useState(false);
@@ -60,13 +55,8 @@ function HospitalDashboardContent() {
   const [recoveryImage, setRecoveryImage] = useState<File | null>(null);
   const [settling, setSettling] = useState(false);
 
-  useEffect(() => {
-    fetchHospitalData();
-  }, [user]);
-
-  const fetchHospitalData = async () => {
+  const fetchHospitalData = useCallback(async () => {
     try {
-      setLoading(true);
       const [statsRes, casesRes, docsRes, notifsRes] = await Promise.allSettled([
         api.get('/hospitals/dashboard_stats/'),
         api.get('/emergencies/'),
@@ -80,10 +70,34 @@ function HospitalDashboardContent() {
       if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value.data);
     } catch (err) {
       console.error('Failed to load hospital data:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const [statsRes, casesRes, docsRes, notifsRes] = await Promise.allSettled([
+          api.get('/hospitals/dashboard_stats/'),
+          api.get('/emergencies/'),
+          api.get('/doctors/'),
+          api.get('/notifications/'),
+        ]);
+        if (!active) return;
+        if (statsRes.status === 'fulfilled') setStats(statsRes.value.data);
+        if (casesRes.status === 'fulfilled') setCases(casesRes.value.data);
+        if (docsRes.status === 'fulfilled') setDoctors(docsRes.value.data);
+        if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value.data);
+      } catch (err) {
+        console.error('Failed to load hospital data:', err);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleCreateCase = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,9 +136,9 @@ function HospitalDashboardContent() {
       setNewDisease('');
       setNewAmountNeeded('');
       setMedicalDocFile(null);
-      fetchHospitalData();
-    } catch (err: any) {
-      setCaseError(err.response?.data?.detail || err.response?.data?.error || 'Failed to submit case.');
+      void fetchHospitalData();
+    } catch (err: unknown) {
+      setCaseError(getApiErrorMessage(err, 'Failed to submit case.'));
     } finally {
       setSubmittingCase(false);
     }
@@ -154,9 +168,9 @@ function HospitalDashboardContent() {
       setDocName('');
       setDocRegNum('');
       setDocSigFile(null);
-      fetchHospitalData();
-    } catch (err: any) {
-      setDocError(err.response?.data?.signature_image?.[0] || 'Failed to register doctor.');
+      void fetchHospitalData();
+    } catch (err: unknown) {
+      setDocError(getApiErrorMessage(err, 'Failed to register doctor.'));
     } finally {
       setSubmittingDoc(false);
     }
@@ -184,8 +198,8 @@ function HospitalDashboardContent() {
       setTreatmentSummary('');
       setThankYouNote('');
       setRecoveryImage(null);
-      fetchHospitalData();
-    } catch (err: any) {
+      void fetchHospitalData();
+    } catch (err: unknown) {
       console.error('Settlement error:', err);
     } finally {
       setSettling(false);

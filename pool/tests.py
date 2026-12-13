@@ -12,12 +12,12 @@ User = get_user_model()
 class PoolAllocationTests(APITestCase):
     def setUp(self):
         self.super_admin = User.objects.create_user(username="admin", password="password123", role="SUPER_ADMIN")
-        
+
         self.hosp_user = User.objects.create_user(username="hosp_user", password="password123", role="HOSPITAL_ADMIN")
         self.hospital = Hospital.objects.create(
             user=self.hosp_user,
-            name="Health Center", 
-            registration_number="HC001", 
+            name="Health Center",
+            registration_number="HC001",
             verified=True
         )
         self.emergency = EmergencyRequest.objects.create(
@@ -38,10 +38,10 @@ class PoolAllocationTests(APITestCase):
         }
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
+
         self.pool.refresh_from_db()
         self.emergency.refresh_from_db()
-        
+
         self.assertEqual(self.pool.current_balance, Decimal("4000.00"))
         self.assertEqual(self.emergency.amount_pool, Decimal("1000.00"))
         self.assertEqual(self.emergency.status, "FUNDED")
@@ -50,7 +50,7 @@ class PoolAllocationTests(APITestCase):
     def test_insufficient_pool_fails(self):
         self.pool.current_balance = Decimal("100.00")
         self.pool.save()
-        
+
         self.client.force_authenticate(user=self.super_admin)
         data = {
             "emergency_id": str(self.emergency.id),

@@ -4,7 +4,6 @@ from rest_framework.test import APITestCase
 from django.contrib.auth import get_user_model
 from hospitals.models import Hospital
 from .models import EmergencyRequest
-from decimal import Decimal
 
 User = get_user_model()
 

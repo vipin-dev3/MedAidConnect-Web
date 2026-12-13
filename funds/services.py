@@ -12,7 +12,7 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
     """
     # Ensure amount is a Decimal for arithmetic consistency with model fields
     amount_val = Decimal(str(amount))
-    
+
     with transaction.atomic():
         pool = EmergencyPool.objects.select_for_update().first()
         if not pool or pool.current_balance < amount_val:
@@ -44,10 +44,10 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
         # 2. Update Emergency Progress
         emergency.amount_released += amount_val
         emergency.amount_pool += amount_val # Funds from pool contribute to amount_pool
-        
+
         # Total raised is the sum of direct donor contributions and pool allocations
         emergency.amount_raised = emergency.amount_direct + emergency.amount_pool
-        
+
         if emergency.amount_released >= emergency.amount_needed:
             emergency.status = "FUNDED"
             emergency.amount_raised = emergency.amount_needed
@@ -87,5 +87,5 @@ def disburse_funds_to_hospital(emergency, amount, released_by=None):
             },
             blockchain_hash=tx_hash
         )
-        
+
         return release, None

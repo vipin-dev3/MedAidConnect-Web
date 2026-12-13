@@ -22,7 +22,7 @@ def send_notification(user, title, message, extra_data=None):
     try:
         channel_layer = get_channel_layer()
         payload = {
-            "type": "send_notification", 
+            "type": "send_notification",
             "title": title,
             "message": message,
             "created_at": str(notification.created_at)
@@ -36,5 +36,5 @@ def send_notification(user, title, message, extra_data=None):
         )
     except Exception as e:
         print(f"WebSocket Push Error: {e}")
-        
+
     return notification

@@ -8,7 +8,7 @@ from hospitals.models import Doctor
 from documents.models import MedicalDocument
 from accounts.permissions import IsSuperAdmin, IsHospitalAdmin
 from .models import OCRResult
-from .serializers import OCRResultSerializer, OCRResultSummarySerializer
+from .serializers import OCRResultSerializer
 from .preprocessing import ImagePreprocessor
 from .extraction import TextExtractor
 from .signature import SignatureVerifier
@@ -67,7 +67,7 @@ class VerifyDocumentView(APIView):
         # 2. Extraction (EasyOCR)
         blocks, ocr_confidence = TextExtractor.extract(processed_image)
         full_text = " ".join([b['text'] for b in blocks])
-        
+
         ocr_data = {
             "hospital_name": extract_hospital_name(full_text),
             "patient_name": extract_patient_name(full_text),
@@ -96,9 +96,9 @@ class VerifyDocumentView(APIView):
             confidence += 40
         if "amount_needed" in ocr_results["matched_fields"]:
             confidence += 20
-        
+
         confidence += int((sig_score / 100) * 40) # Signature Match weight (40%)
-        
+
         # Overall status
         ver_status = "verified" if confidence >= 70 else "needs_review"
         db_score = 100 if ocr_results["ocr_match_percentage"] >= 80 else 50
@@ -119,7 +119,7 @@ class VerifyDocumentView(APIView):
                 }
             }
         )
-        
+
         # Update emergency record
         emergency.doctor = doctor
         emergency.save()

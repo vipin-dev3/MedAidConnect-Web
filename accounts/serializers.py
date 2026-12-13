@@ -141,13 +141,16 @@ class UserProfileSerializer(
     def get_status(self, obj):
         if obj.is_staff or obj.role == User.Role.SUPER_ADMIN:
             return "Admin"
-        
+
         # Calculate rank based on total donated
         pool_total = PoolDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
         emergency_total = EmergencyDonation.objects.filter(donor=obj, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
         total = pool_total + emergency_total
-        
-        if total >= 100000: return "Platinum"
-        if total >= 50000: return "Gold"
-        if total >= 10000: return "Silver"
+
+        if total >= 100000:
+            return "Platinum"
+        if total >= 50000:
+            return "Gold"
+        if total >= 10000:
+            return "Silver"
         return "Active"

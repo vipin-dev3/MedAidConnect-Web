@@ -13,12 +13,12 @@ User = get_user_model()
 class OCRVerificationTests(APITestCase):
     def setUp(self):
         self.reviewer = User.objects.create_user(username="reviewer", password="password123", role="REVIEW_ADMIN")
-        
+
         self.hosp_user = User.objects.create_user(username="hosp_admin", password="password123", role="HOSPITAL_ADMIN")
         self.hospital = Hospital.objects.create(
             user=self.hosp_user,
-            name="Apollo Hospital", 
-            registration_number="HC-001", 
+            name="Apollo Hospital",
+            registration_number="HC-001",
             verified=True
         )
         self.doctor = Doctor.objects.create(hospital=self.hospital, doctor_name="Dr. Smith", registration_number="DR001")
@@ -41,7 +41,7 @@ class OCRVerificationTests(APITestCase):
     def test_fuzzy_name_match_pass(self, mock_sig, mock_extract, mock_preprocess):
         """Test that minor typos in name (Rakesh Kmr) still allow verification."""
         self.client.force_authenticate(user=self.reviewer)
-        
+
         mock_preprocess.return_value = MagicMock()
         mock_extract.return_value = ([
             {'text': 'Hospital: Apollo Hospital', 'confidence': 0.99},
@@ -55,7 +55,7 @@ class OCRVerificationTests(APITestCase):
             "doctor_id": str(self.doctor.id),
             "document_id": str(self.document.id)
         }
-        
+
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Now it should pass as 'verified' due to fuzzy matching
@@ -67,7 +67,7 @@ class OCRVerificationTests(APITestCase):
     def test_robust_registration_number_match(self, mock_sig, mock_extract, mock_preprocess):
         """Test that registration numbers with OCR errors (HC001 vs HC-001) are matched."""
         self.client.force_authenticate(user=self.reviewer)
-        
+
         mock_preprocess.return_value = MagicMock()
         mock_extract.return_value = ([
             {'text': 'Reg No: HC001', 'confidence': 0.95}, # Missing hyphen
@@ -81,7 +81,7 @@ class OCRVerificationTests(APITestCase):
             "doctor_id": str(self.doctor.id),
             "document_id": str(self.document.id)
         }
-        
+
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Should correctly link to the hospital/doctor despite the hyphen mismatch

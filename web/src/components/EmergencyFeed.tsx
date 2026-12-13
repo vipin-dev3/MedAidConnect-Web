@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
-import { Emergency } from '@/types';
+import { Emergency, RazorpayPaymentResponse } from '@/types';
 import { Search, Heart, Hospital, Activity, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from './AuthModal';
@@ -19,11 +19,7 @@ export default function EmergencyFeed() {
   const [donating, setDonating] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  useEffect(() => {
-    fetchEmergencies();
-  }, []);
-
-  const fetchEmergencies = async () => {
+  const fetchEmergencies = useCallback(async () => {
     try {
       const res = await api.get('/emergencies/');
       setEmergencies(res.data);
@@ -32,7 +28,25 @@ export default function EmergencyFeed() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await api.get('/emergencies/');
+        if (active) setEmergencies(res.data);
+      } catch (err) {
+        console.error('Failed to load emergencies:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = emergencies.filter((e) => {
     const matchSearch =
@@ -82,7 +96,7 @@ export default function EmergencyFeed() {
         theme: {
           color: '#d4a017',
         },
-        handler: async function (response: any) {
+        handler: async function (response: RazorpayPaymentResponse) {
           try {
             await api.post('/verify-payment/', {
               razorpay_order_id: response.razorpay_order_id,
@@ -99,15 +113,17 @@ export default function EmergencyFeed() {
             });
 
             setSelectedCase(null);
-            fetchEmergencies();
+            void fetchEmergencies();
           } catch (err) {
             console.error('Donation verification error:', err);
           }
         },
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
+      if (window.Razorpay) {
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      }
     } catch (err) {
       console.error('Failed to initiate donation:', err);
     } finally {

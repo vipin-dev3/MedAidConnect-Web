@@ -11,11 +11,10 @@ from drf_spectacular.utils import extend_schema
 from .models import PoolDonation, EmergencyDonation, PendingDonation
 from .serializers import PoolDonationSerializer, EmergencyDonationSerializer, CreateOrderSerializer
 from .services import create_order, verify_signature
-from accounts.permissions import IsDonor, IsSuperAdmin
+from accounts.permissions import IsDonor
 from accounts.models import User
 from emergency.models import EmergencyRequest
 from pool.models import EmergencyPool
-from blockchain.services import BlockchainService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -46,9 +45,9 @@ class CreateOrderView(APIView):
                     return Response({"error": "Case is not active."}, status=status.HTTP_400_BAD_REQUEST)
             else:
                 emergency = None
-            
+
             order = create_order(amount)
-            
+
             # Record Pending Donation
             PendingDonation.objects.create(
                 donor=request.user,
@@ -75,7 +74,7 @@ class VerifyPaymentView(APIView):
         emergency_id = request.data.get("emergency_id")
         if not all([order_id, payment_id, signature, amount]):
             return Response({"error": "Missing data"}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             decimal_amount = Decimal(str(amount))
             donation_data = None
@@ -118,22 +117,22 @@ class VerifyPaymentView(APIView):
 
             # 2. Verify signature
             verify_signature(order_id, payment_id, signature)
-            
+
             # 3. Create records atomically
             with transaction.atomic():
                 if emergency_id and str(emergency_id).strip():
                     emergency = EmergencyRequest.objects.select_for_update().get(id=emergency_id)
                     actual_donation = EmergencyDonation.objects.create(
-                        donor=request.user, 
-                        emergency=emergency, 
-                        hospital=emergency.hospital, 
-                        amount=decimal_amount, 
+                        donor=request.user,
+                        emergency=emergency,
+                        hospital=emergency.hospital,
+                        amount=decimal_amount,
                         payment_id=payment_id
                     )
                     emergency.amount_direct += decimal_amount
                     emergency.amount_raised = emergency.amount_direct + emergency.amount_pool
                     emergency.save()
-                    
+
                     donation_data = {
                         "id": str(actual_donation.id),
                         "patient_name": emergency.patient_name,
@@ -147,16 +146,17 @@ class VerifyPaymentView(APIView):
                     }
                 else:
                     actual_donation = PoolDonation.objects.create(
-                        donor=request.user, 
-                        amount=decimal_amount, 
+                        donor=request.user,
+                        amount=decimal_amount,
                         payment_id=payment_id
                     )
                     pool = EmergencyPool.objects.select_for_update().first()
-                    if not pool: pool = EmergencyPool.objects.create()
+                    if not pool:
+                        pool = EmergencyPool.objects.create()
                     pool.current_balance += decimal_amount
                     pool.total_received += decimal_amount
                     pool.save()
-                    
+
                     donation_data = {
                         "id": str(actual_donation.id),
                         "patient_name": "Global Emergency Pool",
@@ -168,15 +168,15 @@ class VerifyPaymentView(APIView):
                         "blockchain_transaction_hash": None,
                         "created_at": actual_donation.created_at.isoformat()
                     }
-                
+
                 # Update Pending record status AFTER successful donation creation
                 PendingDonation.objects.filter(razorpay_order_id=order_id).update(
                     status=PendingDonation.Status.SUCCESS,
                     verified=True
                 )
-                    
+
             return Response({
-                "status": "verified", 
+                "status": "verified",
                 "type": "DIRECT" if (emergency_id and str(emergency_id).strip()) else "POOL",
                 "donation": donation_data
             })
@@ -205,10 +205,10 @@ class UnifiedDonationHistoryView(APIView):
     def get(self, request):
         pool_donations = PoolDonation.objects.filter(donor=request.user).order_by("-created_at")
         emergency_donations = EmergencyDonation.objects.filter(donor=request.user).select_related('emergency', 'emergency__hospital').order_by("-created_at")
-        
+
         # Identify order IDs that are already successful to avoid showing them as 'Pending' duplicates
         successful_order_ids = PendingDonation.objects.filter(
-            donor=request.user, 
+            donor=request.user,
             status=PendingDonation.Status.SUCCESS
         ).values_list('razorpay_order_id', flat=True)
 
@@ -224,19 +224,19 @@ class UnifiedDonationHistoryView(APIView):
             history.append({"id": str(d.id), "patient_name": "Global Emergency Pool", "disease": "General Platform Support", "hospital": "MedAidConnect", "amount": float(d.amount), "payment_status": "SUCCESS", "type": "POOL", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
         for d in emergency_donations:
             history.append({"id": str(d.id), "patient_name": d.emergency.patient_name, "disease": d.emergency.disease, "hospital": d.hospital.name, "amount": float(d.amount), "payment_status": "SUCCESS", "type": "EMERGENCY", "blockchain_transaction_hash": d.blockchain_hash, "created_at": d.created_at})
-        
+
         for f in other_attempts:
             name = f.emergency.patient_name if f.emergency else "Global Emergency Pool"
             hosp = f.emergency.hospital.name if f.emergency else "MedAidConnect"
             history.append({
-                "id": str(f.id), 
-                "patient_name": name, 
-                "disease": "Payment Attempt", 
-                "hospital": hosp, 
-                "amount": float(f.amount), 
-                "payment_status": f.status, 
-                "type": "POOL" if not f.emergency else "EMERGENCY", 
-                "blockchain_transaction_hash": None, 
+                "id": str(f.id),
+                "patient_name": name,
+                "disease": "Payment Attempt",
+                "hospital": hosp,
+                "amount": float(f.amount),
+                "payment_status": f.status,
+                "type": "POOL" if not f.emergency else "EMERGENCY",
+                "blockchain_transaction_hash": None,
                 "created_at": f.created_at
             })
 
@@ -247,20 +247,19 @@ class MonthlyDonationChartView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         from django.db.models.functions import ExtractMonth
-        from django.utils import timezone
         import calendar
 
         current_year = timezone.now().year
-        
+
         # Get data for current year
         pool_data = PoolDonation.objects.filter(
-            donor=request.user, 
+            donor=request.user,
             status="SUCCESS",
             created_at__year=current_year
         ).annotate(month=ExtractMonth('created_at')).values('month').annotate(total=Sum('amount')).values('month', 'total')
-        
+
         emergency_data = EmergencyDonation.objects.filter(
-            donor=request.user, 
+            donor=request.user,
             status="SUCCESS",
             created_at__year=current_year
         ).annotate(month=ExtractMonth('created_at')).values('month').annotate(total=Sum('amount')).values('month', 'total')
@@ -289,17 +288,20 @@ class DonorBadgesView(APIView):
         pool_sum = PoolDonation.objects.filter(donor=request.user).aggregate(Sum('amount'))['amount__sum'] or 0
         direct_sum = EmergencyDonation.objects.filter(donor=request.user).aggregate(Sum('amount'))['amount__sum'] or 0
         total = float(pool_sum + direct_sum)
-        
+
         badge = "Bronze"
-        if total >= 50000: badge = "Platinum"
-        elif total >= 10000: badge = "Gold"
-        elif total >= 5000: badge = "Silver"
+        if total >= 50000:
+            badge = "Platinum"
+        elif total >= 10000:
+            badge = "Gold"
+        elif total >= 5000:
+            badge = "Silver"
 
         # 2. Streak Calculation (Consecutive days of donation)
         pool_dates = set(PoolDonation.objects.filter(donor=request.user).values_list('created_at__date', flat=True))
         direct_dates = set(EmergencyDonation.objects.filter(donor=request.user).values_list('created_at__date', flat=True))
         all_dates = sorted(pool_dates.union(direct_dates), reverse=True)
-        
+
         streak = 0
         if all_dates:
             from datetime import date, timedelta
@@ -314,7 +316,7 @@ class DonorBadgesView(APIView):
                         current = d
                     else:
                         break
-        
+
         return Response({
             "badge": badge,
             "total_contributed": total,
@@ -327,19 +329,22 @@ class GlobalLeaderboardView(APIView):
     def get(self, request):
         # 1. Get all donors
         donors = User.objects.filter(role=User.Role.DONOR)
-        
+
         leaderboard = []
         for donor in donors:
             pool_total = PoolDonation.objects.filter(donor=donor, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
             direct_total = EmergencyDonation.objects.filter(donor=donor, status="SUCCESS").aggregate(Sum('amount'))['amount__sum'] or 0
             total = float(pool_total + direct_total)
-            
+
             if total > 0:
                 # Rank logic consistent with DonorBadgesView
                 badge = "Bronze"
-                if total >= 50000: badge = "Platinum"
-                elif total >= 10000: badge = "Gold"
-                elif total >= 5000: badge = "Silver"
+                if total >= 50000:
+                    badge = "Platinum"
+                elif total >= 10000:
+                    badge = "Gold"
+                elif total >= 5000:
+                    badge = "Silver"
 
                 leaderboard.append({
                     "username": donor.username,
@@ -347,10 +352,10 @@ class GlobalLeaderboardView(APIView):
                     "rank": badge,
                     "is_me": donor == request.user
                 })
-        
+
         # 2. Sort by total impact descending
         leaderboard.sort(key=lambda x: x['total_impact'], reverse=True)
-        
+
         return Response(leaderboard[:10])
 
 class PaymentFailedView(APIView):
@@ -367,5 +372,5 @@ class PaymentFailedView(APIView):
             pending.failure_reason = reason
             pending.save()
             logger.warning(f"Payment {status_val}: Order {order_id}, Reason: {reason}")
-        
+
         return Response({"status": "recorded"})

@@ -17,7 +17,7 @@ class PinataIPFSService:
         Returns the IPFS CID (Hash).
         """
         url = f"{cls.PINATA_BASE_URL}/pinning/pinFileToIPFS"
-        
+
         headers = {
             'Authorization': f'Bearer {settings.PINATA_JWT}'
         }

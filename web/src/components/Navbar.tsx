@@ -3,17 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { getDashboardPath, getRoleLabel } from '@/lib/auth-utils';
+import { getDashboardPath } from '@/lib/auth-utils';
 import {
   HeartHandshake,
-  ShieldCheck,
   LogIn,
-  User as UserIcon,
   LogOut,
   Menu,
   X,
   LayoutDashboard,
-  ArrowRight,
 } from 'lucide-react';
 import AuthModal from './AuthModal';
 
@@ -23,7 +20,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const dashboardPath = user ? getDashboardPath(user.role) : '/';
-  const roleName = user ? getRoleLabel(user.role) : '';
 
   return (
     <>

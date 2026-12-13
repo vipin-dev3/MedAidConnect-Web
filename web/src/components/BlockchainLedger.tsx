@@ -1,19 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { BlockchainLog } from '@/types';
-import { ShieldCheck, Hash, ExternalLink, CheckCircle } from 'lucide-react';
+import { ShieldCheck, Hash, CheckCircle } from 'lucide-react';
 
 export default function BlockchainLedger() {
   const [logs, setLogs] = useState<BlockchainLog[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchLogs();
-  }, []);
-
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     try {
       const res = await api.get('/blockchain/logs/');
       setLogs(res.data);
@@ -22,7 +18,25 @@ export default function BlockchainLedger() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await api.get('/blockchain/logs/');
+        if (active) setLogs(res.data);
+      } catch (err) {
+        console.error('Failed to load blockchain logs:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('en-IN', {

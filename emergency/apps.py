@@ -5,4 +5,4 @@ class EmergencyConfig(AppConfig):
     name = 'emergency'
 
     def ready(self):
-        import emergency.signals
+        pass

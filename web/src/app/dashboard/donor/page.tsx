@@ -1,11 +1,18 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import { Emergency, DonorStats } from '@/types';
+import {
+  Emergency,
+  DonorStats,
+  DonationHistoryRow,
+  NotificationItem,
+  FeedbackItem,
+  RazorpayPaymentResponse,
+} from '@/types';
 import confetti from 'canvas-confetti';
 import {
   Heart,
@@ -13,14 +20,9 @@ import {
   Building2,
   Activity,
   CheckCircle,
-  Hash,
-  ExternalLink,
   Bell,
-  MessageSquare,
   Send,
-  UserCheck,
   ShieldCheck,
-  Search,
 } from 'lucide-react';
 
 function DonorDashboardContent() {
@@ -29,11 +31,10 @@ function DonorDashboardContent() {
   const activeTab = searchParams.get('tab') || 'overview';
 
   const [stats, setStats] = useState<DonorStats | null>(null);
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<DonationHistoryRow[]>([]);
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [feedbacks, setFeedbacks] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
 
   // Donation state
   const [selectedCase, setSelectedCase] = useState<Emergency | null>(null);
@@ -47,13 +48,8 @@ function DonorDashboardContent() {
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
   const [feedbackSuccess, setFeedbackSuccess] = useState(false);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [user]);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
-      setLoading(true);
       const [statsRes, historyRes, casesRes, notifsRes, feedbackRes] = await Promise.allSettled([
         api.get('/donations/my-stats/'),
         api.get('/donations/my-history/'),
@@ -69,10 +65,36 @@ function DonorDashboardContent() {
       if (feedbackRes.status === 'fulfilled') setFeedbacks(feedbackRes.value.data);
     } catch (err) {
       console.error('Failed to load donor data:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const [statsRes, historyRes, casesRes, notifsRes, feedbackRes] = await Promise.allSettled([
+          api.get('/donations/my-stats/'),
+          api.get('/donations/my-history/'),
+          api.get('/emergencies/'),
+          api.get('/notifications/'),
+          api.get('/feedback/'),
+        ]);
+        if (!active) return;
+        if (statsRes.status === 'fulfilled') setStats(statsRes.value.data);
+        if (historyRes.status === 'fulfilled') setHistory(historyRes.value.data);
+        if (casesRes.status === 'fulfilled') setEmergencies(casesRes.value.data);
+        if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value.data);
+        if (feedbackRes.status === 'fulfilled') setFeedbacks(feedbackRes.value.data);
+      } catch (err) {
+        console.error('Failed to load donor data:', err);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleDonate = async () => {
     if (!selectedCase) return;
@@ -98,7 +120,7 @@ function DonorDashboardContent() {
           email: user?.email || '',
         },
         theme: { color: '#d4a017' },
-        handler: async function (response: any) {
+        handler: async function (response: RazorpayPaymentResponse) {
           try {
             await api.post('/verify-payment/', {
               razorpay_order_id: response.razorpay_order_id,
@@ -110,15 +132,17 @@ function DonorDashboardContent() {
 
             confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
             setSelectedCase(null);
-            fetchDashboardData();
+            void fetchDashboardData();
           } catch (verifyErr) {
             console.error('Verification error:', verifyErr);
           }
         },
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
+      if (window.Razorpay) {
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      }
     } catch (err) {
       console.error('Donation initiation error:', err);
     } finally {
@@ -140,7 +164,7 @@ function DonorDashboardContent() {
       setFeedbackSuccess(true);
       setFeedbackSubject('');
       setFeedbackMessage('');
-      fetchDashboardData();
+      void fetchDashboardData();
       setTimeout(() => setFeedbackSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to submit feedback:', err);
@@ -152,7 +176,7 @@ function DonorDashboardContent() {
   const markAllRead = async () => {
     try {
       await api.post('/notifications/mark_all_read/');
-      fetchDashboardData();
+      void fetchDashboardData();
     } catch (err) {
       console.error('Failed to mark read:', err);
     }

@@ -40,7 +40,7 @@ export default function ContactPage() {
       setSubmitted(true);
       setSubject('');
       setMessage('');
-    } catch (err: any) {
+    } catch {
       setError('Failed to submit feedback. Please check your network connection.');
     } finally {
       setSubmitting(false);

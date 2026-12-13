@@ -58,3 +58,118 @@ export interface DonorStats {
   hospitals_supported: number;
   total_donations_count: number;
 }
+
+export interface RazorpayPaymentResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+export interface RazorpayCheckoutOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: {
+    name?: string;
+    email?: string;
+  };
+  theme?: {
+    color?: string;
+  };
+  handler: (response: RazorpayPaymentResponse) => void | Promise<void>;
+}
+
+export interface RazorpayInstance {
+  open: () => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayCheckoutOptions) => RazorpayInstance;
+  }
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface FeedbackItem {
+  id: string;
+  subject: string;
+  category?: string;
+  message: string;
+  user_role?: string;
+  username?: string;
+  is_read?: boolean;
+  admin_response?: string;
+  created_at: string;
+}
+
+export interface HospitalRecord {
+  id: string;
+  name: string;
+  registration_number: string;
+  contact_email: string;
+  contact_phone: string;
+  address?: string;
+  verified: boolean;
+  verification_status: string;
+  license_file?: string;
+  created_at?: string;
+}
+
+export interface MedicalDocumentItem {
+  id: string;
+  emergency_request?: string;
+  document_type: string;
+  file?: string;
+  ipfs_cid?: string;
+  blockchain_hash?: string;
+  extracted_text?: string;
+  created_at?: string;
+}
+
+export interface DonationHistoryRow {
+  id?: string;
+  patient_name: string;
+  hospital: string;
+  amount: number;
+  type: string;
+  payment_status: string;
+  blockchain_transaction_hash?: string;
+  created_at: string;
+}
+
+export interface DoctorRecord {
+  id: string;
+  doctor_name: string;
+  registration_number: string;
+  department: string;
+  signature_image?: string;
+}
+
+export interface HospitalStats {
+  active_cases: number;
+  total_raised: number;
+  total_cases?: number;
+}
+
+export interface AdminRevenueStats {
+  total_revenue: number;
+}
+
+export interface AdminKPIStats {
+  avg_funding_time?: string;
+  verification_efficiency?: string;
+}
+
+export interface AdminUserRecord extends User {
+  donated?: string;
+}

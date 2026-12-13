@@ -1,7 +1,5 @@
 import cv2
-import numpy as np
 import logging
-import os
 from hospitals.models import Doctor
 
 logger = logging.getLogger(__name__)
@@ -35,7 +33,7 @@ class SignatureVerifier:
 
             ref_path = doctor.signature_image.path
             img_ref = cv2.imread(ref_path, cv2.IMREAD_GRAYSCALE)
-            
+
             if img_ref is None:
                 return {"score": 0, "status": "Not Verified", "error": "Failed to load reference signature"}
 
@@ -47,10 +45,10 @@ class SignatureVerifier:
 
             # 2. ORB Feature Matching
             orb = cv2.ORB_create(nfeatures=2000)
-            
+
             kp1, des1 = orb.detectAndCompute(img_ref, None)
             kp2, des2 = orb.detectAndCompute(img_uploaded, None)
-            
+
             if des1 is None or des2 is None:
                 is_present = SignatureVerifier.verify_presence(img_uploaded)
                 return {
@@ -62,23 +60,23 @@ class SignatureVerifier:
             # 3. Match descriptors using Brute-Force
             bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
             matches = bf.match(des1, des2)
-            
+
             # Sort by distance
             matches = sorted(matches, key=lambda x: x.distance)
-            
+
             # Filter 'good' matches
             good_matches = [m for m in matches if m.distance < 50]
-            
+
             # 4. Calculate Similarity Score (%)
             # Use ratio of good matches to total reference keypoints
             match_ratio = (len(good_matches) / len(kp1)) if kp1 else 0
-            
+
             # Heuristic similarity score calculation
             similarity_score = min(match_ratio * 400, 100.0) # Scale ratio to percentage
-            
+
             # Lower default threshold for 'Verified' status
             status = "Verified" if similarity_score >= threshold else "Not Verified"
-            
+
             # Final fallback: if score is low but visual features are high, mark as present
             if status == "Not Verified" and SignatureVerifier.verify_presence(img_uploaded):
                 status = "Verified"
@@ -114,7 +112,7 @@ class SignatureVerifier:
             # 1. Edge/Feature Density
             orb = cv2.ORB_create(nfeatures=500)
             kp = orb.detect(gray, None)
-            
+
             # 2. Pixel variance (signatures are messy, empty space is uniform)
             _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
             pixel_count = cv2.countNonZero(thresh)
@@ -124,7 +122,7 @@ class SignatureVerifier:
             # Heuristic: signatures usually have > 20 keypoints and 2-15% fill ratio
             if len(kp) > 15 and 1.5 < fill_ratio < 25:
                 return True
-            
+
             return False
         except Exception as e:
             logger.error(f"Presence Check Error: {e}")

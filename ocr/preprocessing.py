@@ -1,7 +1,6 @@
 import cv2
 import numpy as np
 import logging
-import os
 
 logger = logging.getLogger(__name__)
 
@@ -10,7 +9,7 @@ class ImagePreprocessor:
     Step 1: OpenCV Image Preprocessing
     Includes: grayscale, denoising, contrast enhancement, deskewing, sharpening, and border cropping.
     """
-    
+
     @staticmethod
     def process(image_path, output_path=None):
         """
@@ -27,7 +26,7 @@ class ImagePreprocessor:
 
             # 2. Minimal Preprocessing (Bypass Denoising, CLAHE, Deskew, Crop)
             # These steps were previously causing header/footer loss or image clipping.
-            
+
             # Basic Upscale if needed for small images
             h, w = gray.shape[:2]
             if w < 1200:
@@ -41,7 +40,7 @@ class ImagePreprocessor:
             if output_path:
                 cv2.imwrite(output_path, final_image)
                 return output_path
-            
+
             return final_image
 
         except Exception as e:
@@ -55,14 +54,14 @@ class ImagePreprocessor:
         """
         # Threshold to find text regions
         thresh = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
-        
+
         # Find all white pixels (which were black text)
         coords = np.column_stack(np.where(thresh > 0))
         if coords.size == 0:
             return image
-            
+
         angle = cv2.minAreaRect(coords)[-1]
-        
+
         # Handle OpenCV's angle conventions
         if angle < -45:
             angle = -(90 + angle)
@@ -73,7 +72,7 @@ class ImagePreprocessor:
         center = (w // 2, h // 2)
         M = cv2.getRotationMatrix2D(center, angle, 1.0)
         rotated = cv2.warpAffine(image, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-        
+
         return rotated
 
     @staticmethod
@@ -83,17 +82,17 @@ class ImagePreprocessor:
         """
         # Use Otsu's threshold to handle variable lighting better than fixed threshold
         _, thresh = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-        
+
         # Find contours
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        
+
         if not contours:
             return image
 
         # Find extreme coordinates
         min_x, min_y = image.shape[1], image.shape[0]
         max_x, max_y = 0, 0
-        
+
         found_content = False
         for cnt in contours:
             x, y, w, h = cv2.boundingRect(cnt)

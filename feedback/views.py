@@ -2,12 +2,17 @@ from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import Feedback
-from .serializers import FeedbackSerializer
-from accounts.permissions import IsSuperAdmin
+from .serializers import FeedbackSerializer, AdminFeedbackSerializer
+
 
 class FeedbackViewSet(viewsets.ModelViewSet):
     serializer_class = FeedbackSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_serializer_class(self):
+        if self.request.user.is_authenticated and getattr(self.request.user, "role", "") == "SUPER_ADMIN":
+            return AdminFeedbackSerializer
+        return FeedbackSerializer
 
     def get_queryset(self):
         user = self.request.user
@@ -18,7 +23,7 @@ class FeedbackViewSet(viewsets.ModelViewSet):
             if role_filter:
                 queryset = queryset.filter(user_role=role_filter)
             return queryset
-        
+
         # Regular users see their own feedback
         return Feedback.objects.filter(user=user).order_by("-created_at")
 

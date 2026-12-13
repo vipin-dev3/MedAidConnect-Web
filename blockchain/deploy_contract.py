@@ -1,8 +1,6 @@
-import json
 import os
 from web3 import Web3
 from solcx import compile_standard, install_solc
-from decouple import config
 
 # 1. Setup Web3 & Account
 RPC_URL = "http://127.0.0.1:7545" # Ganache default

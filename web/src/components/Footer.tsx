@@ -1,5 +1,5 @@
 import React from 'react';
-import { HeartHandshake, Shield, ExternalLink } from 'lucide-react';
+import { HeartHandshake, Shield } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Footer() {
