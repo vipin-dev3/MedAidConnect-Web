@@ -1,10 +1,77 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import DashboardSidebar from '@/components/DashboardSidebar';
 import { useAuth } from '@/context/AuthContext';
-import { Menu, X } from 'lucide-react';
+import { getDashboardNavItems, getDefaultTabForRole } from '@/lib/dashboard-nav';
+import { Menu, X, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+
+function MobileBottomTabBar({ onOpenDrawer }: { onOpenDrawer: () => void }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  if (!user) return null;
+
+  const items = getDashboardNavItems(user.role);
+  if (items.length === 0) return null;
+
+  const currentTab = searchParams.get('tab') || getDefaultTabForRole(user.role);
+  const maxDirectTabs = items.length > 4 ? 4 : items.length;
+  const visibleTabs = items.slice(0, maxDirectTabs);
+  const hasOverflowTabs = items.length > 4;
+  const overflowActive = items
+    .slice(4)
+    .some((item) => pathname === item.href.split('?')[0] && currentTab === item.tab);
+
+  return (
+    <nav
+      aria-label="Mobile dashboard quick navigation"
+      className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur-md border-t border-neutral-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] safe-bottom-bar pt-1.5"
+    >
+      <div className={`grid gap-1 max-w-lg mx-auto ${hasOverflowTabs ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        {visibleTabs.map((item) => {
+          const Icon = item.icon;
+          const basePath = item.href.split('?')[0];
+          const isActive = pathname === basePath && currentTab === item.tab;
+
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={`min-h-[48px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+                isActive
+                  ? 'text-amber-800 bg-amber-50/90 font-bold'
+                  : 'text-neutral-500 hover:text-neutral-900'
+              }`}
+            >
+              <Icon className={`w-4 h-4 ${isActive ? 'text-amber-700' : 'text-neutral-400'}`} />
+              <span className="truncate max-w-full leading-tight">{item.mobileLabel}</span>
+            </Link>
+          );
+        })}
+
+        {hasOverflowTabs && (
+          <button
+            type="button"
+            onClick={onOpenDrawer}
+            aria-label="Open full navigation menu"
+            className={`min-h-[48px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+              overflowActive
+                ? 'text-amber-800 bg-amber-50/90 font-bold'
+                : 'text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            <MoreHorizontal className={`w-4 h-4 ${overflowActive ? 'text-amber-700' : 'text-neutral-400'}`} />
+            <span className="leading-tight">More</span>
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -14,28 +81,44 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = useAuth();
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   return (
-    <div className="min-h-screen bg-neutral-50/60 flex">
+    <div className="min-h-dvh bg-neutral-50/60 flex overflow-x-clip">
       {/* Desktop Sidebar */}
-      <div className="hidden md:block">
+      <div className="hidden md:block shrink-0">
         <DashboardSidebar />
       </div>
 
-      {/* Mobile Sidebar Overlay */}
+      {/* Collapsible Mobile Drawer Sheet */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div
+          className="fixed inset-0 z-50 md:hidden flex h-dvh"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dashboard navigation drawer"
+        >
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/45 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-72 bg-white flex flex-col h-full shadow-2xl">
+          <div className="relative z-10 w-72 max-w-[85vw] bg-white flex flex-col h-svh shadow-2xl">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 p-2 text-neutral-400 hover:text-neutral-700"
+              aria-label="Close navigation menu"
+              className="absolute top-3 right-3 z-20 min-w-[44px] min-h-[44px] rounded-xl text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100 flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>
-            <DashboardSidebar />
+            <DashboardSidebar onNavigate={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
@@ -43,37 +126,49 @@ export default function DashboardLayout({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-neutral-200/70 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 text-neutral-600 hover:bg-neutral-100 rounded-xl"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <span className="text-xs font-semibold text-neutral-400 hidden sm:inline">
-              MedAidConnect Enterprise Platform
-            </span>
-          </div>
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-neutral-200/70 safe-top-header">
+          <div className="min-h-[64px] px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open dashboard menu"
+                className="md:hidden min-w-[44px] min-h-[44px] text-neutral-700 hover:bg-neutral-100 rounded-xl flex items-center justify-center shrink-0"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <span className="text-xs font-semibold text-neutral-500 whitespace-nowrap">
+                <span className="hidden sm:inline">MedAidConnect </span>Portal
+              </span>
+            </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50/80 px-3 py-1.5 rounded-lg border border-amber-200/50 transition-colors"
-            >
-              Back to Main Website
-            </Link>
-            <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-700 font-bold text-xs border border-neutral-200">
-              {user?.username?.slice(0, 1).toUpperCase() || 'U'}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <Link
+                href="/"
+                className="min-h-[44px] md:min-h-[38px] inline-flex items-center text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50/90 px-3 sm:px-3.5 rounded-xl border border-amber-200/70 transition-colors whitespace-nowrap"
+              >
+                Main Website
+              </Link>
+              <div
+                aria-label={user?.username || 'User avatar'}
+                className="w-10 h-10 md:w-9 md:h-9 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-800 font-bold text-xs border border-neutral-200 shrink-0"
+              >
+                {user?.username?.slice(0, 1).toUpperCase() || 'U'}
+              </div>
             </div>
           </div>
         </header>
 
-        {/* Dashboard Children */}
-        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+        {/* Dashboard Children (padded above mobile bottom tab bar) */}
+        <main className="flex-1 px-3.5 py-5 sm:p-6 lg:p-8 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
+
+      {/* Compact Mobile Bottom Tab Bar */}
+      <Suspense fallback={null}>
+        <MobileBottomTabBar onOpenDrawer={() => setMobileMenuOpen(true)} />
+      </Suspense>
     </div>
   );
 }

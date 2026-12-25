@@ -6,6 +6,7 @@ import { Emergency, RazorpayPaymentResponse } from '@/types';
 import { Search, Heart, Hospital, Activity, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from './AuthModal';
+import ResponsiveModal from './ResponsiveModal';
 import confetti from 'canvas-confetti';
 
 export default function EmergencyFeed() {
@@ -133,41 +134,47 @@ export default function EmergencyFeed() {
 
   return (
     <>
-      <section id="emergencies" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+      <section id="emergencies" className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold uppercase tracking-wider mb-2">
-              <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse motion-reduce:animate-none" />
               Live Cases
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
+            <h2 className="text-fluid-h2 font-extrabold text-neutral-900 tracking-tight">
               Active Medical Emergencies
             </h2>
-            <p className="text-sm text-neutral-500 mt-1">
+            <p className="text-sm text-neutral-600 mt-1">
               Every patient verified through clinical records and direct hospital partnerships
             </p>
           </div>
 
           {/* Search Bar & Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative min-w-[260px]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+            <div className="relative w-full sm:w-64 lg:w-72">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
               <input
-                type="text"
+                type="search"
+                inputMode="search"
+                autoComplete="off"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient, hospital, disease..."
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                aria-label="Search active medical emergencies"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 bg-neutral-100 p-1 rounded-xl text-xs font-semibold">
+            <div className="touch-scroll-x no-scrollbar flex items-center gap-1.5 bg-neutral-100 p-1 rounded-xl text-xs font-semibold">
               {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM'].map((p) => (
                 <button
                   key={p}
+                  type="button"
                   onClick={() => setPriorityFilter(p)}
-                  className={`px-3 py-1.5 rounded-lg transition-colors ${
-                    priorityFilter === p ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-600 hover:text-neutral-900'
+                  className={`min-h-[44px] lg:min-h-[40px] px-3.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    priorityFilter === p
+                      ? 'bg-white text-neutral-900 shadow-sm font-bold'
+                      : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
                   {p}
@@ -184,13 +191,13 @@ export default function EmergencyFeed() {
             <p className="mt-4 text-sm text-neutral-500 font-medium">Fetching verified medical cases...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-20 text-center bg-white rounded-3xl border border-neutral-100">
+          <div className="py-16 px-4 text-center bg-white rounded-3xl border border-neutral-100">
             <AlertCircle className="w-10 h-10 text-neutral-400 mx-auto mb-3" />
             <h4 className="text-lg font-bold text-neutral-800">No matching cases found</h4>
             <p className="text-sm text-neutral-500 mt-1">Try broadening your search or clearing priority filters.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filtered.map((item) => {
               const raised = Number(item.amount_raised) || 0;
               const needed = Number(item.amount_needed) || 1;
@@ -206,7 +213,7 @@ export default function EmergencyFeed() {
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-3xl border border-neutral-100 shadow-sm hover:shadow-xl hover:border-amber-200/80 transition-all duration-300 p-6 flex flex-col justify-between group"
+                  className="bg-white rounded-3xl border border-neutral-200/70 shadow-sm hover:shadow-xl hover:border-amber-200/80 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between group"
                 >
                   <div>
                     {/* Header: Priority & Verified */}
@@ -214,8 +221,8 @@ export default function EmergencyFeed() {
                       <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeColor}`}>
                         {item.priority}
                       </span>
-                      <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                        <ShieldCheck className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>Verified</span>
                       </div>
                     </div>
@@ -236,7 +243,7 @@ export default function EmergencyFeed() {
 
                     {/* Funding Progress Bar */}
                     <div className="mt-6">
-                      <div className="flex justify-between text-xs font-semibold mb-2">
+                      <div className="flex justify-between gap-2 text-xs font-semibold mb-2 tabular-nums">
                         <span className="text-neutral-900">{formatCurrency(raised)}</span>
                         <span className="text-neutral-500">Goal: {formatCurrency(needed)}</span>
                       </div>
@@ -246,7 +253,7 @@ export default function EmergencyFeed() {
                           style={{ width: `${percent}%` }}
                         />
                       </div>
-                      <div className="text-right text-[11px] font-bold text-amber-700 mt-1">
+                      <div className="text-right text-[11px] font-bold text-amber-700 mt-1 tabular-nums">
                         {percent}% Funded
                       </div>
                     </div>
@@ -257,10 +264,10 @@ export default function EmergencyFeed() {
                     <button
                       type="button"
                       onClick={() => setSelectedCase(item)}
-                      className="w-full py-3 rounded-xl gold-gradient text-white text-xs sm:text-sm font-bold shadow-md shadow-amber-500/20 hover:shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+                      className="w-full min-h-[48px] py-3 px-4 rounded-xl gold-gradient text-white text-sm font-bold shadow-md shadow-amber-500/20 hover:shadow-lg hover:scale-[1.01] transition-all flex items-center justify-center gap-2"
                     >
-                      <Heart className="w-4 h-4 fill-white" />
-                      Support This Case
+                      <Heart className="w-4 h-4 fill-white shrink-0" />
+                      <span>Support This Case</span>
                     </button>
                   </div>
                 </div>
@@ -270,40 +277,41 @@ export default function EmergencyFeed() {
         )}
       </section>
 
-      {/* Donation Modal for Selected Case */}
-      {selectedCase && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl shadow-2xl border border-neutral-100 p-8 max-w-md w-full relative">
-            <button
-              onClick={() => setSelectedCase(null)}
-              className="absolute top-6 right-6 p-2 rounded-full text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100"
-            >
-              ✕
-            </button>
-
-            <div className="mb-6">
-              <span className="text-xs font-bold text-amber-600 uppercase tracking-wider block mb-1">
+      {/* Donation Bottom Sheet / Modal for Selected Case */}
+      <ResponsiveModal
+        isOpen={Boolean(selectedCase)}
+        onClose={() => setSelectedCase(null)}
+        maxWidthClass="max-w-md"
+        ariaLabel="Support emergency medical case"
+      >
+        {selectedCase && (
+          <div>
+            <div className="mb-6 pr-8">
+              <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block mb-1">
                 Direct Hospital Escrow
               </span>
               <h3 className="text-2xl font-bold text-neutral-900">
                 Support {selectedCase.patient_name}
               </h3>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <p className="text-xs text-neutral-500 mt-1">
                 Treatment for {selectedCase.disease} at {selectedCase.hospital_name}
               </p>
             </div>
 
             <div className="mb-6">
-              <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+              <label
+                htmlFor="feed-donation-amount"
+                className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2"
+              >
                 Donation Amount (₹)
               </label>
-              <div className="grid grid-cols-4 gap-2 mb-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
                 {[500, 1000, 2500, 5000].map((amt) => (
                   <button
                     key={amt}
                     type="button"
                     onClick={() => setDonationAmount(amt.toString())}
-                    className={`py-2 rounded-lg text-xs font-bold border transition-colors ${
+                    className={`min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border tabular-nums transition-colors ${
                       donationAmount === amt.toString()
                         ? 'gold-gradient text-white border-transparent'
                         : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
@@ -314,10 +322,13 @@ export default function EmergencyFeed() {
                 ))}
               </div>
               <input
+                id="feed-donation-amount"
                 type="number"
+                inputMode="decimal"
+                min="1"
                 value={donationAmount}
                 onChange={(e) => setDonationAmount(e.target.value)}
-                className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl font-bold text-xl text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full min-h-[52px] px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl font-bold text-xl text-neutral-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 placeholder="Enter custom amount"
               />
             </div>
@@ -326,20 +337,20 @@ export default function EmergencyFeed() {
               type="button"
               onClick={handleDonateToCase}
               disabled={donating}
-              className="w-full py-4 gold-gradient text-white font-bold rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-2xl transition-all flex items-center justify-center gap-2"
+              className="w-full min-h-[52px] py-3.5 px-4 gold-gradient text-white font-bold rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-2xl transition-all flex items-center justify-center gap-2 text-base tabular-nums"
             >
               {donating ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Heart className="w-5 h-5 fill-white" />
-                  Donate ₹{donationAmount} to Patient
+                  <Heart className="w-5 h-5 fill-white shrink-0" />
+                  <span>Donate ₹{donationAmount} to Patient</span>
                 </>
               )}
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </ResponsiveModal>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </>

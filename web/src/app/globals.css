@@ -9,17 +9,93 @@
     --light-gold: #fdf8eb;
   }
 
+  html,
   body {
     background-color: var(--background);
     color: var(--foreground);
+    overflow-x: clip;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: rgba(212, 160, 23, 0.16);
   }
+
+  /* High-visibility focus ring across light & dark surfaces */
+  :focus-visible {
+    outline: 2px solid var(--primary-gold);
+    outline-offset: 2px;
+  }
+
+  /* Respect user motion preferences across CSS animations & telemetry pulses */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Fluid Typography Scale (preserves zoom accessibility) */
+.text-fluid-display {
+  font-size: clamp(2.125rem, 5.2vw + 0.75rem, 4.5rem);
+  line-height: 1.08;
+}
+
+.text-fluid-h1 {
+  font-size: clamp(1.75rem, 3.2vw + 0.85rem, 3rem);
+  line-height: 1.14;
+}
+
+.text-fluid-h2 {
+  font-size: clamp(1.5rem, 2.4vw + 0.8rem, 2.25rem);
+  line-height: 1.18;
+}
+
+.text-fluid-body {
+  font-size: clamp(0.95rem, 0.35vw + 0.85rem, 1.125rem);
+  line-height: 1.65;
+}
+
+/* Safe-Area Helpers layered with base padding */
+.safe-top-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom-bar {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.safe-bottom-sheet {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Smooth Horizontal Scroll Regions (tables, filter chips, hashes) */
+.touch-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom Glassmorphism & Gold Glow Utilities */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(0, 0, 0, 0.06);

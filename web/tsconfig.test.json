@@ -14,5 +14,5 @@
     },
     "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["tests/**/*.ts", "src/lib/auth-utils.ts", "src/lib/api.ts", "src/types/index.ts"]
+  "include": ["tests/**/*.ts", "src/lib/auth-utils.ts", "src/lib/dashboard-nav.ts", "src/lib/api.ts", "src/types/index.ts"]
 }

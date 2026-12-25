@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDashboardPath, getRoleLabel } from '../src/lib/auth-utils';
+import { getDashboardNavItems, getDefaultTabForRole } from '../src/lib/dashboard-nav';
 import { getApiErrorMessage } from '../src/lib/api';
 
 test('getDashboardPath routes every role to its dedicated portal', () => {
@@ -26,4 +27,14 @@ test('getRoleLabel formats human-readable names for every role', () => {
 test('getApiErrorMessage extracts Error message and falls back cleanly', () => {
   assert.equal(getApiErrorMessage(new Error('Network down'), 'Fallback'), 'Network down');
   assert.equal(getApiErrorMessage(null, 'Fallback'), 'Fallback');
+});
+
+test('getDashboardNavItems provides role-specific navigation and default tabs', () => {
+  assert.equal(getDashboardNavItems('DONOR').length, 6);
+  assert.equal(getDashboardNavItems('HOSPITAL_ADMIN').length, 5);
+  assert.equal(getDashboardNavItems('REVIEW_ADMIN').length, 4);
+  assert.equal(getDashboardNavItems('SUPER_ADMIN').length, 7);
+  assert.equal(getDashboardNavItems('UNKNOWN').length, 0);
+  assert.equal(getDefaultTabForRole('REVIEW_ADMIN'), 'queue');
+  assert.equal(getDefaultTabForRole('DONOR'), 'overview');
 });

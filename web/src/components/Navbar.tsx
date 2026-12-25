@@ -21,161 +21,161 @@ export default function Navbar() {
 
   const dashboardPath = user ? getDashboardPath(user.role) : '/';
 
+  const navLinks = [
+    { href: '/', label: 'Home' },
+    { href: '/emergencies', label: 'Emergency Cases' },
+    { href: '/#pool', label: 'Medical Pool' },
+    { href: '/about', label: 'About Platform' },
+    { href: '/contact', label: 'Contact & Support' },
+  ];
+
   return (
     <>
-      <header className="sticky top-0 z-50 glass-panel border-b border-black/[0.06] backdrop-blur-md bg-white/90">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <header className="sticky top-0 z-50 glass-panel border-b border-black/[0.06] bg-white/92 safe-top-header">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 min-h-[72px] sm:min-h-[80px] flex items-center justify-between gap-2">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-2xl gold-gradient flex items-center justify-center text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200">
-              <HeartHandshake className="w-6 h-6" />
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group min-h-[44px] min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl gold-gradient flex items-center justify-center text-white shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform duration-200 shrink-0">
+              <HeartHandshake className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-neutral-900 group-hover:text-amber-700 transition-colors">
+            <div className="min-w-0">
+              <span className="text-base sm:text-2xl font-black tracking-tight text-neutral-900 group-hover:text-amber-700 transition-colors block whitespace-nowrap">
                 MedAid<span className="text-amber-600">Connect</span>
               </span>
-              <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider hidden sm:block">
+              <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider hidden sm:block">
                 Zero-Misuse Emergency Healthcare
               </p>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-7 font-semibold text-xs text-neutral-700 uppercase tracking-wider">
-            <Link href="/" className="hover:text-amber-600 transition-colors">
-              Home
-            </Link>
-            <Link href="/emergencies" className="hover:text-amber-600 transition-colors">
-              Emergency Cases
-            </Link>
-            <Link href="/#pool" className="hover:text-amber-600 transition-colors">
-              Medical Pool
-            </Link>
-            <Link href="/about" className="hover:text-amber-600 transition-colors">
-              About Platform
-            </Link>
-            <Link href="/contact" className="hover:text-amber-600 transition-colors">
-              Contact & Support
-            </Link>
+          <nav className="hidden lg:flex items-center gap-5 font-semibold text-xs text-neutral-700 uppercase tracking-wider" aria-label="Main navigation">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="min-h-[44px] px-2 flex items-center hover:text-amber-700 transition-colors whitespace-nowrap"
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
 
-          {/* Auth State & Action Button */}
-          <div className="hidden md:flex items-center gap-3">
-            {user ? (
-              <div className="flex items-center gap-2.5">
-                <Link
-                  href={dashboardPath}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-500/20 hover:shadow-lg transition-all"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Go to {user.role.replace('_', ' ')} Dashboard</span>
-                </Link>
+          {/* Tablet + Desktop Auth Actions & Mobile Hamburger */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden md:flex items-center gap-2.5">
+              {user ? (
+                <>
+                  <Link
+                    href={dashboardPath}
+                    className="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-500/20 hover:shadow-lg transition-all whitespace-nowrap"
+                  >
+                    <LayoutDashboard className="w-4 h-4 shrink-0" />
+                    <span>{user.role.replace('_', ' ')} Dashboard</span>
+                  </Link>
 
-                <div className="px-3 py-1.5 rounded-xl bg-neutral-100 border border-neutral-200/80 flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-800 font-black text-[11px] flex items-center justify-center">
-                    {user.username.slice(0, 1).toUpperCase()}
+                  <div className="min-h-[44px] px-3 rounded-xl bg-neutral-100 border border-neutral-200/80 hidden xl:flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-800 font-black text-[11px] flex items-center justify-center">
+                      {user.username.slice(0, 1).toUpperCase()}
+                    </div>
+                    <span className="text-xs font-bold text-neutral-800">
+                      {user.username}
+                    </span>
                   </div>
-                  <span className="text-xs font-bold text-neutral-800">
-                    {user.username}
-                  </span>
-                </div>
 
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-neutral-500 hover:text-red-600 rounded-xl hover:bg-neutral-100 transition-colors"
+                    title="Sign Out"
+                    aria-label="Sign out"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </>
+              ) : (
                 <button
-                  onClick={logout}
-                  className="p-2 text-neutral-400 hover:text-red-600 rounded-xl hover:bg-neutral-100 transition-colors"
-                  title="Sign Out"
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-600/20 hover:shadow-lg transition-all whitespace-nowrap"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogIn className="w-4 h-4" />
+                  Sign In / Register
                 </button>
-              </div>
-            ) : (
+              )}
+            </div>
+
+            {/* Compact mobile quick Sign In pill when logged out on < md */}
+            {!user && (
               <button
+                type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl gold-gradient text-white font-bold text-xs shadow-md shadow-amber-600/20 hover:shadow-lg transition-all"
+                className="md:hidden min-h-[44px] px-3 rounded-xl gold-gradient text-white font-bold text-xs shadow-sm flex items-center gap-1 whitespace-nowrap"
               >
-                <LogIn className="w-4 h-4" />
-                Sign In / Register
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>Sign In</span>
               </button>
             )}
-          </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-neutral-600 hover:text-neutral-900"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+            {/* Mobile / Tablet Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 flex items-center justify-center transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Dropdown */}
+        {/* Mobile / Tablet Collapsible Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-neutral-200 px-6 py-4 space-y-3 font-semibold text-xs">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 py-1.5"
-            >
-              Home
-            </Link>
-            <Link
-              href="/emergencies"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 py-1.5"
-            >
-              Emergency Cases
-            </Link>
-            <Link
-              href="/#pool"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 py-1.5"
-            >
-              Medical Pool
-            </Link>
-            <Link
-              href="/about"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 py-1.5"
-            >
-              About Platform
-            </Link>
-            <Link
-              href="/contact"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-neutral-700 py-1.5"
-            >
-              Contact & Support
-            </Link>
+          <div className="lg:hidden bg-white border-t border-neutral-200/80 px-4 py-4 space-y-1.5 font-semibold text-sm max-h-[calc(100svh-4.5rem)] overflow-y-auto overscroll-contain safe-bottom-sheet">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center min-h-[44px] px-3 rounded-xl text-neutral-800 hover:bg-neutral-50 hover:text-amber-700 transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
 
-            <div className="pt-3 border-t border-neutral-100">
+            <div className="pt-3 mt-2 border-t border-neutral-100 space-y-2">
               {user ? (
-                <div className="space-y-2">
+                <>
                   <Link
                     href={dashboardPath}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-2.5 gold-gradient text-white rounded-xl font-bold flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] px-4 gold-gradient text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2"
                   >
                     <LayoutDashboard className="w-4 h-4" />
                     Enter {user.role.replace('_', ' ')} Dashboard
                   </Link>
                   <button
+                    type="button"
                     onClick={() => {
                       logout();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full text-red-600 py-2 text-center font-bold"
+                    className="w-full min-h-[44px] rounded-xl border border-red-200 text-red-600 font-bold text-xs hover:bg-red-50 transition-colors"
                   >
-                    Sign Out
+                    Sign Out ({user.username})
                   </button>
-                </div>
+                </>
               ) : (
                 <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     setAuthModalOpen(true);
                   }}
-                  className="w-full py-2.5 gold-gradient text-white rounded-xl font-bold"
+                  className="w-full min-h-[44px] gold-gradient text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2"
                 >
+                  <LogIn className="w-4 h-4" />
                   Sign In / Register
                 </button>
               )}

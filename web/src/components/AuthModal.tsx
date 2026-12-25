@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { getDashboardPath } from '@/lib/auth-utils';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { X, Lock, User, AlertCircle, CheckCircle, UserPlus, LogIn } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Lock, User, AlertCircle, CheckCircle, UserPlus, LogIn } from 'lucide-react';
+import ResponsiveModal from './ResponsiveModal';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -34,8 +34,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +73,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           password: password.trim(),
           phone: phone.trim(),
         });
-        // Auto-login newly registered donor
         const loggedUser = await login(username.trim(), password.trim());
         setSuccess('Account created successfully! Taking you to your Donor Dashboard...');
         setTimeout(() => {
@@ -83,7 +80,6 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           router.push(getDashboardPath(loggedUser.role));
         }, 800);
       } else {
-        // Register Hospital
         await api.post('/register/hospital/', {
           username: username.trim(),
           password: password.trim(),
@@ -119,318 +115,354 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-neutral-100 p-6 sm:p-8 overflow-y-auto max-h-[90vh]"
-        >
-          {/* Close button */}
-          <button
-            onClick={onClose}
-            className="absolute top-6 right-6 p-2 rounded-full text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          {/* Header */}
-          <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl gold-gradient mx-auto mb-3 flex items-center justify-center text-white shadow-lg shadow-amber-500/25">
-              {mode === 'LOGIN' ? <Lock className="w-6 h-6" /> : <UserPlus className="w-6 h-6" />}
-            </div>
-            <h3 className="text-2xl font-black text-neutral-900 tracking-tight">
-              {mode === 'LOGIN' ? 'Sign In to MedAidConnect' : 'Create New Account'}
-            </h3>
-            <p className="text-xs text-neutral-500 mt-1">
-              Secure role-based healthcare fundraising and disbursement portal
-            </p>
-          </div>
-
-          {/* Mode Switcher Tabs */}
-          <div className="flex bg-neutral-100 p-1 rounded-xl mb-5 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('LOGIN');
-                setError(null);
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all ${
-                mode === 'LOGIN' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('REGISTER');
-                setError(null);
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all ${
-                mode === 'REGISTER' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              Register Account
-            </button>
-          </div>
-
-          {/* Quick Demo Credentials in LOGIN mode */}
-          {mode === 'LOGIN' && (
-            <div className="mb-5 p-3.5 bg-amber-50/70 border border-amber-200/60 rounded-2xl">
-              <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block mb-2">
-                ⚡ 1-Click Role Logins:
-              </span>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPreset('vipin_donor', 'team@7')}
-                  className="py-1.5 px-2 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
-                >
-                  Donor: <span className="font-mono">vipin_donor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreset('hospitaladmin', 'team@7')}
-                  className="py-1.5 px-2 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
-                >
-                  Hospital: <span className="font-mono">hospitaladmin</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreset('reviewadmin', 'team@7')}
-                  className="py-1.5 px-2 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
-                >
-                  Reviewer: <span className="font-mono">reviewadmin</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreset('superadmin', 'team@7')}
-                  className="py-1.5 px-2 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
-                >
-                  Admin: <span className="font-mono">superadmin</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-red-700 text-xs font-semibold">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {success && (
-            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-700 text-xs font-semibold">
-              <CheckCircle className="w-4 h-4 shrink-0" />
-              <span>{success}</span>
-            </div>
-          )}
-
-          {/* LOGIN FORM */}
-          {mode === 'LOGIN' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5">
-                  Username
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-                    placeholder="Enter username"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
-                    placeholder="Enter password"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 mt-2 gold-gradient text-white font-bold rounded-xl shadow-lg shadow-amber-600/25 hover:shadow-xl transition-all disabled:opacity-50 text-xs sm:text-sm flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <LogIn className="w-4 h-4" />
-                    Sign In & Enter Dashboard
-                  </>
-                )}
-              </button>
-            </form>
-          ) : (
-            /* REGISTER FORM */
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <div className="flex gap-2 mb-2">
-                <button
-                  type="button"
-                  onClick={() => setRegType('DONOR')}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-colors ${
-                    regType === 'DONOR'
-                      ? 'gold-gradient text-white border-transparent'
-                      : 'bg-neutral-50 text-neutral-700 border-neutral-200'
-                  }`}
-                >
-                  Donor Account
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRegType('HOSPITAL')}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-colors ${
-                    regType === 'HOSPITAL'
-                      ? 'gold-gradient text-white border-transparent'
-                      : 'bg-neutral-50 text-neutral-700 border-neutral-200'
-                  }`}
-                >
-                  Hospital Institutional
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                    Username *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Username"
-                    className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                    Password *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                    Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                    Phone *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 9876543210"
-                    className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {regType === 'HOSPITAL' && (
-                <div className="space-y-3 pt-2 border-t border-neutral-100">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                        Hospital Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={hospitalName}
-                        onChange={(e) => setHospitalName(e.target.value)}
-                        placeholder="e.g. City General Hospital"
-                        className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                        Reg Number *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={regNumber}
-                        onChange={(e) => setRegNumber(e.target.value)}
-                        placeholder="e.g. HOSP-2024-991"
-                        className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-neutral-600 uppercase mb-1">
-                      Official Hospital Address *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Hospital address and city"
-                      className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs focus:outline-none"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 mt-2 gold-gradient text-white font-bold rounded-xl shadow-lg shadow-amber-600/25 hover:shadow-xl transition-all disabled:opacity-50 text-xs sm:text-sm flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <UserPlus className="w-4 h-4" />
-                    Complete Registration
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-        </motion.div>
+    <ResponsiveModal
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-lg"
+      ariaLabel={mode === 'LOGIN' ? 'Sign In to MedAidConnect' : 'Create New Account'}
+    >
+      {/* Header */}
+      <div className="text-center mb-5 pr-6 sm:pr-0">
+        <div className="w-12 h-12 rounded-2xl gold-gradient mx-auto mb-3 flex items-center justify-center text-white shadow-lg shadow-amber-500/25">
+          {mode === 'LOGIN' ? <Lock className="w-6 h-6" /> : <UserPlus className="w-6 h-6" />}
+        </div>
+        <h3 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+          {mode === 'LOGIN' ? 'Sign In to MedAidConnect' : 'Create New Account'}
+        </h3>
+        <p className="text-xs text-neutral-500 mt-1">
+          Secure role-based healthcare fundraising and disbursement portal
+        </p>
       </div>
-    </AnimatePresence>
+
+      {/* Mode Switcher Tabs */}
+      <div className="flex bg-neutral-100 p-1 rounded-xl mb-5 text-xs font-bold gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            setMode('LOGIN');
+            setError(null);
+          }}
+          className={`flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg transition-all ${
+            mode === 'LOGIN' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
+          }`}
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode('REGISTER');
+            setError(null);
+          }}
+          className={`flex-1 min-h-[44px] sm:min-h-[38px] rounded-lg transition-all ${
+            mode === 'REGISTER' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
+          }`}
+        >
+          Register Account
+        </button>
+      </div>
+
+      {/* Quick Demo Credentials in LOGIN mode */}
+      {mode === 'LOGIN' && (
+        <div className="mb-5 p-3.5 bg-amber-50/70 border border-amber-200/60 rounded-2xl">
+          <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block mb-2">
+            1-Click Role Logins:
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setPreset('vipin_donor', 'team@7')}
+              className="min-h-[44px] sm:min-h-[38px] px-3 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
+            >
+              Donor: <span className="font-mono">vipin_donor</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('hospitaladmin', 'team@7')}
+              className="min-h-[44px] sm:min-h-[38px] px-3 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
+            >
+              Hospital: <span className="font-mono">hospitaladmin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('reviewadmin', 'team@7')}
+              className="min-h-[44px] sm:min-h-[38px] px-3 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
+            >
+              Reviewer: <span className="font-mono">reviewadmin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('superadmin', 'team@7')}
+              className="min-h-[44px] sm:min-h-[38px] px-3 bg-white rounded-lg border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100/50 transition-colors text-left"
+            >
+              Admin: <span className="font-mono">superadmin</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2.5 text-red-700 text-xs font-semibold">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {success && (
+        <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-700 text-xs font-semibold">
+          <CheckCircle className="w-4 h-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* LOGIN FORM */}
+      {mode === 'LOGIN' ? (
+        <form onSubmit={handleLoginSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="auth-login-username"
+              className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5"
+            >
+              Username
+            </label>
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <input
+                id="auth-login-username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                placeholder="Enter username"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="auth-login-password"
+              className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+              <input
+                id="auth-login-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                placeholder="Enter password"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full min-h-[48px] py-3 mt-2 gold-gradient text-white font-bold rounded-xl shadow-lg shadow-amber-600/25 hover:shadow-xl transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>Sign In & Enter Dashboard</span>
+              </>
+            )}
+          </button>
+        </form>
+      ) : (
+        /* REGISTER FORM */
+        <form onSubmit={handleRegisterSubmit} className="space-y-4">
+          <div className="flex gap-2 mb-2">
+            <button
+              type="button"
+              onClick={() => setRegType('DONOR')}
+              className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-colors ${
+                regType === 'DONOR'
+                  ? 'gold-gradient text-white border-transparent'
+                  : 'bg-neutral-50 text-neutral-700 border-neutral-200'
+              }`}
+            >
+              Donor Account
+            </button>
+            <button
+              type="button"
+              onClick={() => setRegType('HOSPITAL')}
+              className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-colors ${
+                regType === 'HOSPITAL'
+                  ? 'gold-gradient text-white border-transparent'
+                  : 'bg-neutral-50 text-neutral-700 border-neutral-200'
+              }`}
+            >
+              Hospital Institutional
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="auth-reg-username"
+                className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+              >
+                Username *
+              </label>
+              <input
+                id="auth-reg-username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Username"
+                className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="auth-reg-password"
+                className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+              >
+                Password *
+              </label>
+              <input
+                id="auth-reg-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="auth-reg-email"
+                className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+              >
+                Email *
+              </label>
+              <input
+                id="auth-reg-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="auth-reg-phone"
+                className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+              >
+                Phone *
+              </label>
+              <input
+                id="auth-reg-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 9876543210"
+                className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {regType === 'HOSPITAL' && (
+            <div className="space-y-3 pt-2 border-t border-neutral-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="auth-reg-hospital-name"
+                    className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+                  >
+                    Hospital Name *
+                  </label>
+                  <input
+                    id="auth-reg-hospital-name"
+                    type="text"
+                    autoComplete="organization"
+                    required
+                    value={hospitalName}
+                    onChange={(e) => setHospitalName(e.target.value)}
+                    placeholder="e.g. City General Hospital"
+                    className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="auth-reg-hospital-reg"
+                    className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+                  >
+                    Reg Number *
+                  </label>
+                  <input
+                    id="auth-reg-hospital-reg"
+                    type="text"
+                    required
+                    value={regNumber}
+                    onChange={(e) => setRegNumber(e.target.value)}
+                    placeholder="e.g. HOSP-2024-991"
+                    className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="auth-reg-hospital-address"
+                  className="block text-[11px] font-bold text-neutral-600 uppercase mb-1"
+                >
+                  Official Hospital Address *
+                </label>
+                <input
+                  id="auth-reg-hospital-address"
+                  type="text"
+                  autoComplete="street-address"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Hospital address and city"
+                  className="w-full min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full min-h-[48px] py-3 mt-2 gold-gradient text-white font-bold rounded-xl shadow-lg shadow-amber-600/25 hover:shadow-xl transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <UserPlus className="w-4 h-4 shrink-0" />
+                <span>Complete Registration</span>
+              </>
+            )}
+          </button>
+        </form>
+      )}
+    </ResponsiveModal>
   );
 }

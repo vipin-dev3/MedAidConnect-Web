@@ -145,65 +145,69 @@ export default function PoolSection() {
     }).format(val);
   };
 
+  const fillPercent = Math.min(status?.fill_percentage || 0, 100);
+
   return (
     <>
-      <section id="pool" className="py-20 bg-neutral-900 text-white relative overflow-hidden">
+      <section id="pool" className="py-16 sm:py-20 bg-neutral-900 text-white relative overflow-hidden">
         {/* Subtle decorative circles */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-72 h-72 sm:w-96 sm:h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-72 h-72 sm:w-96 sm:h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold mb-4">
-              <Shield className="w-3.5 h-3.5" />
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-4">
+              <Shield className="w-3.5 h-3.5 shrink-0" />
               <span>Collective Humanitarian Reserve</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+            <h2 className="text-fluid-h1 font-extrabold tracking-tight text-white">
               Medical Emergency Pool
             </h2>
-            <p className="mt-4 text-base text-neutral-400">
+            <p className="mt-4 text-fluid-body text-neutral-300">
               When life-or-death emergencies cannot wait for individual crowdfunding campaigns, platform administrators disburse funds immediately from this reserve directly to partner hospitals.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch max-w-5xl mx-auto">
             {/* Left: Pool Status Gauge Card */}
-            <div className="lg:col-span-6 p-8 rounded-3xl bg-neutral-800/80 border border-neutral-700/60 backdrop-blur-md">
-              <div className="flex items-center justify-between text-neutral-400 text-sm mb-2 font-medium">
-                <span>Active Reserve</span>
-                <span className="text-amber-400 font-bold flex items-center gap-1">
-                  <Activity className="w-3.5 h-3.5" />
-                  Live Sync
-                </span>
-              </div>
-
-              <div className="text-4xl sm:text-5xl font-black text-white tracking-tight">
-                {formatCurrency(status?.current_balance || 0)}
-              </div>
-
-              <div className="mt-8">
-                <div className="flex justify-between text-xs text-neutral-400 mb-2 font-medium">
-                  <span>Capacity: {formatCurrency(status?.max_capacity || 2000000)}</span>
-                  <span>{status?.fill_percentage || 0}% Funded</span>
+            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-neutral-800/85 border border-neutral-700/70 backdrop-blur-md flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between text-neutral-300 text-sm mb-2 font-medium gap-2">
+                  <span>Active Reserve</span>
+                  <span className="text-amber-300 font-bold flex items-center gap-1.5 text-xs">
+                    <Activity className="w-3.5 h-3.5 motion-reduce:animate-none" />
+                    Live Sync
+                  </span>
                 </div>
-                <div className="w-full h-3 bg-neutral-700/80 rounded-full overflow-hidden">
-                  <div
-                    className="h-full gold-gradient rounded-full transition-all duration-700"
-                    style={{ width: `${Math.min(status?.fill_percentage || 0, 100)}%` }}
-                  />
+
+                <div className="text-3xl sm:text-5xl font-black text-white tracking-tight tabular-nums break-words">
+                  {formatCurrency(status?.current_balance || 0)}
+                </div>
+
+                <div className="mt-7">
+                  <div className="flex flex-wrap justify-between gap-2 text-xs text-neutral-300 mb-2 font-medium tabular-nums">
+                    <span>Capacity: {formatCurrency(status?.max_capacity || 2000000)}</span>
+                    <span className="font-bold text-amber-300">{status?.fill_percentage || 0}% Funded</span>
+                  </div>
+                  <div className="w-full h-3.5 bg-neutral-700/90 rounded-full overflow-hidden">
+                    <div
+                      className="h-full gold-gradient rounded-full transition-all duration-700"
+                      style={{ width: `${fillPercent}%` }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-neutral-700/60 grid grid-cols-2 gap-4 text-left">
+              <div className="mt-8 pt-6 border-t border-neutral-700/70 grid grid-cols-2 gap-4 text-left tabular-nums">
                 <div>
                   <span className="text-xs text-neutral-400">Total Received</span>
-                  <p className="text-lg font-bold text-neutral-200 mt-0.5">
+                  <p className="text-base sm:text-lg font-bold text-neutral-100 mt-0.5">
                     {formatCurrency(status?.total_received || 0)}
                   </p>
                 </div>
                 <div>
                   <span className="text-xs text-neutral-400">Total Disbursed</span>
-                  <p className="text-lg font-bold text-emerald-400 mt-0.5">
+                  <p className="text-base sm:text-lg font-bold text-emerald-400 mt-0.5">
                     {formatCurrency(status?.total_disbursed || 0)}
                   </p>
                 </div>
@@ -211,7 +215,7 @@ export default function PoolSection() {
             </div>
 
             {/* Right: Donation Action Card */}
-            <div className="lg:col-span-6 p-8 rounded-3xl bg-white text-neutral-900 shadow-2xl">
+            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-white text-neutral-900 shadow-2xl">
               <h3 className="text-xl font-bold text-neutral-900 mb-1">
                 Contribute to Pool
               </h3>
@@ -220,13 +224,13 @@ export default function PoolSection() {
               </p>
 
               {/* Amount Presets */}
-              <div className="grid grid-cols-4 gap-2 mb-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
                 {presets.map((val) => (
                   <button
                     key={val}
                     type="button"
                     onClick={() => handlePreset(val)}
-                    className={`py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
+                    className={`min-h-[44px] px-2 rounded-xl text-sm font-bold border transition-all tabular-nums ${
                       amount === val
                         ? 'gold-gradient text-white border-transparent shadow-md shadow-amber-500/20'
                         : 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:bg-neutral-100'
@@ -239,7 +243,10 @@ export default function PoolSection() {
 
               {/* Custom Input */}
               <div className="mb-6">
-                <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+                <label
+                  htmlFor="pool-contribution-amount"
+                  className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-2"
+                >
                   Contribution Amount (₹)
                 </label>
                 <div className="relative">
@@ -247,10 +254,13 @@ export default function PoolSection() {
                     ₹
                   </span>
                   <input
+                    id="pool-contribution-amount"
                     type="number"
+                    inputMode="decimal"
+                    min="1"
                     value={customAmount}
                     onChange={handleCustomChange}
-                    className="w-full pl-10 pr-4 py-3.5 bg-neutral-50 border border-neutral-200 rounded-xl text-2xl font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    className="w-full min-h-[52px] pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-2xl font-bold text-neutral-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
                     placeholder="Enter amount"
                   />
                 </div>
@@ -261,20 +271,20 @@ export default function PoolSection() {
                 type="button"
                 onClick={handleDonate}
                 disabled={loading}
-                className="w-full py-4 gold-gradient text-white font-bold rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-2xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 text-base"
+                className="w-full min-h-[52px] py-3.5 px-4 gold-gradient text-white font-bold rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-2xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 text-base tabular-nums disabled:opacity-60"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
                   <>
-                    <Heart className="w-5 h-5 fill-white" />
-                    Contribute {formatCurrency(amount)}
+                    <Heart className="w-5 h-5 fill-white shrink-0" />
+                    <span>Contribute {formatCurrency(amount)}</span>
                   </>
                 )}
               </button>
 
-              <div className="mt-4 flex items-center justify-center gap-2 text-neutral-400 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <div className="mt-4 flex items-center justify-center gap-2 text-neutral-500 text-xs">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>Zero platform deduction guarantee</span>
               </div>
             </div>

@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Poppins } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import MotionProvider from '@/components/MotionProvider';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -19,18 +20,27 @@ export const metadata: Metadata = {
   description: 'Zero-Misuse medical emergency crowdfunding with direct hospital escrow and blockchain auditing.',
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#fafafa',
+};
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${poppins.variable} scroll-smooth`}>
+    <html lang="en" className={`${inter.variable} ${poppins.variable} scroll-smooth bg-[#FAFAFA]`}>
       <head>
         <script src="https://checkout.razorpay.com/v1/checkout.js" async />
       </head>
-      <body className="font-sans antialiased min-h-screen flex flex-col bg-[#FAFAFA]">
-        <AuthProvider>{children}</AuthProvider>
+      <body className="font-sans antialiased min-h-dvh flex flex-col bg-[#FAFAFA] text-[#18181b] overflow-x-clip">
+        <MotionProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );
