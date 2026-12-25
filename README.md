@@ -287,7 +287,7 @@ MedAidConnect-Web/
 
 ## Testing, Linting & Reproducible Demo Assets
 
-All verification runs automatically in [GitHub Actions CI](.github/workflows/ci.yml) across `ubuntu-latest`, `macos-latest`, and `windows-latest` (Python 3.12/3.13 and Node 20/22).
+All verification runs automatically in [GitHub Actions CI](.github/workflows/ci.yml) on `windows-latest` (Python 3.12/3.13 and Node 20/22).
 
 ```bash
 # Backend lint, tests, coverage & security audit
