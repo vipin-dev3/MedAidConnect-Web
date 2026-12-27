@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { Emergency, RazorpayPaymentResponse } from '@/types';
-import { Search, Heart, Hospital, Activity, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Search, Heart, Hospital, Activity, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from './AuthModal';
 import ResponsiveModal from './ResponsiveModal';
+import { EmergencyCardSkeleton, ColdStartNotice } from './LoadingSkeleton';
 import confetti from 'canvas-confetti';
 
 export default function EmergencyFeed() {
@@ -15,6 +16,7 @@ export default function EmergencyFeed() {
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCase, setSelectedCase] = useState<Emergency | null>(null);
   const [donationAmount, setDonationAmount] = useState('2000');
   const [donating, setDonating] = useState(false);
@@ -22,10 +24,13 @@ export default function EmergencyFeed() {
 
   const fetchEmergencies = useCallback(async () => {
     try {
+      setLoading(true);
+      setLoadError(false);
       const res = await api.get('/emergencies/');
       setEmergencies(res.data);
     } catch (err) {
       console.error('Failed to load emergencies:', err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -36,9 +41,13 @@ export default function EmergencyFeed() {
     const load = async () => {
       try {
         const res = await api.get('/emergencies/');
-        if (active) setEmergencies(res.data);
+        if (active) {
+          setEmergencies(res.data);
+          setLoadError(false);
+        }
       } catch (err) {
         console.error('Failed to load emergencies:', err);
+        if (active) setLoadError(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -186,9 +195,27 @@ export default function EmergencyFeed() {
 
         {/* Emergency Cards Grid */}
         {loading ? (
-          <div className="py-20 text-center">
-            <div className="w-8 h-8 border-3 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="mt-4 text-sm text-neutral-500 font-medium">Fetching verified medical cases...</p>
+          <div>
+            <ColdStartNotice active={loading} />
+            <EmergencyCardSkeleton count={3} />
+          </div>
+        ) : loadError ? (
+          <div className="py-16 px-4 text-center bg-white rounded-3xl border border-neutral-200/80 space-y-4">
+            <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
+            <div>
+              <h4 className="text-lg font-bold text-neutral-900">Unable to load emergency cases</h4>
+              <p className="text-sm text-neutral-500 mt-1">
+                The backend server may still be waking up. Tap below to retry.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchEmergencies}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl gold-gradient text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Loading Cases</span>
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 px-4 text-center bg-white rounded-3xl border border-neutral-100">

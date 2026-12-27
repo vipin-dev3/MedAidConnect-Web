@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { BlockchainLog } from '@/types';
 import { ShieldCheck, CheckCircle, RefreshCw } from 'lucide-react';
 import HashBadge from './HashBadge';
+import { LedgerSkeleton } from './LoadingSkeleton';
 
 export default function BlockchainLedger() {
   const [logs, setLogs] = useState<BlockchainLog[]>([]);
@@ -78,18 +79,19 @@ export default function BlockchainLedger() {
           <button
             type="button"
             onClick={fetchLogs}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-amber-200/80 bg-white text-xs font-bold text-amber-800 hover:bg-amber-50 transition-colors self-start md:self-end inline-flex items-center gap-2 shadow-2xs"
+            disabled={loading}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-amber-200/80 bg-white text-xs font-bold text-amber-800 hover:bg-amber-50 transition-colors self-start md:self-end inline-flex items-center gap-2 shadow-2xs disabled:opacity-60"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh Ledger Data</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>{loading ? 'Refreshing...' : 'Refresh Ledger Data'}</span>
           </button>
         </div>
 
         {/* Mobile Stacked Cards (< md) */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="bg-white rounded-2xl border border-neutral-200/80 p-8 text-center text-sm text-neutral-500">
-              Loading immutable audit trails...
+            <div className="bg-white rounded-2xl border border-neutral-200/80 overflow-hidden shadow-xs">
+              <LedgerSkeleton rows={4} />
             </div>
           ) : visibleLogs.length === 0 ? (
             <div className="bg-white rounded-2xl border border-neutral-200/80 p-8 text-center text-sm text-neutral-500">
@@ -159,8 +161,8 @@ export default function BlockchainLedger() {
               <tbody className="divide-y divide-neutral-100 font-medium text-neutral-700">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-neutral-400">
-                      Loading immutable audit trails...
+                    <td colSpan={6} className="p-0">
+                      <LedgerSkeleton rows={4} />
                     </td>
                   </tr>
                 ) : visibleLogs.length === 0 ? (

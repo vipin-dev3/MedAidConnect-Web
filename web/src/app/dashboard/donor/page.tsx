@@ -5,6 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import ResponsiveModal from '@/components/ResponsiveModal';
 import HashBadge from '@/components/HashBadge';
+import {
+  ColdStartNotice,
+  DashboardPageSkeleton,
+  EmergencyCardSkeleton,
+  KpiSkeletonGrid,
+  LedgerSkeleton,
+} from '@/components/LoadingSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
@@ -37,6 +44,7 @@ function DonorDashboardContent() {
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   // Donation state
   const [selectedCase, setSelectedCase] = useState<Emergency | null>(null);
@@ -90,6 +98,8 @@ function DonorDashboardContent() {
         if (feedbackRes.status === 'fulfilled') setFeedbacks(feedbackRes.value.data);
       } catch (err) {
         console.error('Failed to load donor data:', err);
+      } finally {
+        if (active) setDataLoading(false);
       }
     };
     void load();
@@ -219,10 +229,15 @@ function DonorDashboardContent() {
           </div>
         </div>
 
+        <ColdStartNotice active={dataLoading} />
+
         {/* Tab Content: OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="space-y-6 sm:space-y-8">
             {/* KPI Cards */}
+            {dataLoading ? (
+              <KpiSkeletonGrid count={4} />
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
                 <div className="flex items-center justify-between text-neutral-500 mb-2">
@@ -276,6 +291,7 @@ function DonorDashboardContent() {
                 </span>
               </div>
             </div>
+            )}
 
             {/* Active Cases Grid */}
             <div>
@@ -288,6 +304,9 @@ function DonorDashboardContent() {
                 </span>
               </div>
 
+              {dataLoading ? (
+                <EmergencyCardSkeleton count={3} />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {emergencies.slice(0, 3).map((item) => {
                   const raised = Number(item.amount_raised) || 0;
@@ -339,6 +358,7 @@ function DonorDashboardContent() {
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* Recent Donations: Mobile Stacked Cards + Desktop Table */}
@@ -350,7 +370,11 @@ function DonorDashboardContent() {
                 <span className="text-xs text-neutral-500">Recorded on Ledger</span>
               </div>
 
-              {/* Mobile & Tablet Stacked Cards (< lg) */}
+              {dataLoading ? (
+                <LedgerSkeleton rows={4} />
+              ) : (
+                <>
+                  {/* Mobile & Tablet Stacked Cards (< lg) */}
               <div className="lg:hidden divide-y divide-neutral-100">
                 {history.length === 0 ? (
                   <div className="p-6 text-center text-xs text-neutral-500">
@@ -424,6 +448,8 @@ function DonorDashboardContent() {
                   </tbody>
                 </table>
               </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -872,7 +898,7 @@ function DonorDashboardContent() {
 
 export default function DonorDashboard() {
   return (
-    <React.Suspense fallback={<div className="p-8 text-neutral-400 text-xs">Loading donor dashboard...</div>}>
+    <React.Suspense fallback={<DashboardPageSkeleton kpiCount={4} />}>
       <DonorDashboardContent />
     </React.Suspense>
   );

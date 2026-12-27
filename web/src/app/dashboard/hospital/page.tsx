@@ -4,6 +4,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import ResponsiveModal from '@/components/ResponsiveModal';
+import {
+  ColdStartNotice,
+  DashboardPageSkeleton,
+  KpiSkeletonGrid,
+  LedgerSkeleton,
+} from '@/components/LoadingSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { Emergency, HospitalStats, DoctorRecord, NotificationItem } from '@/types';
@@ -28,6 +34,7 @@ function HospitalDashboardContent() {
   const [cases, setCases] = useState<Emergency[]>([]);
   const [doctors, setDoctors] = useState<DoctorRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   // New Emergency Modal State
   const [caseModalOpen, setCaseModalOpen] = useState(false);
@@ -92,6 +99,8 @@ function HospitalDashboardContent() {
         if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value.data);
       } catch (err) {
         console.error('Failed to load hospital data:', err);
+      } finally {
+        if (active) setDataLoading(false);
       }
     };
     void load();
@@ -267,7 +276,12 @@ function HospitalDashboardContent() {
           </div>
         </div>
 
+        <ColdStartNotice active={dataLoading} />
+
         {/* Metrics Grid */}
+        {dataLoading ? (
+          <KpiSkeletonGrid count={4} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
             <div className="flex items-center justify-between text-neutral-500 mb-2">
@@ -321,6 +335,7 @@ function HospitalDashboardContent() {
             </span>
           </div>
         </div>
+        )}
 
         {/* Tab Content: OVERVIEW / CASES */}
         {(activeTab === 'overview' || activeTab === 'cases') && (
@@ -342,7 +357,11 @@ function HospitalDashboardContent() {
               </button>
             </div>
 
-            {/* Mobile & Tablet Stacked Cards (< lg) */}
+            {dataLoading ? (
+              <LedgerSkeleton rows={4} />
+            ) : (
+              <>
+                {/* Mobile & Tablet Stacked Cards (< lg) */}
             <div className="lg:hidden divide-y divide-neutral-100">
               {cases.length === 0 ? (
                 <div className="p-8 text-center text-sm text-neutral-500">
@@ -462,6 +481,8 @@ function HospitalDashboardContent() {
                 </tbody>
               </table>
             </div>
+              </>
+            )}
           </div>
         )}
 
@@ -932,7 +953,7 @@ function HospitalDashboardContent() {
 
 export default function HospitalDashboard() {
   return (
-    <React.Suspense fallback={<div className="p-8 text-neutral-400 text-xs">Loading hospital dashboard...</div>}>
+    <React.Suspense fallback={<DashboardPageSkeleton kpiCount={4} />}>
       <HospitalDashboardContent />
     </React.Suspense>
   );

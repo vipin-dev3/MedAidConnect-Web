@@ -5,6 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import ResponsiveModal from '@/components/ResponsiveModal';
 import HashBadge from '@/components/HashBadge';
+import {
+  ColdStartNotice,
+  DashboardPageSkeleton,
+  KpiSkeletonGrid,
+  LedgerSkeleton,
+} from '@/components/LoadingSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
 import {
@@ -41,6 +47,7 @@ function SuperAdminDashboardContent() {
   const [blockchainLogs, setBlockchainLogs] = useState<BlockchainLog[]>([]);
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [feedbackList, setFeedbackList] = useState<FeedbackItem[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   // Pool Allocation Modal
   const [allocModalOpen, setAllocModalOpen] = useState(false);
@@ -112,6 +119,8 @@ function SuperAdminDashboardContent() {
         if (fbRes.status === 'fulfilled') setFeedbackList(fbRes.value.data);
       } catch (err) {
         console.error('Failed to load superadmin data:', err);
+      } finally {
+        if (active) setDataLoading(false);
       }
     };
     void load();
@@ -236,7 +245,12 @@ function SuperAdminDashboardContent() {
           </div>
         )}
 
+        <ColdStartNotice active={dataLoading} />
+
         {/* Global Metrics Grid */}
+        {dataLoading ? (
+          <KpiSkeletonGrid count={4} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
             <div className="flex items-center justify-between text-neutral-500 mb-2">
@@ -290,6 +304,7 @@ function SuperAdminDashboardContent() {
             </span>
           </div>
         </div>
+        )}
 
         {/* Tab Content: OVERVIEW */}
         {activeTab === 'overview' && (
@@ -325,6 +340,9 @@ function SuperAdminDashboardContent() {
                 <h3 className="font-bold text-neutral-900 text-lg">Recent Blockchain Ledger</h3>
                 <span className="text-xs text-emerald-700 font-bold">Ethereum Mainnet</span>
               </div>
+              {dataLoading ? (
+                <LedgerSkeleton rows={4} />
+              ) : (
               <div className="space-y-3">
                 {blockchainLogs.slice(0, 5).map((log, idx) => (
                   <div key={idx} className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/60 text-xs space-y-2">
@@ -336,6 +354,7 @@ function SuperAdminDashboardContent() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           </div>
         )}
@@ -813,7 +832,7 @@ function SuperAdminDashboardContent() {
 
 export default function SuperAdminDashboard() {
   return (
-    <React.Suspense fallback={<div className="p-8 text-neutral-400 text-xs">Loading governance console...</div>}>
+    <React.Suspense fallback={<DashboardPageSkeleton kpiCount={4} />}>
       <SuperAdminDashboardContent />
     </React.Suspense>
   );

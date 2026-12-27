@@ -93,6 +93,40 @@
   display: none;
 }
 
+/* Restrained Clinical Shimmer Skeletons */
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+}
+
+.skeleton-dark {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) 25%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: #eceef1;
+  }
+
+  .skeleton-dark {
+    animation: none;
+    background: rgba(255, 255, 255, 0.11);
+  }
+}
+
 /* Custom Glassmorphism & Gold Glow Utilities */
 .glass-panel {
   background: rgba(255, 255, 255, 0.9);

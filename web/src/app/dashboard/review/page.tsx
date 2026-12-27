@@ -4,6 +4,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RoleGuard from '@/components/RoleGuard';
 import ResponsiveModal from '@/components/ResponsiveModal';
+import {
+  ColdStartNotice,
+  DashboardPageSkeleton,
+  KpiSkeletonGrid,
+  LedgerSkeleton,
+} from '@/components/LoadingSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { Emergency, NotificationItem } from '@/types';
@@ -22,6 +28,7 @@ function ReviewDashboardContent() {
 
   const [allCases, setAllCases] = useState<Emergency[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
 
   // Approve / Reject modal state
   const [selectedCase, setSelectedCase] = useState<Emergency | null>(null);
@@ -58,6 +65,8 @@ function ReviewDashboardContent() {
         if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value.data);
       } catch (err) {
         console.error('Failed to load review queue:', err);
+      } finally {
+        if (active) setDataLoading(false);
       }
     };
     void load();
@@ -147,7 +156,12 @@ function ReviewDashboardContent() {
           </div>
         )}
 
+        <ColdStartNotice active={dataLoading} />
+
         {/* Metrics Grid */}
+        {dataLoading ? (
+          <KpiSkeletonGrid count={3} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
           <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
             <div className="flex items-center justify-between text-neutral-500 mb-2">
@@ -182,6 +196,7 @@ function ReviewDashboardContent() {
             </span>
           </div>
         </div>
+        )}
 
         {/* Tab Content: QUEUE */}
         {activeTab === 'queue' && (
@@ -196,6 +211,9 @@ function ReviewDashboardContent() {
               <span className="text-xs text-neutral-500 font-medium tabular-nums">{pendingCases.length} cases in queue</span>
             </div>
 
+            {dataLoading ? (
+              <LedgerSkeleton rows={4} />
+            ) : (
             <div className="divide-y divide-neutral-100">
               {pendingCases.length === 0 ? (
                 <div className="py-16 px-4 text-center text-neutral-500 text-sm">
@@ -257,6 +275,7 @@ function ReviewDashboardContent() {
                 ))
               )}
             </div>
+            )}
           </div>
         )}
 
@@ -508,7 +527,7 @@ function ReviewDashboardContent() {
 
 export default function ReviewDashboard() {
   return (
-    <React.Suspense fallback={<div className="p-8 text-neutral-400 text-xs">Loading review queue...</div>}>
+    <React.Suspense fallback={<DashboardPageSkeleton kpiCount={3} />}>
       <ReviewDashboardContent />
     </React.Suspense>
   );

@@ -3,14 +3,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { PoolStatus, RazorpayPaymentResponse } from '@/types';
-import { Shield, Activity, CheckCircle2, Heart } from 'lucide-react';
+import { Shield, Activity, CheckCircle2, Heart, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/context/AuthContext';
 import AuthModal from './AuthModal';
+import { Skeleton, ColdStartNotice } from './LoadingSkeleton';
 
 export default function PoolSection() {
   const { user } = useAuth();
   const [status, setStatus] = useState<PoolStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState<boolean>(true);
+  const [statusError, setStatusError] = useState<boolean>(false);
   const [amount, setAmount] = useState<number>(5000);
   const [customAmount, setCustomAmount] = useState<string>('5000');
   const [loading, setLoading] = useState<boolean>(false);
@@ -20,10 +23,15 @@ export default function PoolSection() {
 
   const fetchPoolStatus = useCallback(async () => {
     try {
+      setStatusLoading(true);
+      setStatusError(false);
       const res = await api.get('/pool/status/');
       setStatus(res.data);
     } catch (err) {
       console.error('Failed to load pool status:', err);
+      setStatusError(true);
+    } finally {
+      setStatusLoading(false);
     }
   }, []);
 
@@ -32,9 +40,15 @@ export default function PoolSection() {
     const load = async () => {
       try {
         const res = await api.get('/pool/status/');
-        if (active) setStatus(res.data);
+        if (active) {
+          setStatus(res.data);
+          setStatusError(false);
+        }
       } catch (err) {
         console.error('Failed to load pool status:', err);
+        if (active) setStatusError(true);
+      } finally {
+        if (active) setStatusLoading(false);
       }
     };
     void load();
@@ -168,50 +182,105 @@ export default function PoolSection() {
             </p>
           </div>
 
+          <div className="max-w-5xl mx-auto">
+            <ColdStartNotice active={statusLoading} dark />
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch max-w-5xl mx-auto">
             {/* Left: Pool Status Gauge Card */}
             <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-neutral-800/85 border border-neutral-700/70 backdrop-blur-md flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-neutral-300 text-sm mb-2 font-medium gap-2">
-                  <span>Active Reserve</span>
-                  <span className="text-amber-300 font-bold flex items-center gap-1.5 text-xs">
-                    <Activity className="w-3.5 h-3.5 motion-reduce:animate-none" />
-                    Live Sync
-                  </span>
-                </div>
-
-                <div className="text-3xl sm:text-5xl font-black text-white tracking-tight tabular-nums break-words">
-                  {formatCurrency(status?.current_balance || 0)}
-                </div>
-
-                <div className="mt-7">
-                  <div className="flex flex-wrap justify-between gap-2 text-xs text-neutral-300 mb-2 font-medium tabular-nums">
-                    <span>Capacity: {formatCurrency(status?.max_capacity || 2000000)}</span>
-                    <span className="font-bold text-amber-300">{status?.fill_percentage || 0}% Funded</span>
+              {statusLoading ? (
+                <div className="space-y-6" role="status" aria-label="Loading pool reserve status">
+                  <div className="flex items-center justify-between text-neutral-300 text-sm font-medium gap-2">
+                    <span>Active Reserve</span>
+                    <span className="text-amber-300 font-bold flex items-center gap-1.5 text-xs">
+                      <Activity className="w-3.5 h-3.5 animate-pulse motion-reduce:animate-none" />
+                      Connecting...
+                    </span>
                   </div>
-                  <div className="w-full h-3.5 bg-neutral-700/90 rounded-full overflow-hidden">
-                    <div
-                      className="h-full gold-gradient rounded-full transition-all duration-700"
-                      style={{ width: `${fillPercent}%` }}
-                    />
+                  <Skeleton dark className="h-11 sm:h-12 w-48" />
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex justify-between">
+                      <Skeleton dark className="h-3.5 w-32" />
+                      <Skeleton dark className="h-3.5 w-16" />
+                    </div>
+                    <Skeleton dark className="h-3.5 w-full rounded-full" />
+                  </div>
+                  <div className="pt-6 border-t border-neutral-700/70 grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Skeleton dark className="h-3 w-24" />
+                      <Skeleton dark className="h-6 w-28" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton dark className="h-3 w-24" />
+                      <Skeleton dark className="h-6 w-28" />
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : statusError && !status ? (
+                <div className="flex flex-col items-start justify-center gap-4 py-6">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      Reserve Sync Paused
+                    </span>
+                    <p className="text-sm text-neutral-300 mt-1">
+                      Unable to reach the backend pool service right now.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchPoolStatus}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold inline-flex items-center gap-2 hover:bg-amber-500/30 transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Retry Connection
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <div className="flex items-center justify-between text-neutral-300 text-sm mb-2 font-medium gap-2">
+                      <span>Active Reserve</span>
+                      <span className="text-amber-300 font-bold flex items-center gap-1.5 text-xs">
+                        <Activity className="w-3.5 h-3.5 motion-reduce:animate-none" />
+                        Live Sync
+                      </span>
+                    </div>
 
-              <div className="mt-8 pt-6 border-t border-neutral-700/70 grid grid-cols-2 gap-4 text-left tabular-nums">
-                <div>
-                  <span className="text-xs text-neutral-400">Total Received</span>
-                  <p className="text-base sm:text-lg font-bold text-neutral-100 mt-0.5">
-                    {formatCurrency(status?.total_received || 0)}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs text-neutral-400">Total Disbursed</span>
-                  <p className="text-base sm:text-lg font-bold text-emerald-400 mt-0.5">
-                    {formatCurrency(status?.total_disbursed || 0)}
-                  </p>
-                </div>
-              </div>
+                    <div className="text-3xl sm:text-5xl font-black text-white tracking-tight tabular-nums break-words">
+                      {formatCurrency(status?.current_balance || 0)}
+                    </div>
+
+                    <div className="mt-7">
+                      <div className="flex flex-wrap justify-between gap-2 text-xs text-neutral-300 mb-2 font-medium tabular-nums">
+                        <span>Capacity: {formatCurrency(status?.max_capacity || 2000000)}</span>
+                        <span className="font-bold text-amber-300">{status?.fill_percentage || 0}% Funded</span>
+                      </div>
+                      <div className="w-full h-3.5 bg-neutral-700/90 rounded-full overflow-hidden">
+                        <div
+                          className="h-full gold-gradient rounded-full transition-all duration-700"
+                          style={{ width: `${fillPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-8 pt-6 border-t border-neutral-700/70 grid grid-cols-2 gap-4 text-left tabular-nums">
+                    <div>
+                      <span className="text-xs text-neutral-400">Total Received</span>
+                      <p className="text-base sm:text-lg font-bold text-neutral-100 mt-0.5">
+                        {formatCurrency(status?.total_received || 0)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-xs text-neutral-400">Total Disbursed</span>
+                      <p className="text-base sm:text-lg font-bold text-emerald-400 mt-0.5">
+                        {formatCurrency(status?.total_disbursed || 0)}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Right: Donation Action Card */}
