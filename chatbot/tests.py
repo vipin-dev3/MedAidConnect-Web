@@ -118,7 +118,7 @@ class ChatbotAPITests(APITestCase):
         self.assertIn("Apollo Heart Center", resp.data["reply"])
         self.assertIn("1 case(s) in draft/pending review", resp.data["reply"])
 
-    @override_settings(GEMINI_API_KEY="fake-gemini-key", GEMINI_MODEL="gemini-2.5-flash")
+    @override_settings(GEMINI_API_KEY="fake-gemini-key", GEMINI_MODEL="gemini-3.5-flash-lite")
     @patch("chatbot.services.requests.post")
     def test_gemini_integration_and_graceful_fallback_on_error(self, mock_post):
         mock_ok = Mock()
@@ -156,6 +156,37 @@ class ChatbotAPITests(APITestCase):
         )
         self.assertEqual(fallback_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(fallback_resp.data["engine"], "fallback")
+
+    @override_settings(GEMINI_API_KEY="fake-gemini-key", GEMINI_MODEL="gemini-2.5-flash")
+    @patch("chatbot.services.requests.post")
+    def test_gemini_retries_fallback_model_on_404(self, mock_post):
+        mock_404 = Mock()
+        mock_404.status_code = 404
+
+        mock_ok = Mock()
+        mock_ok.status_code = 200
+        mock_ok.json.return_value = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {"text": "internal scratch", "thought": True},
+                            {"text": "Recovered on newer Flash Lite model."},
+                        ]
+                    }
+                }
+            ]
+        }
+        mock_post.side_effect = [mock_404, mock_ok]
+
+        resp = self.client.post(
+            "/api/chatbot/",
+            {"message": "How does escrow work?"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["engine"], "gemini")
+        self.assertEqual(resp.data["reply"], "Recovered on newer Flash Lite model.")
 
     def test_rejects_empty_message(self):
         resp = self.client.post("/api/chatbot/", {"message": ""}, format="json")

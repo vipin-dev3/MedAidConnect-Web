@@ -263,13 +263,13 @@ RAZORPAY_KEY_SECRET = config(
     "RAZORPAY_KEY_SECRET",
     default=""
 )
-GEMINI_API_KEY = config(
-    "GEMINI_API_KEY",
-    default=""
+GEMINI_API_KEY = (
+    config("GEMINI_API_KEY", default="")
+    or config("GOOGLE_API_KEY", default="")
 )
 GEMINI_MODEL = config(
     "GEMINI_MODEL",
-    default="gemini-2.5-flash"
+    default="gemini-3.5-flash-lite"
 )
 MEDIA_URL = "/media/"
 

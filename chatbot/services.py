@@ -164,6 +164,10 @@ def build_system_prompt(context: dict[str, Any]) -> str:
     )
 
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-lite-latest")
+
+
 def call_gemini(
     message: str,
     history: list[dict[str, str]],
@@ -173,8 +177,17 @@ def call_gemini(
     if not api_key:
         return None
 
-    model = getattr(settings, "GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    configured = (
+        getattr(settings, "GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
+        or DEFAULT_GEMINI_MODEL
+    )
+    if configured.startswith("models/"):
+        configured = configured[len("models/") :]
+
+    candidates_models: list[str] = []
+    for candidate in (configured, *FALLBACK_GEMINI_MODELS):
+        if candidate and candidate not in candidates_models:
+            candidates_models.append(candidate)
 
     contents = [
         {
@@ -197,30 +210,40 @@ def call_gemini(
         },
     }
 
-    try:
-        response = requests.post(
-            endpoint,
-            headers={
-                "Content-Type": "application/json",
-                "x-goog-api-key": api_key,
-            },
-            json=payload,
-            timeout=12,
-        )
-        if response.status_code != 200:
-            logger.warning("Gemini API returned status %s", response.status_code)
+    for model in candidates_models:
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            response = requests.post(
+                endpoint,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
+                json=payload,
+                timeout=12,
+            )
+            if response.status_code in (404, 503):
+                logger.warning("Gemini model %s returned %s, trying fallback", model, response.status_code)
+                continue
+            if response.status_code != 200:
+                logger.warning("Gemini API returned status %s", response.status_code)
+                return None
+
+            data = response.json()
+            candidates = data.get("candidates") or []
+            if not candidates:
+                return None
+            parts = candidates[0].get("content", {}).get("parts") or []
+            text = "".join(
+                p.get("text", "") for p in parts if not p.get("thought")
+            ).strip()
+            if text:
+                return text
+        except Exception as exc:
+            logger.warning("Gemini request failed cleanly, falling back: %s", exc)
             return None
 
-        data = response.json()
-        candidates = data.get("candidates") or []
-        if not candidates:
-            return None
-        parts = candidates[0].get("content", {}).get("parts") or []
-        text = "".join(p.get("text", "") for p in parts).strip()
-        return text or None
-    except Exception as exc:
-        logger.warning("Gemini request failed cleanly, falling back: %s", exc)
-        return None
+    return None
 
 
 def suggest_actions(message: str, context: dict[str, Any]) -> list[dict[str, str]]:
