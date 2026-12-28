@@ -30,10 +30,12 @@ Every emergency request passes through multi-stage validation: hospital onboardi
 
 - **Strict 4-Role RBAC:** Separate portals and backend permission enforcement (`accounts/permissions.py` + `RoleGuard.tsx`) for **Donor**, **Hospital Administrator**, **Review Administrator**, and **Super Administrator**.
 - **Direct Hospital Escrow:** Funds flow only to hospitals whose institutional registration and bank accounts are approved by a Super Administrator.
-- **Clinical Document Verification Pipeline:** Uploaded reports and prescriptions are pinned to IPFS via Pinata, preprocessed with headless OpenCV, parsed via `pytesseract` OCR, hashed (SHA-256) to block duplicates, and matched against registered doctor signatures.
+- **MedAid Assistant AI Chatbot:** Role-aware concierge backed by Google Gemini (`gemini-3.5-flash-lite` with automatic model failover and deterministic live-DB fallback when no key is active), Web Speech voice-to-text dictation, and a custom 3D emblem.
+- **Clinical Document Verification Pipeline:** Uploaded reports and prescriptions are preprocessed with headless OpenCV, parsed via `pytesseract` OCR, hashed (SHA-256) to block duplicates, matched against registered doctor signatures, and optionally pinned to IPFS when Pinata credentials are provided.
 - **Razorpay Order & Signature Verification:** Backend payment order creation and HMAC signature validation (`donations/services.py`) prevent client-side payment spoofing.
 - **Hybrid Blockchain Transparency Ledger:** Donations, Emergency Pool allocations, and hospital payouts are recorded on-chain via `web3.py` (with automatic simulation hash fallback when offline).
 - **Real-Time WebSocket Alerts:** JWT-authenticated Django Channels (`core/asgi.py`) notify hospitals, donors, reviewers, and super admins live without page reloads.
+- **Mobile-First Light & Dark Themes:** Clinical Light theme default paired with an obsidian Dark Mode toggle (`mac_theme`), `44px+` touch targets, skeleton loading states, and zero horizontal overflow from `360px` to `1440px+`.
 
 ---
 
@@ -129,6 +131,9 @@ Running `python manage.py seed_initial_data` provisions verified test accounts a
 | **Review Administrator** | `reviewadmin` | `team@7` | `/dashboard/review` |
 | **Super Administrator** | `superadmin` | `team@7` | `/dashboard/admin` & `/admin/` |
 
+> [!NOTE]
+> **IPFS / Pinata Status:** Document storage originally integrated **Pinata IPFS** (`PinataIPFSService`) for decentralized CID pinning. The previously connected Pinata account has been deleted; uploads continue working reliably via Django media storage + SHA-256 integrity hashing, and remote IPFS pinning safely skips (`cid = None`) whenever `PINATA_JWT` is unset.
+
 ---
 
 ### Sample API Usage
@@ -207,8 +212,8 @@ curl -s http://127.0.0.1:8000/api/pool/status/
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | `rzp_test_...` | Payments | Razorpay API credentials for order creation & verification |
 | `BLOCKCHAIN_NETWORK`, `BLOCKCHAIN_RPC_URL` | `ganache`, `http://127.0.0.1:7545` | On-chain | Ethereum/Ganache/Polygon RPC endpoint |
 | `BLOCKCHAIN_ADMIN_ACCOUNT`, `BLOCKCHAIN_PRIVATE_KEY`, `BLOCKCHAIN_CONTRACT_ADDRESS` | `0x...` | On-chain | Contract & signing wallet (falls back to simulation hashes if unset) |
-| `PINATA_API_KEY`, `PINATA_SECRET_API_KEY`, `PINATA_JWT` | — | IPFS | Pinata credentials for pinning clinical files |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-2.5-flash` | Optional | Google AI Studio key for MedAid Assistant (falls back to built-in DB Q&A when unset) |
+| `PINATA_API_KEY`, `PINATA_SECRET_API_KEY`, `PINATA_JWT` | — | Optional | Pinata credentials for remote IPFS CID pinning (currently unset after Pinata account deletion; uploads fall back cleanly to local storage + SHA-256 hashing) |
+| `GEMINI_API_KEY` *(or `GOOGLE_API_KEY`)*, `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Optional | Google AI Studio key & model for MedAid Assistant (falls back to built-in DB Q&A when unset) |
 
 #### Web Frontend (`web/.env.local` — template in [`web/.env.example`](web/.env.example))
 
@@ -243,7 +248,8 @@ docker compose up --build
 | **Styling & UI** | Tailwind CSS v4 + Lucide Icons + Framer Motion | Utility-first responsive clinical dashboard layouts with accessible vector iconography |
 | **Document Audit** | Headless OpenCV + `pytesseract` + `pdf2image` | Lightweight server-side image preprocessing and OCR extraction without heavy deep-learning runtimes |
 | **Blockchain** | Solidity (`DonationLedger.sol`) + `web3.py` | Immutable public ledger for financial events while keeping private PII off-chain in PostgreSQL |
-| **Document Storage** | Pinata IPFS API | Content-addressed CIDs guarantee uploaded medical records cannot be silently swapped |
+| **AI Chatbot** | Google Gemini (`gemini-3.5-flash-lite`) + Web Speech API | Role-scoped conversational guidance with automatic live-DB fallback and voice-to-text input |
+| **Document Storage** | Django Storage + Pinata IPFS *(legacy/optional)* | Stores clinical files with SHA-256 duplicate protection; original Pinata account deleted, so IPFS pinning skips (`cid = None`) unless new `PINATA_JWT` credentials are added |
 | **Payments** | Razorpay SDK | Built-in INR order workflow with backend HMAC signature validation |
 
 ---
@@ -308,9 +314,8 @@ npm --prefix web audit --audit-level=high
 ```
 
 **Verified Baseline:**
-- **Backend (`manage.py test`):** 35 tests passing (`55%` total line coverage via `coverage report`; core financial/RBAC modules `accounts`, `donations`, `feedback`, `funds`, `pool`, `notifications` 84%–100%).
-- **Frontend (`web/`):** ESLint (`0` errors, `0` warnings), TypeScript strict (`0` errors), Node unit tests (`4/4` passing), Next.js build (`12/12` routes prerendered).
-- **Vulnerability Scans:** `pip-audit` (`0` vulnerabilities) and `npm audit` (`0` vulnerabilities).
+- **Backend (`manage.py test --noinput`):** `41` tests passing (`OK`, Django system check clean).
+- **Frontend (`web/`):** ESLint (`0` errors), TypeScript strict (`0` errors), Node unit tests (`8/8` passing), Next.js build (`12/12` routes prerendered).
 
 ### Regenerating Demo Assets
 
