@@ -213,17 +213,17 @@ function SuperAdminDashboardContent() {
     <RoleGuard allowedRoles={['SUPER_ADMIN']}>
       <div className="space-y-6 sm:space-y-8">
         {/* Header */}
-        <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-800 text-xs font-bold uppercase tracking-wider mb-2">
-              <ShieldAlert className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-500/15 text-purple-800 dark:text-purple-300 border border-purple-200/70 dark:border-purple-500/25 text-xs font-bold uppercase tracking-wider mb-2">
+              <ShieldAlert className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
               <span>Platform Super Administrator Headquarters</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-zinc-100 tracking-tight">
               Master Governance Console
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-600 mt-1">
-              Signed in: <strong>{user?.username}</strong> • Full system oversight & direct escrow authority
+            <p className="text-xs sm:text-sm text-neutral-600 dark:text-zinc-400 mt-1">
+              Signed in: <strong className="text-neutral-900 dark:text-zinc-200">{user?.username}</strong> • Full system oversight & direct escrow authority
             </p>
           </div>
 
@@ -240,7 +240,7 @@ function SuperAdminDashboardContent() {
         </div>
 
         {allocMessage && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs break-all">
+          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold text-xs break-all">
             {allocMessage}
           </div>
         )}
@@ -252,54 +252,54 @@ function SuperAdminDashboardContent() {
           <KpiSkeletonGrid count={4} />
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Total Donations</span>
-              <Heart className="w-4 h-4 text-amber-600" />
+              <Heart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">
               {formatCurrency(revenueStats?.total_revenue || 0)}
             </div>
-            <span className="text-[11px] text-emerald-700 font-bold mt-1 block">
+            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-1 block">
               100% Verified Flow
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Active Pool Reserve</span>
-              <Coins className="w-4 h-4 text-emerald-600" />
+              <Coins className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">
               {formatCurrency(poolStatus?.current_balance || 0)}
             </div>
-            <span className="text-[11px] text-neutral-500 font-medium mt-1 block tabular-nums">
+            <span className="text-[11px] text-neutral-500 dark:text-zinc-400 font-medium mt-1 block tabular-nums">
               Capacity: {formatCurrency(poolStatus?.max_capacity || 2000000)}
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Registered Users</span>
-              <Users className="w-4 h-4 text-blue-600" />
+              <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">
               {usersList.length}
             </div>
-            <span className="text-[11px] text-neutral-500 font-medium mt-1 block">
+            <span className="text-[11px] text-neutral-500 dark:text-zinc-400 font-medium mt-1 block">
               Donors, hospitals, admins
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Partner Hospitals</span>
-              <Building2 className="w-4 h-4 text-purple-600" />
+              <Building2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">
               {hospitalsList.length}
             </div>
-            <span className="text-[11px] text-neutral-500 font-medium mt-1 block">
+            <span className="text-[11px] text-neutral-500 dark:text-zinc-400 font-medium mt-1 block">
               Direct disbursement hubs
             </span>
           </div>
@@ -310,43 +310,43 @@ function SuperAdminDashboardContent() {
         {activeTab === 'overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
             {/* Quick Actions & KPIs */}
-            <div className="lg:col-span-6 bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs">
-              <h2 className="text-xl font-bold text-neutral-900 mb-1">Platform Performance KPIs</h2>
-              <p className="text-xs text-neutral-500 mb-6">Real-time system health metrics.</p>
+            <div className="lg:col-span-6 bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100 mb-1">Platform Performance KPIs</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mb-6">Real-time system health metrics.</p>
 
               <div className="space-y-3.5 tabular-nums">
-                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 border border-neutral-200/60">
-                  <span className="text-xs font-semibold text-neutral-600">Average Case Funding Time</span>
-                  <span className="font-extrabold text-neutral-900 text-sm">{kpis?.avg_funding_time || '4.2 Days'}</span>
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#262B36]">
+                  <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">Average Case Funding Time</span>
+                  <span className="font-extrabold text-neutral-900 dark:text-zinc-100 text-sm">{kpis?.avg_funding_time || '4.2 Days'}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 border border-neutral-200/60">
-                  <span className="text-xs font-semibold text-neutral-600">Verification Efficiency</span>
-                  <span className="font-extrabold text-emerald-700 text-sm">{kpis?.verification_efficiency || '98.5%'}</span>
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#262B36]">
+                  <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">Verification Efficiency</span>
+                  <span className="font-extrabold text-emerald-700 dark:text-emerald-400 text-sm">{kpis?.verification_efficiency || '98.5%'}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 border border-neutral-200/60">
-                  <span className="text-xs font-semibold text-neutral-600">Active Live Emergencies</span>
-                  <span className="font-extrabold text-amber-700 text-sm">{emergencies.length} cases</span>
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#262B36]">
+                  <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">Active Live Emergencies</span>
+                  <span className="font-extrabold text-amber-700 dark:text-amber-400 text-sm">{emergencies.length} cases</span>
                 </div>
-                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 border border-neutral-200/60">
-                  <span className="text-xs font-semibold text-neutral-600">Blockchain Audited Transactions</span>
-                  <span className="font-extrabold text-purple-700 text-sm">{blockchainLogs.length} on-chain logs</span>
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#262B36]">
+                  <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">Blockchain Audited Transactions</span>
+                  <span className="font-extrabold text-purple-700 dark:text-purple-400 text-sm">{blockchainLogs.length} on-chain logs</span>
                 </div>
               </div>
             </div>
 
             {/* Recent Blockchain Logs */}
-            <div className="lg:col-span-6 bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs">
+            <div className="lg:col-span-6 bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs">
               <div className="flex items-center justify-between gap-2 mb-4">
-                <h3 className="font-bold text-neutral-900 text-lg">Recent Blockchain Ledger</h3>
-                <span className="text-xs text-emerald-700 font-bold">Ethereum Mainnet</span>
+                <h3 className="font-bold text-neutral-900 dark:text-zinc-100 text-lg">Recent Blockchain Ledger</h3>
+                <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold">Ethereum Mainnet</span>
               </div>
               {dataLoading ? (
                 <LedgerSkeleton rows={4} />
               ) : (
               <div className="space-y-3">
                 {blockchainLogs.slice(0, 5).map((log, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/60 text-xs space-y-2">
-                    <div className="flex justify-between gap-2 font-bold text-neutral-900 tabular-nums">
+                  <div key={idx} className="p-3.5 rounded-xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#262B36] text-xs space-y-2">
+                    <div className="flex justify-between gap-2 font-bold text-neutral-900 dark:text-zinc-100 tabular-nums">
                       <span>{log.type.replace('_', ' ')}</span>
                       <span>{formatCurrency(log.amount)}</span>
                     </div>
@@ -361,18 +361,18 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: USER DIRECTORY */}
         {activeTab === 'users' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-neutral-900">User Identity Directory</h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">User Identity Directory</h2>
+                <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                   Manage accounts and inspect role assignments across the platform.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                 <div className="relative flex-1 sm:w-56">
-                  <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-neutral-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="search"
                     inputMode="search"
@@ -381,14 +381,14 @@ function SuperAdminDashboardContent() {
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Search username or email..."
                     aria-label="Search users"
-                    className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-xs focus:outline-none"
+                    className="w-full min-h-[44px] pl-9 pr-3 py-2 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 placeholder:text-neutral-400 dark:placeholder:text-zinc-500 rounded-xl text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                   />
                 </div>
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
                   aria-label="Filter users by role"
-                  className="min-h-[44px] px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-xs font-semibold"
+                  className="min-h-[44px] px-3 py-2 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 rounded-xl text-base sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="DONOR">Donors</option>
@@ -400,24 +400,24 @@ function SuperAdminDashboardContent() {
             </div>
 
             {/* Mobile & Tablet Stacked Cards (< lg) */}
-            <div className="lg:hidden divide-y divide-neutral-100">
+            <div className="lg:hidden divide-y divide-neutral-100 dark:divide-[#262B36]">
               {filteredUsers.map((u) => (
                 <div key={u.id} className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-bold text-sm text-neutral-900 truncate">{u.username}</h3>
-                      <p className="text-xs text-neutral-500 break-all">{u.email}</p>
+                      <h3 className="font-bold text-sm text-neutral-900 dark:text-zinc-100 truncate">{u.username}</h3>
+                      <p className="text-xs text-neutral-500 dark:text-zinc-400 break-all">{u.email}</p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-900 border border-amber-200/60 shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-200/60 dark:border-amber-500/25 shrink-0">
                       {u.role}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-1.5 text-xs">
-                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                    <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1">
                       <CheckCircle className="w-3.5 h-3.5" />
                       Active
                     </span>
-                    <span className="font-bold text-neutral-900 tabular-nums">
+                    <span className="font-bold text-neutral-900 dark:text-zinc-100 tabular-nums">
                       Donated: {u.donated || '₹0'}
                     </span>
                   </div>
@@ -428,7 +428,7 @@ function SuperAdminDashboardContent() {
             {/* Desktop Table (>= lg) */}
             <div className="hidden lg:block touch-scroll-x">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-neutral-50 text-neutral-500 uppercase tracking-wider font-semibold border-b border-neutral-100">
+                <thead className="bg-neutral-50 dark:bg-[#1B202C] text-neutral-500 dark:text-zinc-400 uppercase tracking-wider font-semibold border-b border-neutral-100 dark:border-[#262B36]">
                   <tr>
                     <th className="px-6 py-4">Username</th>
                     <th className="px-6 py-4">Email</th>
@@ -437,23 +437,23 @@ function SuperAdminDashboardContent() {
                     <th className="px-6 py-4">Total Donated</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-700 font-medium">
+                <tbody className="divide-y divide-neutral-100 dark:divide-[#262B36] text-neutral-700 dark:text-zinc-300 font-medium">
                   {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-neutral-50/50">
-                      <td className="px-6 py-4 font-bold text-neutral-900">{u.username}</td>
-                      <td className="px-6 py-4 text-neutral-500">{u.email}</td>
+                    <tr key={u.id} className="hover:bg-neutral-50/50 dark:hover:bg-white/[0.02]">
+                      <td className="px-6 py-4 font-bold text-neutral-900 dark:text-zinc-100">{u.username}</td>
+                      <td className="px-6 py-4 text-neutral-500 dark:text-zinc-400">{u.email}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-900 border border-amber-200/60">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-200/60 dark:border-amber-500/25">
                           {u.role}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
+                        <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1">
                           <CheckCircle className="w-3.5 h-3.5" />
                           Active
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-bold text-neutral-900 tabular-nums whitespace-nowrap">{u.donated || '₹0'}</td>
+                      <td className="px-6 py-4 font-bold text-neutral-900 dark:text-zinc-100 tabular-nums whitespace-nowrap">{u.donated || '₹0'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -464,27 +464,29 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: HOSPITAL APPROVALS */}
         {activeTab === 'hospitals' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">Hospital Institutional Approvals</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Hospital Institutional Approvals</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Authorize hospitals to register doctors, receive patient aid, and settle medical treatments.
               </p>
             </div>
 
             {/* Mobile & Tablet Stacked Cards (< lg) */}
-            <div className="lg:hidden divide-y divide-neutral-100">
+            <div className="lg:hidden divide-y divide-neutral-100 dark:divide-[#262B36]">
               {hospitalsList.map((h) => (
                 <div key={h.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-bold text-base text-neutral-900">{h.name}</h3>
-                      <p className="text-xs font-mono text-neutral-500 tabular-nums">Reg: {h.registration_number}</p>
-                      <p className="text-xs text-neutral-500 break-all mt-0.5">{h.contact_email}</p>
+                      <h3 className="font-bold text-base text-neutral-900 dark:text-zinc-100">{h.name}</h3>
+                      <p className="text-xs font-mono text-neutral-500 dark:text-zinc-400 tabular-nums">Reg: {h.registration_number}</p>
+                      <p className="text-xs text-neutral-500 dark:text-zinc-400 break-all mt-0.5">{h.contact_email}</p>
                     </div>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
-                        h.verified ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                        h.verified
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       {h.verified ? 'Verified' : 'Pending'}
@@ -515,7 +517,7 @@ function SuperAdminDashboardContent() {
             {/* Desktop Table (>= lg) */}
             <div className="hidden lg:block touch-scroll-x">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-neutral-50 text-neutral-500 uppercase tracking-wider font-semibold border-b border-neutral-100">
+                <thead className="bg-neutral-50 dark:bg-[#1B202C] text-neutral-500 dark:text-zinc-400 uppercase tracking-wider font-semibold border-b border-neutral-100 dark:border-[#262B36]">
                   <tr>
                     <th className="px-6 py-4">Hospital Name</th>
                     <th className="px-6 py-4">Reg. Number</th>
@@ -524,16 +526,18 @@ function SuperAdminDashboardContent() {
                     <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-700 font-medium">
+                <tbody className="divide-y divide-neutral-100 dark:divide-[#262B36] text-neutral-700 dark:text-zinc-300 font-medium">
                   {hospitalsList.map((h) => (
-                    <tr key={h.id} className="hover:bg-neutral-50/50">
-                      <td className="px-6 py-4 font-bold text-neutral-900">{h.name}</td>
-                      <td className="px-6 py-4 font-mono text-xs text-neutral-500 tabular-nums">{h.registration_number}</td>
-                      <td className="px-6 py-4 text-neutral-500">{h.contact_email}</td>
+                    <tr key={h.id} className="hover:bg-neutral-50/50 dark:hover:bg-white/[0.02]">
+                      <td className="px-6 py-4 font-bold text-neutral-900 dark:text-zinc-100">{h.name}</td>
+                      <td className="px-6 py-4 font-mono text-xs text-neutral-500 dark:text-zinc-400 tabular-nums">{h.registration_number}</td>
+                      <td className="px-6 py-4 text-neutral-500 dark:text-zinc-400">{h.contact_email}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            h.verified ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                            h.verified
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
                           }`}
                         >
                           {h.verified ? 'Verified & Active' : 'Pending Approval'}
@@ -558,7 +562,7 @@ function SuperAdminDashboardContent() {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-neutral-400 font-semibold">Active Authorized</span>
+                          <span className="text-xs text-neutral-400 dark:text-zinc-500 font-semibold">Active Authorized</span>
                         )}
                       </td>
                     </tr>
@@ -571,30 +575,30 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: EMERGENCY POOL */}
         {activeTab === 'pool' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs max-w-4xl space-y-6">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs max-w-4xl space-y-6">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-neutral-900">Collective Emergency Pool Operations</h2>
-              <p className="text-xs text-neutral-500 mt-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-zinc-100">Collective Emergency Pool Operations</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-1">
                 Disburse platform funds directly to critical emergencies requiring immediate surgical intervention.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-              <div className="p-5 rounded-2xl bg-neutral-50 border border-neutral-200/70">
-                <span className="text-xs text-neutral-500">Current Balance</span>
-                <div className="text-2xl font-black text-neutral-900 mt-1">
+              <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/70 dark:border-[#262B36]">
+                <span className="text-xs text-neutral-500 dark:text-zinc-400">Current Balance</span>
+                <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 mt-1">
                   {formatCurrency(poolStatus?.current_balance || 0)}
                 </div>
               </div>
-              <div className="p-5 rounded-2xl bg-neutral-50 border border-neutral-200/70">
-                <span className="text-xs text-neutral-500">Total Received</span>
-                <div className="text-2xl font-black text-emerald-700 mt-1">
+              <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/70 dark:border-[#262B36]">
+                <span className="text-xs text-neutral-500 dark:text-zinc-400">Total Received</span>
+                <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
                   {formatCurrency(poolStatus?.total_received || 0)}
                 </div>
               </div>
-              <div className="p-5 rounded-2xl bg-neutral-50 border border-neutral-200/70">
-                <span className="text-xs text-neutral-500">Total Disbursed</span>
-                <div className="text-2xl font-black text-amber-700 mt-1">
+              <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200/70 dark:border-[#262B36]">
+                <span className="text-xs text-neutral-500 dark:text-zinc-400">Total Disbursed</span>
+                <div className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">
                   {formatCurrency(poolStatus?.total_disbursed || 0)}
                 </div>
               </div>
@@ -612,25 +616,25 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: BLOCKCHAIN LEDGER */}
         {activeTab === 'blockchain' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">Full On-Chain Transaction Ledger</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Full On-Chain Transaction Ledger</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Audit every recorded donation, pool allocation, and hospital payout hash.
               </p>
             </div>
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-100 dark:divide-[#262B36]">
               {blockchainLogs.length === 0 ? (
-                <div className="p-8 text-center text-sm text-neutral-500">No blockchain transactions logged yet.</div>
+                <div className="p-8 text-center text-sm text-neutral-500 dark:text-zinc-400">No blockchain transactions logged yet.</div>
               ) : (
                 blockchainLogs.map((log, idx) => (
                   <div key={idx} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-xs sm:text-sm text-neutral-900">{log.type.replace('_', ' ')}</span>
-                        <span className="text-xs font-bold text-amber-700 tabular-nums">{formatCurrency(log.amount)}</span>
+                        <span className="font-bold text-xs sm:text-sm text-neutral-900 dark:text-zinc-100">{log.type.replace('_', ' ')}</span>
+                        <span className="text-xs font-bold text-amber-700 dark:text-amber-400 tabular-nums">{formatCurrency(log.amount)}</span>
                       </div>
-                      <p className="text-xs text-neutral-500">
+                      <p className="text-xs text-neutral-500 dark:text-zinc-400">
                         {log.emergency || log.donor || 'Global Pool'} {log.hospital ? `• ${log.hospital}` : ''}
                       </p>
                     </div>
@@ -644,14 +648,14 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: BROADCAST */}
         {activeTab === 'broadcast' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs max-w-2xl">
-            <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1">System-Wide Broadcast Alert</h2>
-            <p className="text-xs text-neutral-500 mb-6">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs max-w-2xl">
+            <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-zinc-100 mb-1">System-Wide Broadcast Alert</h2>
+            <p className="text-xs text-neutral-500 dark:text-zinc-400 mb-6">
               Send notifications to platform donors, hospitals, or all registered accounts.
             </p>
 
             {broadcastSuccess && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mb-4">
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-4">
                 Broadcast notification dispatched successfully.
               </div>
             )}
@@ -660,7 +664,7 @@ function SuperAdminDashboardContent() {
               <div>
                 <label
                   htmlFor="admin-broadcast-title"
-                  className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                  className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
                 >
                   Alert Title *
                 </label>
@@ -670,7 +674,7 @@ function SuperAdminDashboardContent() {
                   value={broadcastTitle}
                   onChange={(e) => setBroadcastTitle(e.target.value)}
                   placeholder="e.g. Critical Blood Drive / System Maintenance"
-                  className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+                  className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 placeholder:text-neutral-400 dark:placeholder:text-zinc-500 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                   required
                 />
               </div>
@@ -678,7 +682,7 @@ function SuperAdminDashboardContent() {
               <div>
                 <label
                   htmlFor="admin-broadcast-role"
-                  className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                  className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
                 >
                   Target Audience
                 </label>
@@ -686,7 +690,7 @@ function SuperAdminDashboardContent() {
                   id="admin-broadcast-role"
                   value={broadcastRole}
                   onChange={(e) => setBroadcastRole(e.target.value)}
-                  className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm font-semibold"
+                  className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 rounded-xl text-base sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                 >
                   <option value="">All Users (Entire Platform)</option>
                   <option value="DONOR">Donors Only</option>
@@ -698,7 +702,7 @@ function SuperAdminDashboardContent() {
               <div>
                 <label
                   htmlFor="admin-broadcast-message"
-                  className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                  className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
                 >
                   Message Content *
                 </label>
@@ -708,7 +712,7 @@ function SuperAdminDashboardContent() {
                   value={broadcastMessage}
                   onChange={(e) => setBroadcastMessage(e.target.value)}
                   placeholder="Enter full broadcast announcement..."
-                  className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none"
+                  className="w-full px-4 py-3 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 placeholder:text-neutral-400 dark:placeholder:text-zinc-500 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                   required
                 />
               </div>
@@ -727,27 +731,27 @@ function SuperAdminDashboardContent() {
 
         {/* Tab Content: PLATFORM FEEDBACK */}
         {activeTab === 'feedback' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">User Feedback & Support Tickets</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">User Feedback & Support Tickets</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Review inquiries submitted by donors, partner hospitals, and reviewers.
               </p>
             </div>
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-100 dark:divide-[#262B36]">
               {feedbackList.length === 0 ? (
-                <div className="p-8 text-center text-sm text-neutral-500">No feedback tickets submitted yet.</div>
+                <div className="p-8 text-center text-sm text-neutral-500 dark:text-zinc-400">No feedback tickets submitted yet.</div>
               ) : (
                 feedbackList.map((fb, idx) => (
                   <div key={idx} className="p-4 sm:p-6 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-bold text-sm sm:text-base text-neutral-900">{fb.subject}</h3>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-700">
+                      <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-zinc-100">{fb.subject}</h3>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 dark:bg-[#1B202C] text-neutral-700 dark:text-zinc-300">
                         {fb.category || 'GENERAL'}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">{fb.message}</p>
-                    <p className="text-[11px] text-neutral-400 tabular-nums">
+                    <p className="text-xs sm:text-sm text-neutral-600 dark:text-zinc-400 leading-relaxed">{fb.message}</p>
+                    <p className="text-[11px] text-neutral-400 dark:text-zinc-500 tabular-nums">
                       {fb.username ? `From: ${fb.username} • ` : ''}
                       {new Date(fb.created_at).toLocaleString()}
                     </p>
@@ -765,10 +769,10 @@ function SuperAdminDashboardContent() {
           maxWidthClass="max-w-md"
           ariaLabel="Allocate Emergency Pool Funds"
         >
-          <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1 pr-8">
+          <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-zinc-100 mb-1 pr-8">
             Allocate Emergency Pool Funds
           </h3>
-          <p className="text-xs text-neutral-500 mb-5">
+          <p className="text-xs text-neutral-500 dark:text-zinc-400 mb-5">
             Directly disburse platform reserve to an approved emergency. Recorded on Ethereum.
           </p>
 
@@ -776,7 +780,7 @@ function SuperAdminDashboardContent() {
             <div>
               <label
                 htmlFor="admin-alloc-emergency"
-                className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
               >
                 Select Target Emergency *
               </label>
@@ -784,7 +788,7 @@ function SuperAdminDashboardContent() {
                 id="admin-alloc-emergency"
                 value={selectedAllocEmergency}
                 onChange={(e) => setSelectedAllocEmergency(e.target.value)}
-                className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-xs font-semibold"
+                className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 rounded-xl text-base sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                 required
               >
                 <option value="">-- Choose Emergency --</option>
@@ -799,7 +803,7 @@ function SuperAdminDashboardContent() {
             <div>
               <label
                 htmlFor="admin-alloc-amount"
-                className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
               >
                 Allocation Amount (₹) *
               </label>
@@ -810,7 +814,7 @@ function SuperAdminDashboardContent() {
                 min="1"
                 value={allocAmount}
                 onChange={(e) => setAllocAmount(e.target.value)}
-                className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm font-bold tabular-nums"
+                className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 rounded-xl text-base sm:text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                 required
               />
             </div>

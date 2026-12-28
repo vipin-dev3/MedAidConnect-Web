@@ -130,28 +130,28 @@ function ReviewDashboardContent() {
     <RoleGuard allowedRoles={['REVIEW_ADMIN', 'SUPER_ADMIN']}>
       <div className="space-y-6 sm:space-y-8">
         {/* Header */}
-        <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] p-5 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/25 text-xs font-bold uppercase tracking-wider mb-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>Clinical Quality & Fraud Prevention Desk</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-zinc-100 tracking-tight">
               Review Administrator Command
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-600 mt-1">
-              Reviewer: <strong>{user?.username}</strong> • Validating hospital clinical estimates against fraud
+            <p className="text-xs sm:text-sm text-neutral-600 dark:text-zinc-400 mt-1">
+              Reviewer: <strong className="text-neutral-900 dark:text-zinc-200">{user?.username}</strong> • Validating hospital clinical estimates against fraud
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <span className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-900 font-bold text-xs border border-amber-200 tabular-nums">
+            <span className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 font-bold text-xs border border-amber-200 dark:border-amber-500/25 tabular-nums">
               {pendingCases.length} Pending Actions
             </span>
           </div>
         </div>
 
         {actionMessage && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">
+          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
             {actionMessage}
           </div>
         )}
@@ -163,35 +163,35 @@ function ReviewDashboardContent() {
           <KpiSkeletonGrid count={3} />
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Awaiting Verification</span>
-              <Clock className="w-4 h-4 text-amber-600" />
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">{pendingCases.length}</div>
-            <span className="text-[11px] text-amber-700 font-semibold mt-1 block">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">{pendingCases.length}</div>
+            <span className="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-1 block">
               Requires clinical approval
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Approved & Live</span>
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
+              <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">{approvedCases.length}</div>
-            <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">{approvedCases.length}</div>
+            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1 block">
               Currently accepting aid
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs">
-            <div className="flex items-center justify-between text-neutral-500 mb-2">
+          <div className="bg-white dark:bg-[#131720] rounded-2xl border border-neutral-200/80 dark:border-[#262B36] p-5 shadow-xs">
+            <div className="flex items-center justify-between text-neutral-500 dark:text-zinc-400 mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider">Declined / Returned</span>
-              <XCircle className="w-4 h-4 text-red-600" />
+              <XCircle className="w-4 h-4 text-red-600 dark:text-rose-400" />
             </div>
-            <div className="text-2xl font-black text-neutral-900 tabular-nums">{rejectedCases.length}</div>
-            <span className="text-[11px] text-red-600 font-semibold mt-1 block">
+            <div className="text-2xl font-black text-neutral-900 dark:text-zinc-100 tabular-nums">{rejectedCases.length}</div>
+            <span className="text-[11px] text-red-600 dark:text-rose-400 font-semibold mt-1 block">
               Failed verification check
             </span>
           </div>
@@ -200,23 +200,23 @@ function ReviewDashboardContent() {
 
         {/* Tab Content: QUEUE */}
         {activeTab === 'queue' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xl font-bold text-neutral-900">Pending Emergency Cases Queue</h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Pending Emergency Cases Queue</h2>
+                <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                   Inspect medical documentation, OCR confidence scores, and approve or reject submissions.
                 </p>
               </div>
-              <span className="text-xs text-neutral-500 font-medium tabular-nums">{pendingCases.length} cases in queue</span>
+              <span className="text-xs text-neutral-500 dark:text-zinc-400 font-medium tabular-nums">{pendingCases.length} cases in queue</span>
             </div>
 
             {dataLoading ? (
               <LedgerSkeleton rows={4} />
             ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-100 dark:divide-[#262B36]">
               {pendingCases.length === 0 ? (
-                <div className="py-16 px-4 text-center text-neutral-500 text-sm">
+                <div className="py-16 px-4 text-center text-neutral-500 dark:text-zinc-400 text-sm">
                   <CheckCircle className="w-8 h-8 mx-auto text-emerald-500 mb-2" />
                   All emergency cases have been reviewed! The queue is clean.
                 </div>
@@ -224,25 +224,25 @@ function ReviewDashboardContent() {
                 pendingCases.map((c) => (
                   <div
                     key={c.id}
-                    className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 hover:bg-neutral-50/50"
+                    className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 hover:bg-neutral-50/50 dark:hover:bg-white/[0.02]"
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
                           {c.priority}
                         </span>
-                        <span className="text-xs font-bold text-neutral-500 truncate">
+                        <span className="text-xs font-bold text-neutral-500 dark:text-zinc-400 truncate">
                           Submitted by {c.hospital_name}
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold text-neutral-900">{c.patient_name}</h3>
-                      <p className="text-xs text-neutral-600">
-                        Condition: <strong>{c.disease}</strong>
+                      <h3 className="text-lg font-bold text-neutral-900 dark:text-zinc-100">{c.patient_name}</h3>
+                      <p className="text-xs text-neutral-600 dark:text-zinc-400">
+                        Condition: <strong className="text-neutral-900 dark:text-zinc-200">{c.disease}</strong>
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 pt-1 tabular-nums">
-                        <span>Required: <strong className="text-neutral-900">{formatCurrency(c.amount_needed)}</strong></span>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 dark:text-zinc-400 pt-1 tabular-nums">
+                        <span>Required: <strong className="text-neutral-900 dark:text-zinc-100">{formatCurrency(c.amount_needed)}</strong></span>
                         <span className="hidden sm:inline">•</span>
-                        <span>OCR Matching: <strong className="text-emerald-700">Verified Doctor Match</strong></span>
+                        <span>OCR Matching: <strong className="text-emerald-700 dark:text-emerald-400">Verified Doctor Match</strong></span>
                       </div>
                     </div>
 
@@ -265,7 +265,7 @@ function ReviewDashboardContent() {
                           setSelectedCase(c);
                           setActionType('REJECT');
                         }}
-                        className="min-h-[44px] px-4 py-2 rounded-xl border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] px-4 py-2 rounded-xl border border-red-200 dark:border-rose-500/30 text-red-700 dark:text-rose-300 bg-red-50 dark:bg-rose-500/15 hover:bg-red-100 dark:hover:bg-rose-500/25 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                       >
                         <XCircle className="w-4 h-4 shrink-0" />
                         <span>Reject</span>
@@ -281,34 +281,34 @@ function ReviewDashboardContent() {
 
         {/* Tab Content: APPROVED ARCHIVE */}
         {activeTab === 'approved' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">Approved & Live Emergencies</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Approved & Live Emergencies</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Active cases successfully vetted by clinical review desk and published for donors.
               </p>
             </div>
 
             {/* Mobile & Tablet Stacked Cards (< lg) */}
-            <div className="lg:hidden divide-y divide-neutral-100">
+            <div className="lg:hidden divide-y divide-neutral-100 dark:divide-[#262B36]">
               {approvedCases.length === 0 ? (
-                <div className="p-8 text-center text-sm text-neutral-500">No approved cases yet.</div>
+                <div className="p-8 text-center text-sm text-neutral-500 dark:text-zinc-400">No approved cases yet.</div>
               ) : (
                 approvedCases.map((c) => (
                   <div key={c.id} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-bold text-sm text-neutral-900">{c.patient_name}</h3>
-                        <p className="text-xs text-neutral-500 truncate">{c.hospital_name}</p>
-                        <p className="text-xs text-neutral-600 mt-0.5">{c.disease}</p>
+                        <h3 className="font-bold text-sm text-neutral-900 dark:text-zinc-100">{c.patient_name}</h3>
+                        <p className="text-xs text-neutral-500 dark:text-zinc-400 truncate">{c.hospital_name}</p>
+                        <p className="text-xs text-neutral-600 dark:text-zinc-300 mt-0.5">{c.disease}</p>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">
                         {c.status}
                       </span>
                     </div>
-                    <div className="flex justify-between text-xs pt-2 border-t border-neutral-100 tabular-nums">
-                      <span className="text-neutral-600">Goal: <strong className="text-neutral-900">{formatCurrency(c.amount_needed)}</strong></span>
-                      <span className="text-neutral-600">Raised: <strong className="text-amber-700">{formatCurrency(c.amount_raised)}</strong></span>
+                    <div className="flex justify-between text-xs pt-2 border-t border-neutral-100 dark:border-[#262B36] tabular-nums">
+                      <span className="text-neutral-600 dark:text-zinc-400">Goal: <strong className="text-neutral-900 dark:text-zinc-100">{formatCurrency(c.amount_needed)}</strong></span>
+                      <span className="text-neutral-600 dark:text-zinc-400">Raised: <strong className="text-amber-700 dark:text-amber-400">{formatCurrency(c.amount_raised)}</strong></span>
                     </div>
                   </div>
                 ))
@@ -318,7 +318,7 @@ function ReviewDashboardContent() {
             {/* Desktop Table (>= lg) */}
             <div className="hidden lg:block touch-scroll-x">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-neutral-50 text-neutral-500 uppercase tracking-wider font-semibold border-b border-neutral-100">
+                <thead className="bg-neutral-50 dark:bg-[#1B202C] text-neutral-500 dark:text-zinc-400 uppercase tracking-wider font-semibold border-b border-neutral-100 dark:border-[#262B36]">
                   <tr>
                     <th className="px-6 py-4">Patient</th>
                     <th className="px-6 py-4">Hospital</th>
@@ -328,16 +328,16 @@ function ReviewDashboardContent() {
                     <th className="px-6 py-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-700 font-medium">
+                <tbody className="divide-y divide-neutral-100 dark:divide-[#262B36] text-neutral-700 dark:text-zinc-300 font-medium">
                   {approvedCases.map((c) => (
-                    <tr key={c.id} className="hover:bg-neutral-50/50">
-                      <td className="px-6 py-4 font-bold text-neutral-900">{c.patient_name}</td>
-                      <td className="px-6 py-4 text-neutral-500">{c.hospital_name}</td>
-                      <td className="px-6 py-4 text-neutral-600">{c.disease}</td>
-                      <td className="px-6 py-4 font-bold text-neutral-900 tabular-nums whitespace-nowrap">{formatCurrency(c.amount_needed)}</td>
-                      <td className="px-6 py-4 font-bold text-amber-700 tabular-nums whitespace-nowrap">{formatCurrency(c.amount_raised)}</td>
+                    <tr key={c.id} className="hover:bg-neutral-50/50 dark:hover:bg-white/[0.02]">
+                      <td className="px-6 py-4 font-bold text-neutral-900 dark:text-zinc-100">{c.patient_name}</td>
+                      <td className="px-6 py-4 text-neutral-500 dark:text-zinc-400">{c.hospital_name}</td>
+                      <td className="px-6 py-4 text-neutral-600 dark:text-zinc-300">{c.disease}</td>
+                      <td className="px-6 py-4 font-bold text-neutral-900 dark:text-zinc-100 tabular-nums whitespace-nowrap">{formatCurrency(c.amount_needed)}</td>
+                      <td className="px-6 py-4 font-bold text-amber-700 dark:text-amber-400 tabular-nums whitespace-nowrap">{formatCurrency(c.amount_raised)}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                           {c.status}
                         </span>
                       </td>
@@ -351,29 +351,29 @@ function ReviewDashboardContent() {
 
         {/* Tab Content: REVIEW HISTORY */}
         {activeTab === 'history' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">Clinical Review Audit History</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Clinical Review Audit History</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Complete log of approved, funded, settled, and declined submissions.
               </p>
             </div>
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-100 dark:divide-[#262B36]">
               {historyCases.length === 0 ? (
-                <div className="p-8 text-center text-sm text-neutral-500">
+                <div className="p-8 text-center text-sm text-neutral-500 dark:text-zinc-400">
                   No completed reviews recorded yet.
                 </div>
               ) : (
                 historyCases.map((c) => (
                   <div key={c.id} className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="font-bold text-sm sm:text-base text-neutral-900">{c.patient_name}</h3>
-                      <p className="text-xs text-neutral-600">{c.disease} • {c.hospital_name}</p>
+                      <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-zinc-100">{c.patient_name}</h3>
+                      <p className="text-xs text-neutral-600 dark:text-zinc-400">{c.disease} • {c.hospital_name}</p>
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 tabular-nums">
-                      <span className="text-xs font-bold text-neutral-900">{formatCurrency(c.amount_needed)}</span>
+                      <span className="text-xs font-bold text-neutral-900 dark:text-zinc-100">{formatCurrency(c.amount_needed)}</span>
                       <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                        c.status === 'REJECTED' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'
+                        c.status === 'REJECTED' ? 'bg-red-50 dark:bg-rose-500/15 text-red-700 dark:text-rose-300' : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       }`}>
                         {c.status}
                       </span>
@@ -387,26 +387,26 @@ function ReviewDashboardContent() {
 
         {/* Tab Content: NOTIFICATIONS */}
         {activeTab === 'notifications' && (
-          <div className="bg-white rounded-3xl border border-neutral-200/80 shadow-xs overflow-hidden">
-            <div className="p-5 sm:p-6 border-b border-neutral-100">
-              <h2 className="text-xl font-bold text-neutral-900">Reviewer Notifications</h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+          <div className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-neutral-100 dark:border-[#262B36]">
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-zinc-100">Reviewer Notifications</h2>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-0.5">
                 Alerts for new hospital case submissions and clinical follow-ups.
               </p>
             </div>
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-neutral-100 dark:divide-[#262B36]">
               {notifications.length === 0 ? (
-                <div className="py-12 text-center text-neutral-500 text-sm">No notifications found.</div>
+                <div className="py-12 text-center text-neutral-500 dark:text-zinc-400 text-sm">No notifications found.</div>
               ) : (
                 notifications.map((notif, idx) => (
-                  <div key={idx} className="p-4 sm:p-5 flex items-start gap-3.5 hover:bg-neutral-50/50">
-                    <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                  <div key={idx} className="p-4 sm:p-5 flex items-start gap-3.5 hover:bg-neutral-50/50 dark:hover:bg-white/[0.02]">
+                    <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-100 dark:border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                       <Bell className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-neutral-900 text-sm">{notif.title}</h4>
-                      <p className="text-xs text-neutral-600 mt-1 leading-relaxed">{notif.message}</p>
-                      <span className="text-[11px] text-neutral-400 mt-2 block tabular-nums">
+                      <h4 className="font-bold text-neutral-900 dark:text-zinc-100 text-sm">{notif.title}</h4>
+                      <p className="text-xs text-neutral-600 dark:text-zinc-400 mt-1 leading-relaxed">{notif.message}</p>
+                      <span className="text-[11px] text-neutral-400 dark:text-zinc-500 mt-2 block tabular-nums">
                         {new Date(notif.created_at).toLocaleString()}
                       </span>
                     </div>
@@ -429,18 +429,18 @@ function ReviewDashboardContent() {
         >
           {selectedCase && (
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1 pr-8">
+              <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-zinc-100 mb-1 pr-8">
                 Confirm Emergency Approval
               </h3>
-              <p className="text-xs text-neutral-500 mb-6">
-                Publishing <strong>{selectedCase.patient_name}</strong> ({selectedCase.disease}) to public fundraising feed.
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mb-6">
+                Publishing <strong className="text-neutral-900 dark:text-zinc-200">{selectedCase.patient_name}</strong> ({selectedCase.disease}) to public fundraising feed.
               </p>
 
               <div className="space-y-4 mb-6">
                 <div>
                   <label
                     htmlFor="review-priority-select"
-                    className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                    className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
                   >
                     Confirmed Priority Level
                   </label>
@@ -448,7 +448,7 @@ function ReviewDashboardContent() {
                     id="review-priority-select"
                     value={reviewPriority}
                     onChange={(e) => setReviewPriority(e.target.value)}
-                    className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm font-semibold"
+                    className="w-full min-h-[46px] px-4 py-2.5 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 rounded-xl text-base sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                   >
                     <option value="CRITICAL">Critical (Immediate Surgery)</option>
                     <option value="HIGH">High Priority</option>
@@ -482,18 +482,18 @@ function ReviewDashboardContent() {
         >
           {selectedCase && (
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-1 pr-8">
+              <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-zinc-100 mb-1 pr-8">
                 Reject Emergency Submission
               </h3>
-              <p className="text-xs text-neutral-500 mb-6">
-                Provide notes for <strong>{selectedCase.hospital_name}</strong> explaining why this case failed verification.
+              <p className="text-xs text-neutral-500 dark:text-zinc-400 mb-6">
+                Provide notes for <strong className="text-neutral-900 dark:text-zinc-200">{selectedCase.hospital_name}</strong> explaining why this case failed verification.
               </p>
 
               <div className="space-y-4 mb-6">
                 <div>
                   <label
                     htmlFor="review-rejection-reason"
-                    className="block text-xs font-bold text-neutral-600 uppercase mb-1"
+                    className="block text-xs font-bold text-neutral-600 dark:text-zinc-400 uppercase mb-1"
                   >
                     Rejection Reason / Clinical Note *
                   </label>
@@ -503,7 +503,7 @@ function ReviewDashboardContent() {
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
                     placeholder="e.g. Doctor signature does not match medical council registration stamp."
-                    className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm"
+                    className="w-full px-4 py-3 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A3140] text-neutral-900 dark:text-zinc-100 placeholder:text-neutral-400 dark:placeholder:text-zinc-500 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/25"
                   />
                 </div>
               </div>

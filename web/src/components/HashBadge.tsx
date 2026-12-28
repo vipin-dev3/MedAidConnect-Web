@@ -21,7 +21,7 @@ export default function HashBadge({
 
   if (!hash) {
     return (
-      <span className="font-mono text-xs text-neutral-500 tabular-nums">
+      <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
         {fallbackLabel}
       </span>
     );
@@ -40,7 +40,7 @@ export default function HashBadge({
   return (
     <div className="flex items-center gap-1.5 max-w-full">
       <div
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100/90 border border-neutral-200/80 font-mono text-xs text-neutral-700 tabular-nums ${
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100/90 dark:bg-[#1B202C] border border-neutral-200/80 dark:border-[#2C3344] font-mono text-xs text-neutral-700 dark:text-neutral-200 tabular-nums ${
           wrapped
             ? 'break-all whitespace-normal'
             : 'touch-scroll-x whitespace-nowrap max-w-[170px] sm:max-w-[220px]'
@@ -55,7 +55,7 @@ export default function HashBadge({
         onClick={() => setWrapped((prev) => !prev)}
         aria-label={wrapped ? 'Compact hash display' : 'Wrap full hash'}
         title={wrapped ? 'Compact hash' : 'Wrap full hash'}
-        className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 flex items-center justify-center shrink-0 transition-colors"
+        className="min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] rounded-lg border border-neutral-200 dark:border-[#2C3344] bg-white dark:bg-[#1B202C] text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-50 dark:hover:bg-[#232938] flex items-center justify-center shrink-0 transition-colors"
       >
         <WrapText className="w-3.5 h-3.5" />
       </button>
@@ -67,8 +67,8 @@ export default function HashBadge({
         title={copied ? 'Copied' : 'Copy hash'}
         className={`min-w-[44px] min-h-[44px] lg:min-w-[36px] lg:min-h-[36px] rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
           copied
-            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-            : 'border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50'
+            ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            : 'border-neutral-200 dark:border-[#2C3344] bg-white dark:bg-[#1B202C] text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-50 dark:hover:bg-[#232938]'
         }`}
       >
         {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}

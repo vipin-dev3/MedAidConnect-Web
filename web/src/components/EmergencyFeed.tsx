@@ -146,14 +146,14 @@ export default function EmergencyFeed() {
       <section id="emergencies" className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold uppercase tracking-wider mb-2">
-              <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse motion-reduce:animate-none" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border border-transparent dark:border-red-500/30 text-xs font-bold uppercase tracking-wider mb-2">
+              <span className="w-2 h-2 rounded-full bg-red-600 dark:bg-red-400 animate-pulse motion-reduce:animate-none" />
               Live Cases
             </div>
-            <h2 className="text-fluid-h2 font-extrabold text-neutral-900 tracking-tight">
+            <h2 className="text-fluid-h2 font-extrabold text-neutral-900 dark:text-neutral-50 tracking-tight">
               Active Medical Emergencies
             </h2>
-            <p className="text-sm text-neutral-600 mt-1">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
               Every patient verified through clinical records and direct hospital partnerships
             </p>
           </div>
@@ -170,11 +170,11 @@ export default function EmergencyFeed() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient, hospital, disease..."
                 aria-label="Search active medical emergencies"
-                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-white dark:bg-[#131720] border border-neutral-200 dark:border-[#262B36] text-neutral-900 dark:text-neutral-100 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
               />
             </div>
 
-            <div className="touch-scroll-x no-scrollbar flex items-center gap-1.5 bg-neutral-100 p-1 rounded-xl text-xs font-semibold">
+            <div className="touch-scroll-x no-scrollbar flex items-center gap-1.5 bg-neutral-100 dark:bg-[#131720] border border-transparent dark:border-[#262B36] p-1 rounded-xl text-xs font-semibold">
               {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM'].map((p) => (
                 <button
                   key={p}
@@ -182,8 +182,8 @@ export default function EmergencyFeed() {
                   onClick={() => setPriorityFilter(p)}
                   className={`min-h-[44px] lg:min-h-[40px] px-3.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                     priorityFilter === p
-                      ? 'bg-white text-neutral-900 shadow-sm font-bold'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                      ? 'bg-white dark:bg-[#232938] text-neutral-900 dark:text-amber-300 shadow-sm font-bold'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
                   }`}
                 >
                   {p}
@@ -200,11 +200,11 @@ export default function EmergencyFeed() {
             <EmergencyCardSkeleton count={3} />
           </div>
         ) : loadError ? (
-          <div className="py-16 px-4 text-center bg-white rounded-3xl border border-neutral-200/80 space-y-4">
-            <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
+          <div className="py-16 px-4 text-center bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/80 dark:border-[#262B36] space-y-4">
+            <AlertCircle className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
             <div>
-              <h4 className="text-lg font-bold text-neutral-900">Unable to load emergency cases</h4>
-              <p className="text-sm text-neutral-500 mt-1">
+              <h4 className="text-lg font-bold text-neutral-900 dark:text-neutral-50">Unable to load emergency cases</h4>
+              <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
                 The backend server may still be waking up. Tap below to retry.
               </p>
             </div>
@@ -218,10 +218,10 @@ export default function EmergencyFeed() {
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 px-4 text-center bg-white rounded-3xl border border-neutral-100">
+          <div className="py-16 px-4 text-center bg-white dark:bg-[#131720] rounded-3xl border border-neutral-100 dark:border-[#262B36]">
             <AlertCircle className="w-10 h-10 text-neutral-400 mx-auto mb-3" />
-            <h4 className="text-lg font-bold text-neutral-800">No matching cases found</h4>
-            <p className="text-sm text-neutral-500 mt-1">Try broadening your search or clearing priority filters.</p>
+            <h4 className="text-lg font-bold text-neutral-800 dark:text-neutral-100">No matching cases found</h4>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">Try broadening your search or clearing priority filters.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
@@ -232,15 +232,15 @@ export default function EmergencyFeed() {
 
               const badgeColor =
                 item.priority === 'CRITICAL'
-                  ? 'bg-red-50 text-red-700 border-red-200'
+                  ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/30'
                   : item.priority === 'HIGH'
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-blue-50 text-blue-700 border-blue-200';
+                  ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                  : 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30';
 
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-3xl border border-neutral-200/70 shadow-sm hover:shadow-xl hover:border-amber-200/80 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between group"
+                  className="bg-white dark:bg-[#131720] rounded-3xl border border-neutral-200/70 dark:border-[#262B36] shadow-sm hover:shadow-xl hover:border-amber-200/80 dark:hover:border-amber-400/40 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between group"
                 >
                   <div>
                     {/* Header: Priority & Verified */}
@@ -248,22 +248,22 @@ export default function EmergencyFeed() {
                       <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeColor}`}>
                         {item.priority}
                       </span>
-                      <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                      <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border border-transparent dark:border-emerald-500/30 px-2.5 py-1 rounded-md">
                         <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>Verified</span>
                       </div>
                     </div>
 
                     {/* Patient & Condition */}
-                    <h3 className="text-xl font-bold text-neutral-900 group-hover:text-amber-700 transition-colors">
+                    <h3 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
                       {item.patient_name}
                     </h3>
-                    <div className="flex items-center gap-2 mt-1.5 text-xs text-neutral-600 font-medium">
-                      <Activity className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <div className="flex items-center gap-2 mt-1.5 text-xs text-neutral-600 dark:text-neutral-300 font-medium">
+                      <Activity className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span className="truncate">{item.disease}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-1 text-xs text-neutral-500">
+                    <div className="flex items-center gap-2 mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                       <Hospital className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                       <span className="truncate">{item.hospital_name}</span>
                     </div>
@@ -271,23 +271,23 @@ export default function EmergencyFeed() {
                     {/* Funding Progress Bar */}
                     <div className="mt-6">
                       <div className="flex justify-between gap-2 text-xs font-semibold mb-2 tabular-nums">
-                        <span className="text-neutral-900">{formatCurrency(raised)}</span>
-                        <span className="text-neutral-500">Goal: {formatCurrency(needed)}</span>
+                        <span className="text-neutral-900 dark:text-neutral-100">{formatCurrency(raised)}</span>
+                        <span className="text-neutral-500 dark:text-neutral-400">Goal: {formatCurrency(needed)}</span>
                       </div>
-                      <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
+                      <div className="w-full h-2.5 bg-neutral-100 dark:bg-[#1B202C] rounded-full overflow-hidden">
                         <div
                           className="h-full gold-gradient rounded-full transition-all duration-500"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
-                      <div className="text-right text-[11px] font-bold text-amber-700 mt-1 tabular-nums">
+                      <div className="text-right text-[11px] font-bold text-amber-700 dark:text-amber-300 mt-1 tabular-nums">
                         {percent}% Funded
                       </div>
                     </div>
                   </div>
 
                   {/* Donate Button */}
-                  <div className="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between gap-3">
+                  <div className="mt-6 pt-4 border-t border-neutral-100 dark:border-[#262B36] flex items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setSelectedCase(item)}
@@ -314,13 +314,13 @@ export default function EmergencyFeed() {
         {selectedCase && (
           <div>
             <div className="mb-6 pr-8">
-              <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block mb-1">
+              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block mb-1">
                 Direct Hospital Escrow
               </span>
-              <h3 className="text-2xl font-bold text-neutral-900">
+              <h3 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">
                 Support {selectedCase.patient_name}
               </h3>
-              <p className="text-xs text-neutral-500 mt-1">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                 Treatment for {selectedCase.disease} at {selectedCase.hospital_name}
               </p>
             </div>
@@ -328,7 +328,7 @@ export default function EmergencyFeed() {
             <div className="mb-6">
               <label
                 htmlFor="feed-donation-amount"
-                className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2"
+                className="block text-xs font-bold text-neutral-600 dark:text-neutral-300 uppercase tracking-wider mb-2"
               >
                 Donation Amount (₹)
               </label>
@@ -341,7 +341,7 @@ export default function EmergencyFeed() {
                     className={`min-h-[44px] rounded-xl text-xs sm:text-sm font-bold border tabular-nums transition-colors ${
                       donationAmount === amt.toString()
                         ? 'gold-gradient text-white border-transparent'
-                        : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                        : 'bg-neutral-50 dark:bg-[#1B202C] text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-[#2A303E] hover:bg-neutral-100 dark:hover:bg-[#232938]'
                     }`}
                   >
                     ₹{amt}
@@ -355,7 +355,7 @@ export default function EmergencyFeed() {
                 min="1"
                 value={donationAmount}
                 onChange={(e) => setDonationAmount(e.target.value)}
-                className="w-full min-h-[52px] px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl font-bold text-xl text-neutral-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                className="w-full min-h-[52px] px-4 py-3 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A303E] rounded-xl font-bold text-xl text-neutral-900 dark:text-neutral-50 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 placeholder="Enter custom amount"
               />
             </div>

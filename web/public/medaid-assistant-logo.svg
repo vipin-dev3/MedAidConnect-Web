@@ -1,71 +1,97 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="mac-bot-gold" x1="18" y1="12" x2="112" y2="118" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FBE082" />
-      <stop offset="50%" stop-color="#DBA01E" />
-      <stop offset="100%" stop-color="#9A6807" />
-    </linearGradient>
-    <linearGradient id="mac-bot-gold-dark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#C88E14" />
-      <stop offset="100%" stop-color="#7C5104" />
-    </linearGradient>
-    <linearGradient id="mac-bot-pearl" x1="30" y1="18" x2="90" y2="118" gradientUnits="userSpaceOnUse">
+    <radialGradient id="mac-3d-pearl" cx="36%" cy="28%" r="68%" fx="32%" fy="24%">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="68%" stop-color="#F4EFE4" />
-      <stop offset="100%" stop-color="#DDD2BE" />
-    </linearGradient>
-    <linearGradient id="mac-bot-visor" x1="36" y1="38" x2="82" y2="70" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#352B21" />
-      <stop offset="100%" stop-color="#15110E" />
-    </linearGradient>
-    <radialGradient id="mac-bot-glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFF7CC" />
-      <stop offset="55%" stop-color="#F8C13C" />
-      <stop offset="100%" stop-color="#D79413" />
+      <stop offset="48%" stop-color="#F5F0E6" />
+      <stop offset="82%" stop-color="#D7CEBC" />
+      <stop offset="100%" stop-color="#B3A792" />
     </radialGradient>
+    <radialGradient id="mac-3d-body" cx="42%" cy="25%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="58%" stop-color="#EFE9DC" />
+      <stop offset="100%" stop-color="#BFB49E" />
+    </radialGradient>
+    <linearGradient id="mac-3d-gold" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5B8" />
+      <stop offset="28%" stop-color="#F7CA4E" />
+      <stop offset="62%" stop-color="#D49613" />
+      <stop offset="86%" stop-color="#8E5D05" />
+      <stop offset="100%" stop-color="#C98E1B" />
+    </linearGradient>
+    <linearGradient id="mac-3d-gold-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF6C4" />
+      <stop offset="50%" stop-color="#DC9E1B" />
+      <stop offset="100%" stop-color="#7A4E04" />
+    </linearGradient>
+    <radialGradient id="mac-3d-visor" cx="48%" cy="62%" r="62%">
+      <stop offset="0%" stop-color="#352B20" />
+      <stop offset="65%" stop-color="#191410" />
+      <stop offset="100%" stop-color="#0C0A08" />
+    </radialGradient>
+    <linearGradient id="mac-3d-glass" x1="34" y1="39" x2="66" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="mac-3d-spec" x1="56" y1="16" x2="56" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="mac-3d-eye" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#FFFBE0" />
+      <stop offset="48%" stop-color="#FFD257" />
+      <stop offset="100%" stop-color="#E09412" />
+    </radialGradient>
+    <radialGradient id="mac-3d-heart" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#FFFCE6" />
+      <stop offset="58%" stop-color="#F8C23C" />
+      <stop offset="100%" stop-color="#C88109" />
+    </radialGradient>
+    <filter id="mac-3d-shadow" x="-15%" y="-15%" width="135%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#090704" flood-opacity="0.35" />
+    </filter>
   </defs>
 
-  <path d="M22 47V27" stroke="url(#mac-bot-gold)" stroke-width="3.2" stroke-linecap="round" />
-  <circle cx="22" cy="24.5" r="4" fill="url(#mac-bot-gold)" stroke="#8C5D05" stroke-width="1" />
-  <path d="M96 47V34" stroke="url(#mac-bot-gold)" stroke-width="2.8" stroke-linecap="round" />
+  <ellipse cx="58" cy="121" rx="28" ry="4" fill="#090704" fill-opacity="0.25" />
+  <path d="M18.5 52V27" stroke="url(#mac-3d-gold)" stroke-width="4" stroke-linecap="round" />
+  <circle cx="18.5" cy="24" r="5" fill="url(#mac-3d-gold)" stroke="#7A4E04" stroke-width="1.2" />
+  <circle cx="16.8" cy="22.3" r="1.6" fill="#FFFDF0" fill-opacity="0.85" />
 
-  <rect x="50" y="75" width="18" height="12" rx="4" fill="#3B352E" />
-  <path d="M51 80H67" stroke="#7A7065" stroke-width="1.5" />
-  <path d="M42 84C48 89 70 89 76 84L79 90C71 96 47 96 39 90Z" fill="url(#mac-bot-gold)" />
+  <rect x="46" y="79" width="24" height="13" rx="6" fill="#2F2923" />
+  <path d="M47 84.5H69" stroke="#6E6357" stroke-width="2" />
+  <path d="M36 88C44 95 72 95 80 88L84 95C73 102 43 102 32 95Z" fill="url(#mac-3d-gold)" />
 
-  <path d="M27 98C27 90 33 86 40 87L38 111C32 111 27 107 27 101Z" fill="url(#mac-bot-pearl)" stroke="#C7B696" stroke-width="1.5" />
-  <path d="M91 98C91 90 85 86 78 87L80 111C86 111 91 107 91 101Z" fill="url(#mac-bot-pearl)" stroke="#C7B696" stroke-width="1.5" />
-  <path d="M28 94C29 90 33 87 37 87" stroke="url(#mac-bot-gold)" stroke-width="2.5" stroke-linecap="round" />
-  <path d="M90 94C89 90 85 87 81 87" stroke="url(#mac-bot-gold)" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M27 104C27 94 37 89 58 89C79 89 89 94 89 104L86 115C84 119 72 121 58 121C44 121 32 119 30 115Z" fill="url(#mac-3d-body)" stroke="#B8AC96" stroke-width="1.6" filter="url(#mac-3d-shadow)" />
+  <path d="M29 108L43 120C36 119.5 31 117 29.5 113Z" fill="url(#mac-3d-gold)" />
+  <path d="M87 108L73 120C80 119.5 85 117 86.5 113Z" fill="url(#mac-3d-gold)" />
 
-  <path d="M37 88C45 92 73 92 81 88L84 111C83 116 73 119 59 119C45 119 35 116 34 111Z" fill="url(#mac-bot-pearl)" stroke="#C7B696" stroke-width="1.6" />
-  <path d="M35 107L46 117.5C40 117 35.5 114.5 34.5 111Z" fill="url(#mac-bot-gold)" />
-  <path d="M83 107L72 117.5C78 117 82.5 114.5 83.5 111Z" fill="url(#mac-bot-gold)" />
+  <circle cx="58" cy="105.5" r="11" fill="url(#mac-3d-gold)" stroke="#7A4E04" stroke-width="1.4" />
+  <circle cx="58" cy="105.5" r="8" fill="url(#mac-3d-heart)" />
+  <path d="M58 110.8C58 110.8 52 107.1 52 103.3C52 101.4 53.5 100 55.3 100C56.4 100 57.4 100.6 58 101.5C58.6 100.6 59.6 100 60.7 100C62.5 100 64 101.4 64 103.3C64 107.1 58 110.8 58 110.8Z" fill="#FFFFFF" />
 
-  <circle cx="59" cy="103" r="10.5" fill="url(#mac-bot-gold)" stroke="#8C5D05" stroke-width="1.2" />
-  <circle cx="59" cy="103" r="7.8" fill="url(#mac-bot-glow)" />
-  <path d="M59 108.4C59 108.4 53.2 104.8 53.2 100.9C53.2 99 54.7 97.6 56.5 97.6C57.6 97.6 58.5 98.2 59 99C59.5 98.2 60.4 97.6 61.5 97.6C63.3 97.6 64.8 99 64.8 100.9C64.8 104.8 59 108.4 59 108.4Z" fill="#FFFFFF" />
-  <path d="M59 100.3V105.1M56.6 102.7H61.4" stroke="url(#mac-bot-gold-dark)" stroke-width="1.5" stroke-linecap="round" />
+  <rect x="13" y="47" width="13" height="26" rx="6.5" fill="url(#mac-3d-gold)" stroke="#7A4E04" stroke-width="1.4" />
+  <rect x="90" y="47" width="13" height="26" rx="6.5" fill="url(#mac-3d-gold)" stroke="#7A4E04" stroke-width="1.4" />
+  <rect x="15.5" y="51" width="3.5" height="11" rx="1.75" fill="#FFF7C7" fill-opacity="0.6" />
 
-  <rect x="17" y="45" width="11" height="22" rx="5.5" fill="url(#mac-bot-gold)" stroke="#8C5D05" stroke-width="1.2" />
-  <rect x="90" y="45" width="11" height="22" rx="5.5" fill="url(#mac-bot-gold)" stroke="#8C5D05" stroke-width="1.2" />
+  <path d="M21 55C21 26.5 37.5 16 58 16C78.5 16 95 26.5 95 55C95 73 80 83 58 83C36 83 21 73 21 55Z" fill="url(#mac-3d-pearl)" stroke="#C5B8A0" stroke-width="1.8" filter="url(#mac-3d-shadow)" />
+  <ellipse cx="53" cy="25" rx="22" ry="7.5" fill="url(#mac-3d-spec)" />
+  <path d="M54 21H62V26H67V34H62V39H54V34H49V26H54V21Z" fill="url(#mac-3d-gold)" stroke="#855605" stroke-width="1.2" stroke-linejoin="round" />
 
-  <path d="M25 53C25 27.5 41 18 59 18C77 18 93 27.5 93 53C93 69 80 78 59 78C38 78 25 69 25 53Z" fill="url(#mac-bot-pearl)" stroke="#C7B696" stroke-width="1.7" />
-  <path d="M46 21C44 27 43.5 32 44 37" stroke="#D9CEBA" stroke-width="1.3" stroke-linecap="round" />
-  <path d="M72 21C74 27 74.5 32 74 37" stroke="#D9CEBA" stroke-width="1.3" stroke-linecap="round" />
+  <path d="M29.5 56C29.5 42.5 40 39 58 39C76 39 86.5 42.5 86.5 56C86.5 69.5 76 76.5 58 76.5C40 76.5 29.5 69.5 29.5 56Z" fill="url(#mac-3d-visor)" stroke="#D8C9AD" stroke-width="2.4" />
+  <path d="M32.5 51.5C33.5 43.2 42 41 58 41C68.5 41 75 42.2 79 44.5C68 48.5 46 49.5 32.5 55Z" fill="url(#mac-3d-glass)" />
 
-  <path d="M55.5 23.5H62.5V27.5H66.5V34.5H62.5V38.5H55.5V34.5H51.5V27.5H55.5V23.5Z" fill="url(#mac-bot-gold)" stroke="#9A6807" stroke-width="0.9" stroke-linejoin="round" />
-  <path d="M52.5 31H56L57.5 27.5L59.5 34.5L61.2 29.3L62.4 31H65.5" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="44.5" cy="54" r="9.5" fill="#FFD257" fill-opacity="0.18" />
+  <circle cx="71.5" cy="54" r="9.5" fill="#FFD257" fill-opacity="0.18" />
+  <rect x="38" y="48.5" width="13" height="11" rx="5.5" fill="url(#mac-3d-eye)" />
+  <rect x="65" y="48.5" width="13" height="11" rx="5.5" fill="url(#mac-3d-eye)" />
+  <path d="M49 64.5C52.5 69 63.5 69 67 64.5" stroke="url(#mac-3d-eye)" stroke-width="3.6" stroke-linecap="round" />
 
-  <path d="M32.5 53.5C32.5 41.5 42 38.5 59 38.5C76 38.5 85.5 41.5 85.5 53.5C85.5 65.5 76 72 59 72C42 72 32.5 65.5 32.5 53.5Z" fill="url(#mac-bot-visor)" stroke="#D8CBB4" stroke-width="2" />
-  <rect x="41.5" y="46.5" width="11.5" height="10" rx="5" fill="url(#mac-bot-glow)" />
-  <rect x="65" y="46.5" width="11.5" height="10" rx="5" fill="url(#mac-bot-glow)" />
-  <path d="M51 61.5C53.8 65.5 64.2 65.5 67 61.5" stroke="url(#mac-bot-glow)" stroke-width="3" stroke-linecap="round" />
+  <path d="M96.5 69C94.5 79 86 84 74 84.5" stroke="url(#mac-3d-gold)" stroke-width="3.4" stroke-linecap="round" />
+  <rect x="67" y="81.5" width="10" height="6" rx="3" fill="url(#mac-3d-gold)" stroke="#7A4E04" stroke-width="1.2" />
 
-  <path d="M95.5 65C94 74 86 78.5 74.5 79" stroke="url(#mac-bot-gold)" stroke-width="2.8" stroke-linecap="round" />
-  <rect x="69" y="76.5" width="8.5" height="5" rx="2.5" fill="url(#mac-bot-gold)" stroke="#8C5D05" stroke-width="0.9" />
-
-  <path d="M84 9H113C117.4 9 121 12.6 121 17V36C121 40.4 117.4 44 113 44H90.5L81.5 50.5L83.5 43.2C79.8 42.1 77 39.3 77 36V17C77 12.6 80.6 9 84 9Z" fill="url(#mac-bot-pearl)" stroke="url(#mac-bot-gold)" stroke-width="3" stroke-linejoin="round" />
-  <path d="M94.5 16.5H103.5V22H109V31H103.5V36.5H94.5V31H89V22H94.5V16.5Z" fill="url(#mac-bot-gold)" stroke="#9A6807" stroke-width="1" stroke-linejoin="round" />
-  <path d="M90.5 26.5H95L97 22L99.5 31L101.8 24.2L103.4 26.5H107.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+  <g filter="url(#mac-3d-shadow)">
+    <path d="M84 7H115C119.4 7 123 10.6 123 15V37C123 41.4 119.4 45 115 45H90.5L80.5 52.5L83 44C79 42.8 76 39.8 76 37V15C76 10.6 79.6 7 84 7Z" fill="url(#mac-3d-pearl)" stroke="url(#mac-3d-gold-rim)" stroke-width="3.4" stroke-linejoin="round" />
+    <path d="M95 14.5H104V21.5H111V30.5H104V37.5H95V30.5H88V21.5H95V14.5Z" fill="url(#mac-3d-gold)" stroke="#855605" stroke-width="1.2" stroke-linejoin="round" />
+    <path d="M90.5 26H95.2L97.5 20.8L100 31.2L102.5 23.8L104.2 26H108.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
 </svg>

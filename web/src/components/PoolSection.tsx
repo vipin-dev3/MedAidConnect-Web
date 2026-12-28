@@ -163,7 +163,7 @@ export default function PoolSection() {
 
   return (
     <>
-      <section id="pool" className="py-16 sm:py-20 bg-neutral-900 text-white relative overflow-hidden">
+      <section id="pool" className="py-16 sm:py-20 bg-neutral-900 dark:bg-[#0E1117] text-white relative overflow-hidden dark:border-y dark:border-[#222836]">
         {/* Subtle decorative circles */}
         <div className="absolute top-0 right-0 w-72 h-72 sm:w-96 sm:h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-72 h-72 sm:w-96 sm:h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -188,7 +188,7 @@ export default function PoolSection() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch max-w-5xl mx-auto">
             {/* Left: Pool Status Gauge Card */}
-            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-neutral-800/85 border border-neutral-700/70 backdrop-blur-md flex flex-col justify-between">
+            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-neutral-800/85 dark:bg-[#131720] border border-neutral-700/70 dark:border-[#262B36] backdrop-blur-md flex flex-col justify-between">
               {statusLoading ? (
                 <div className="space-y-6" role="status" aria-label="Loading pool reserve status">
                   <div className="flex items-center justify-between text-neutral-300 text-sm font-medium gap-2">
@@ -284,11 +284,11 @@ export default function PoolSection() {
             </div>
 
             {/* Right: Donation Action Card */}
-            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-white text-neutral-900 shadow-2xl">
-              <h3 className="text-xl font-bold text-neutral-900 mb-1">
+            <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#131720] text-neutral-900 dark:text-neutral-100 dark:border dark:border-[#262B36] shadow-2xl">
+              <h3 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 mb-1">
                 Contribute to Pool
               </h3>
-              <p className="text-xs text-neutral-500 mb-6">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-6">
                 Tax-exempt eligible • Direct hospital escrow disbursement
               </p>
 
@@ -302,7 +302,7 @@ export default function PoolSection() {
                     className={`min-h-[44px] px-2 rounded-xl text-sm font-bold border transition-all tabular-nums ${
                       amount === val
                         ? 'gold-gradient text-white border-transparent shadow-md shadow-amber-500/20'
-                        : 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:bg-neutral-100'
+                        : 'bg-neutral-50 dark:bg-[#1B202C] border-neutral-200 dark:border-[#2A303E] text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-[#232938]'
                     }`}
                   >
                     ₹{val.toLocaleString('en-IN')}
@@ -314,12 +314,12 @@ export default function PoolSection() {
               <div className="mb-6">
                 <label
                   htmlFor="pool-contribution-amount"
-                  className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-2"
+                  className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-2"
                 >
                   Contribution Amount (₹)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-amber-600">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-amber-600 dark:text-amber-400">
                     ₹
                   </span>
                   <input
@@ -329,7 +329,7 @@ export default function PoolSection() {
                     min="1"
                     value={customAmount}
                     onChange={handleCustomChange}
-                    className="w-full min-h-[52px] pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-2xl font-bold text-neutral-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                    className="w-full min-h-[52px] pl-10 pr-4 py-3 bg-neutral-50 dark:bg-[#1B202C] border border-neutral-200 dark:border-[#2A303E] rounded-xl text-2xl font-bold text-neutral-900 dark:text-neutral-50 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
                     placeholder="Enter amount"
                   />
                 </div>
