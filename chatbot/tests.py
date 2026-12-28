@@ -128,7 +128,12 @@ class ChatbotAPITests(APITestCase):
                 {
                     "content": {
                         "parts": [
-                            {"text": "Funds go directly to Apollo Heart Center escrow."}
+                            {
+                                "text": (
+                                    '{"reply": "Funds go directly to Apollo Heart Center escrow.", '
+                                    '"follow_ups": ["Check pool balance", "Compare urgent cases"]}'
+                                )
+                            }
                         ]
                     }
                 }
@@ -147,6 +152,10 @@ class ChatbotAPITests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["engine"], "gemini")
         self.assertIn("Apollo Heart Center escrow", resp.data["reply"])
+        self.assertEqual(
+            resp.data["suggestions"],
+            ["Check pool balance", "Compare urgent cases"],
+        )
 
         mock_post.side_effect = RuntimeError("Network timeout")
         fallback_resp = self.client.post(
@@ -187,6 +196,25 @@ class ChatbotAPITests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["engine"], "gemini")
         self.assertEqual(resp.data["reply"], "Recovered on newer Flash Lite model.")
+
+    @override_settings(GEMINI_API_KEY="")
+    def test_crisis_escalation_and_compact_table_fallback(self):
+        crisis_resp = self.client.post(
+            "/api/chatbot/",
+            {"message": "My father has sudden chest pain right now"},
+            format="json",
+        )
+        self.assertEqual(crisis_resp.status_code, status.HTTP_200_OK)
+        self.assertIn("112", crisis_resp.data["reply"])
+
+        table_resp = self.client.post(
+            "/api/chatbot/",
+            {"message": "can you make table of active cases"},
+            format="json",
+        )
+        self.assertEqual(table_resp.status_code, status.HTTP_200_OK)
+        self.assertIn("| Patient | Condition | Progress |", table_resp.data["reply"])
+        self.assertIn("₹50,000 / ₹150,000", table_resp.data["reply"])
 
     def test_rejects_empty_message(self):
         resp = self.client.post("/api/chatbot/", {"message": ""}, format="json")

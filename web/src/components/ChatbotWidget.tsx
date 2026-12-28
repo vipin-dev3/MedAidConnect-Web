@@ -14,6 +14,7 @@ import {
   SpeechRecognitionInstance,
 } from '@/lib/speech';
 import { ChatbotApiResponse, ChatbotMessage } from '@/types';
+import { parseBoldSegments, parseChatBlocks } from '@/lib/chatbot-format';
 import ChatbotLogo from './ChatbotLogo';
 import { ColdStartNotice, Skeleton } from './LoadingSkeleton';
 import {
@@ -70,28 +71,82 @@ function getWelcomeMessage(role?: string, username?: string): ChatbotMessage {
   };
 }
 
-function FormattedAssistantContent({ content }: { content: string }) {
-  const lines = content.split('\n');
+function InlineRichText({ text }: { text: string }) {
+  const segments = parseBoldSegments(text);
   return (
-    <div className="space-y-1.5 text-[13px] sm:text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
-      {lines.map((line, index) => {
-        const trimmed = line.trim();
-        if (!trimmed) return null;
-        if (trimmed.startsWith('•') || trimmed.startsWith('- ')) {
-          const body = trimmed.replace(/^[•-]\s*/, '');
+    <>
+      {segments.map((seg, idx) =>
+        seg.bold ? (
+          <strong key={idx} className="font-bold text-neutral-900 dark:text-zinc-100">
+            {seg.text}
+          </strong>
+        ) : (
+          <React.Fragment key={idx}>{seg.text}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+function FormattedAssistantContent({ content }: { content: string }) {
+  const blocks = parseChatBlocks(content);
+  return (
+    <div className="space-y-2 text-[13px] sm:text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+      {blocks.map((block, index) => {
+        if (block.type === 'table') {
           return (
             <div
               key={index}
-              className="flex items-start gap-2.5 pl-2.5 py-1.5 rounded-xl bg-neutral-50/90 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#2A303E]"
+              className="touch-scroll-x rounded-xl border border-neutral-200/80 dark:border-[#2A303E] bg-neutral-50/70 dark:bg-[#1B202C] overflow-hidden"
+            >
+              <table className="w-full text-left text-[11px] sm:text-xs border-collapse">
+                <thead className="bg-neutral-100/90 dark:bg-[#232938] text-neutral-700 dark:text-zinc-200 border-b border-neutral-200/80 dark:border-[#2A303E]">
+                  <tr>
+                    {block.headers.map((header, hIdx) => (
+                      <th key={hIdx} className="px-2.5 py-2 font-bold whitespace-nowrap">
+                        <InlineRichText text={header} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200/60 dark:divide-[#262B36]">
+                  {block.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="hover:bg-white/70 dark:hover:bg-white/[0.02]">
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className="px-2.5 py-2 text-neutral-800 dark:text-zinc-200 tabular-nums align-top"
+                        >
+                          <InlineRichText text={cell} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        if (block.type === 'bullet') {
+          return (
+            <div
+              key={index}
+              className="flex items-start gap-2.5 pl-2.5 pr-2 py-1.5 rounded-xl bg-neutral-50/90 dark:bg-[#1B202C] border border-neutral-200/60 dark:border-[#2A303E]"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 mt-1.5 shrink-0" />
               <span className="text-xs sm:text-[13px] text-neutral-800 dark:text-neutral-200 leading-snug">
-                {body}
+                <InlineRichText text={block.text} />
               </span>
             </div>
           );
         }
-        return <p key={index}>{line}</p>;
+
+        return (
+          <p key={index}>
+            <InlineRichText text={block.text} />
+          </p>
+        );
       })}
     </div>
   );
