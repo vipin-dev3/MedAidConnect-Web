@@ -1,5 +1,10 @@
 # Security
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials/
 blockchain/contracts/*.json
 
 # Artifacts
