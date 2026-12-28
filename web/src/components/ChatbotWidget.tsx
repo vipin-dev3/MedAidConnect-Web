@@ -313,7 +313,7 @@ export default function ChatbotWidget() {
               : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6'
           }`}
         >
-          <ChatbotLogo size={46} className="shrink-0 drop-shadow-[0_2px_8px_rgba(245,211,108,0.35)]" />
+          <ChatbotLogo size={48} className="shrink-0 drop-shadow-[0_2px_8px_rgba(245,211,108,0.35)]" />
           <div className="hidden sm:flex flex-col items-start pr-1 text-left">
             <span className="text-xs font-extrabold tracking-tight text-white leading-tight">
               MedAid Assistant
@@ -358,7 +358,7 @@ export default function ChatbotWidget() {
                 <div className="relative flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-0.5 rounded-2xl bg-amber-400/15 border border-amber-400/30 shadow-inner shrink-0">
-                      <ChatbotLogo size={42} />
+                      <ChatbotLogo size={44} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">

@@ -20,7 +20,7 @@ function applyThemeToDocument(mode: ThemeMode) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
-    if (typeof window === 'undefined') return 'dark';
+    if (typeof window === 'undefined') return 'light';
     return resolveTheme(localStorage.getItem(THEME_STORAGE_KEY));
   });
 

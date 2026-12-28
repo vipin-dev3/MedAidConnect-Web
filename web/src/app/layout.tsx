@@ -28,8 +28,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0b0d11' },
     { media: '(prefers-color-scheme: light)', color: '#fafafa' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0d11' },
   ],
 };
 
@@ -42,7 +42,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${inter.variable} ${poppins.variable} scroll-smooth bg-[#FAFAFA] dark:bg-[#0B0D11]`}
+      className={`${inter.variable} ${poppins.variable} scroll-smooth bg-[#FAFAFA] dark:bg-[#0B0D11]`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

@@ -12,7 +12,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
     () => false
   );
 
-  const isDark = mounted ? theme === 'dark' : true;
+  const isDark = mounted ? theme === 'dark' : false;
 
   return (
     <button
