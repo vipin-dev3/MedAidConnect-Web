@@ -6,76 +6,92 @@ interface ChatbotLogoProps {
 }
 
 /**
- * Unique MedAidConnect Golden Shield-Bubble with ECG Pulse Emblem.
- * Designed strictly for the clinical gold aesthetic (#f3cf68 -> #d4a017 -> #966f10).
+ * Flagship MedAidConnect Bespoke Golden Emblem:
+ * Layered champagne-gold shield-bubble with precision bevel, dark obsidian core,
+ * glowing medical ECG waveform, and diamond care beacon.
  */
 export default function ChatbotLogo({ size = 36, className = '' }: ChatbotLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const shieldGradId = `mac-shield-gold-${uid}`;
-  const highlightGradId = `mac-shield-hi-${uid}`;
+  const rimGradId = `mac-gold-rim-${uid}`;
+  const shieldGradId = `mac-gold-body-${uid}`;
+  const coreGradId = `mac-core-obsidian-${uid}`;
+  const glossGradId = `mac-gold-gloss-${uid}`;
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 56 56"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={className}
     >
       <defs>
-        <linearGradient id={shieldGradId} x1="6" y1="4" x2="50" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F5D36C" />
-          <stop offset="52%" stopColor="#D4A017" />
-          <stop offset="100%" stopColor="#9A6E0B" />
+        <linearGradient id={rimGradId} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF0B8" />
+          <stop offset="45%" stopColor="#DFAB25" />
+          <stop offset="100%" stopColor="#855804" />
         </linearGradient>
-        <linearGradient id={highlightGradId} x1="12" y1="6" x2="36" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.42" />
+
+        <linearGradient id={shieldGradId} x1="10" y1="6" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FCE081" />
+          <stop offset="50%" stopColor="#D49A14" />
+          <stop offset="100%" stopColor="#946507" />
+        </linearGradient>
+
+        <linearGradient id={coreGradId} x1="16" y1="16" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#27221B" />
+          <stop offset="100%" stopColor="#12100E" />
+        </linearGradient>
+
+        <linearGradient id={glossGradId} x1="16" y1="8" x2="40" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.52" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Shield-Chat Hybrid Outer Crest */}
+      {/* Outer Brushed Gold Shield-Chat Silhouette */}
       <path
-        d="M28 5C36.6 5 44.2 8.2 47.4 10.6C48.8 11.7 49.5 13.3 49.5 15V27.6C49.5 34.4 46.1 40.3 41.2 44.7L44.2 50.6C44.8 51.7 43.7 52.8 42.5 52.3L34.7 49C32.5 50.1 30.2 50.8 28 51C16.8 49.3 6.5 40 6.5 27.6V15C6.5 13.3 7.2 11.7 8.6 10.6C11.8 8.2 19.4 5 28 5Z"
+        d="M32 5C42.2 5 51.2 8.9 54.8 11.9C56.4 13.2 57.2 15.1 57.2 17.1V31.4C57.2 39.2 53.3 46.1 47.7 51.2L51.1 57.6C51.7 58.8 50.5 60.1 49.2 59.6L40.1 55.9C37.5 57.2 34.8 58 32 58.2C18.8 56.2 6.8 45.5 6.8 31.4V17.1C6.8 15.1 7.6 13.2 9.2 11.9C12.8 8.9 21.8 5 32 5Z"
         fill={`url(#${shieldGradId})`}
-        stroke="#FFF8E1"
-        strokeOpacity="0.55"
-        strokeWidth="1.5"
+        stroke={`url(#${rimGradId})`}
+        strokeWidth="1.6"
       />
 
-      {/* Subtle Specular Crest Gloss */}
+      {/* Specular Champagne Highlight */}
       <path
-        d="M28 8C20.5 8 14 10.7 11.2 12.8C10.4 13.4 9.8 14.3 9.8 15.3V24.5C16.2 18.8 28.4 14.4 46.2 16.3V15.3C46.2 14.3 45.6 13.4 44.8 12.8C42 10.7 35.5 8 28 8Z"
-        fill={`url(#${highlightGradId})`}
+        d="M32 8.5C23 8.5 15.4 11.7 12.2 14.2C11.2 15 10.6 16.1 10.6 17.3V26.2C19.5 20.1 34.8 15.8 53.4 18.2V17.3C53.4 16.1 52.8 15 51.8 14.2C48.6 11.7 41 8.5 32 8.5Z"
+        fill={`url(#${glossGradId})`}
       />
 
-      {/* Inner Minimalist Medical Frame */}
+      {/* Precision Obsidian Medical Crest Core */}
       <rect
-        x="13"
-        y="16.5"
-        width="30"
-        height="21.5"
-        rx="8.5"
-        fill="#18181B"
-        fillOpacity="0.16"
-        stroke="#FFFBEB"
-        strokeOpacity="0.4"
-        strokeWidth="1.2"
+        x="14.5"
+        y="18"
+        width="35"
+        height="26"
+        rx="10.5"
+        fill={`url(#${coreGradId})`}
+        stroke="#FBE393"
+        strokeOpacity="0.65"
+        strokeWidth="1.25"
       />
 
-      {/* Golden-White ECG Heartbeat Pulse Line */}
+      {/* Luminous Golden-White ECG Pulse */}
       <path
-        d="M15.5 27.5H20.8L23.4 20.5L27.6 34.2L30.8 24.4L33.4 27.5H40.5"
-        stroke="#FFFFFF"
+        d="M18.2 31.5H23.8L26.8 23.4L31.4 38.6L35.2 27.6L38 31.5H45.2"
+        stroke="#FFFDF4"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Radiant Care Beacon Node */}
-      <circle cx="40.5" cy="27.5" r="2.3" fill="#FFFDF5" />
+      {/* Gold-Crowned Diamond Pulse Beacon */}
+      <path
+        d="M45.5 27.9L47.3 31.5L45.5 35.1L43.7 31.5L45.5 27.9Z"
+        fill="#FCE081"
+      />
     </svg>
   );
 }

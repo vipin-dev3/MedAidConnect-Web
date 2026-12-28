@@ -16,7 +16,17 @@ import {
 import { ChatbotApiResponse, ChatbotMessage } from '@/types';
 import ChatbotLogo from './ChatbotLogo';
 import { ColdStartNotice, Skeleton } from './LoadingSkeleton';
-import { ArrowRight, Check, Copy, Mic, MicOff, RotateCcw, Send, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const DEFAULT_SUGGESTIONS: Record<string, string[]> = {
@@ -52,12 +62,39 @@ function getWelcomeMessage(role?: string, username?: string): ChatbotMessage {
   return {
     id: 'welcome',
     role: 'assistant',
-    content: `Hello${greetingName}! I'm MedAid Assistant. Ask me about verified emergency cases, the Emergency Medical Pool, direct hospital escrow, or your dashboard workflow.`,
+    content: `Hello${greetingName}! I'm MedAid Assistant. Ask me about verified emergency cases, the Emergency Medical Pool, direct hospital escrow, or your role workflow.`,
     actions: [
       { label: 'Active Emergencies', href: '/emergencies' },
       { label: 'About Escrow', href: '/about' },
     ],
   };
+}
+
+function FormattedAssistantContent({ content }: { content: string }) {
+  const lines = content.split('\n');
+  return (
+    <div className="space-y-1.5 text-[13px] sm:text-sm leading-relaxed text-neutral-800">
+      {lines.map((line, index) => {
+        const trimmed = line.trim();
+        if (!trimmed) return null;
+        if (trimmed.startsWith('•') || trimmed.startsWith('- ')) {
+          const body = trimmed.replace(/^[•-]\s*/, '');
+          return (
+            <div
+              key={index}
+              className="flex items-start gap-2.5 pl-2.5 py-1.5 rounded-xl bg-neutral-50/90 border border-neutral-200/60"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+              <span className="text-xs sm:text-[13px] text-neutral-800 leading-snug">
+                {body}
+              </span>
+            </div>
+          );
+        }
+        return <p key={index}>{line}</p>;
+      })}
+    </div>
+  );
 }
 
 export default function ChatbotWidget() {
@@ -104,7 +141,7 @@ export default function ChatbotWidget() {
       return;
     }
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    const timer = setTimeout(() => inputRef.current?.focus(), 120);
+    const timer = setTimeout(() => inputRef.current?.focus(), 140);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -186,9 +223,8 @@ export default function ChatbotWidget() {
     }
     setVoiceError(null);
 
-    const userId = `user-${msgCounterRef.current++}`;
     const userMsg: ChatbotMessage = {
-      id: userId,
+      id: `user-${msgCounterRef.current++}`,
       role: 'user',
       content: trimmed,
     };
@@ -247,6 +283,7 @@ export default function ChatbotWidget() {
   const handleReset = () => {
     setMessages([getWelcomeMessage(user?.role, user?.username)]);
     setServerSuggestions(null);
+    setVoiceError(null);
   };
 
   const handleCopy = async (id: string, content: string) => {
@@ -263,31 +300,37 @@ export default function ChatbotWidget() {
 
   return (
     <>
-      {/* Floating Safe-Area Aware Launcher */}
+      {/* Flagship Safe-Area Aware Floating Launcher */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open MedAid Assistant chatbot"
           aria-expanded={isOpen}
-          className={`fixed right-4 sm:right-6 z-40 min-w-[56px] min-h-[56px] px-3 sm:px-4 py-2 rounded-full bg-neutral-950 text-white border border-amber-400/50 shadow-2xl gold-glow hover:scale-[1.03] active:scale-[0.98] transition-all flex items-center gap-2.5 ${
+          className={`fixed right-4 sm:right-6 z-40 min-w-[58px] min-h-[58px] px-2.5 sm:px-4 py-2 rounded-full bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 text-white border border-amber-400/50 ring-1 ring-inset ring-white/10 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.45),0_8px_24px_-6px_rgba(212,160,23,0.4)] hover:border-amber-300/80 hover:scale-[1.03] active:scale-[0.98] transition-all flex items-center gap-3 ${
             isDashboard
               ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6'
               : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6'
           }`}
         >
-          <ChatbotLogo size={36} className="shrink-0" />
-          <span className="hidden sm:inline text-xs font-bold tracking-tight pr-1">
-            MedAid Assistant
-          </span>
+          <ChatbotLogo size={38} className="shrink-0 drop-shadow-[0_2px_8px_rgba(245,211,108,0.35)]" />
+          <div className="hidden sm:flex flex-col items-start pr-1 text-left">
+            <span className="text-xs font-extrabold tracking-tight text-white leading-tight">
+              MedAid Assistant
+            </span>
+            <span className="text-[10px] font-semibold text-amber-300/90 flex items-center gap-1 leading-tight mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              <span>Verified AI Desk</span>
+            </span>
+          </div>
         </button>
       )}
 
-      {/* Responsive Chat Drawer (Mobile Bottom Sheet / Desktop Floating Panel) */}
+      {/* Luxury Responsive Chat Modal / Mobile Bottom Sheet */}
       <AnimatePresence>
         {isOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center sm:inset-auto sm:bottom-6 sm:right-6 bg-black/35 sm:bg-transparent backdrop-blur-xs sm:backdrop-blur-none"
+            className="fixed inset-0 z-50 flex items-end justify-center sm:inset-auto sm:bottom-6 sm:right-6 bg-neutral-950/45 sm:bg-transparent backdrop-blur-sm sm:backdrop-blur-none"
             role="dialog"
             aria-modal="true"
             aria-label="MedAid Assistant Chat"
@@ -296,125 +339,186 @@ export default function ChatbotWidget() {
             }}
           >
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 24, scale: 0.98 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="w-full sm:w-[400px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-neutral-200/90 flex flex-col max-h-[86svh] sm:h-[580px] overflow-hidden"
+              exit={{ opacity: 0, y: 24, scale: 0.97 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="w-full sm:w-[416px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_64px_-12px_rgba(0,0,0,0.32),0_0_0_1px_rgba(212,160,23,0.2)] flex flex-col max-h-[88svh] sm:h-[600px] overflow-hidden"
             >
-              {/* Mobile Bottom-Sheet Drag Pill */}
+              {/* Mobile Drag Handle */}
               <div className="sm:hidden pt-2.5 pb-1 bg-neutral-950 flex justify-center">
-                <div className="w-11 h-1.5 rounded-full bg-neutral-700" />
+                <div className="w-12 h-1.5 rounded-full bg-neutral-700/90" />
               </div>
 
-              {/* Header */}
-              <div className="px-4 py-3.5 bg-neutral-950 text-white flex items-center justify-between gap-2 border-b border-amber-500/20">
-                <div className="flex items-center gap-3 min-w-0">
-                  <ChatbotLogo size={38} className="shrink-0" />
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-extrabold tracking-tight text-white truncate">
-                      MedAid Assistant
-                    </h2>
-                    <div className="flex items-center gap-1.5 text-[11px] text-amber-300 font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                      <span className="truncate">{roleBadge}</span>
+              {/* Obsidian & Champagne Gold Header */}
+              <div className="relative px-4 sm:px-5 py-3.5 bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 text-white overflow-hidden">
+                {/* Ambient Golden Halo behind Emblem */}
+                <div className="absolute -left-6 -top-8 w-36 h-36 rounded-full bg-amber-500/20 blur-2xl pointer-events-none" />
+
+                <div className="relative flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-0.5 rounded-2xl bg-amber-400/15 border border-amber-400/30 shadow-inner shrink-0">
+                      <ChatbotLogo size={38} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm sm:text-[15px] font-extrabold tracking-tight text-white truncate">
+                          MedAid Assistant
+                        </h2>
+                        <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-[9px] font-extrabold uppercase tracking-wider text-amber-200 shrink-0">
+                          Concierge
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-neutral-300 font-medium mt-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                        <span className="truncate">{roleBadge} • Live RBAC Sync</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    aria-label="Reset conversation"
-                    title="New conversation"
-                    className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] rounded-xl text-neutral-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsOpen(false)}
-                    aria-label="Close MedAid Assistant"
-                    title="Close"
-                    className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] rounded-xl text-neutral-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      aria-label="Reset conversation"
+                      title="New conversation"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl bg-white/6 hover:bg-white/15 border border-white/10 text-neutral-200 hover:text-white flex items-center justify-center transition-colors"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      aria-label="Close MedAid Assistant"
+                      title="Close"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl bg-white/6 hover:bg-white/15 border border-white/10 text-neutral-200 hover:text-white flex items-center justify-center transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {/* Hairline Gold Divider */}
+              <div className="h-[2px] w-full bg-gradient-to-r from-amber-200/30 via-amber-500/80 to-amber-200/30 shrink-0" />
 
               {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 bg-neutral-50/70">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 bg-gradient-to-b from-[#FAF9F5] to-neutral-50/90">
                 <ColdStartNotice active={sending} delayMs={3500} />
 
-                {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    {msg.role === 'assistant' && (
-                      <ChatbotLogo size={28} className="shrink-0 mt-0.5" />
-                    )}
+                {messages.map((msg) => {
+                  const isWelcome = msg.id === 'welcome';
 
+                  if (isWelcome) {
+                    return (
+                      <div
+                        key={msg.id}
+                        className="rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-white border border-amber-200/80 p-4 shadow-[0_6px_20px_-8px_rgba(212,160,23,0.22)] space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                            <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>Verified Platform Guide</span>
+                          </div>
+                          <ChatbotLogo size={24} className="shrink-0" />
+                        </div>
+
+                        <p className="text-[13px] sm:text-sm text-neutral-700 leading-relaxed">
+                          {msg.content}
+                        </p>
+
+                        {msg.actions && msg.actions.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-0.5">
+                            {msg.actions.map((action) => (
+                              <Link
+                                key={action.href}
+                                href={action.href}
+                                onClick={() => setIsOpen(false)}
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+                              >
+                                <span>{action.label}</span>
+                                <ArrowRight className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
                     <div
-                      className={`max-w-[84%] space-y-2 ${
-                        msg.role === 'user'
-                          ? 'bg-neutral-900 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed'
-                          : 'bg-white text-neutral-800 border border-neutral-200/80 rounded-2xl rounded-tl-sm px-3.5 py-3 text-xs sm:text-sm leading-relaxed shadow-2xs'
-                      }`}
+                      key={msg.id}
+                      className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <p className="whitespace-pre-line">{msg.content}</p>
+                      {msg.role === 'assistant' && (
+                        <ChatbotLogo size={28} className="shrink-0 mt-1" />
+                      )}
 
-                      {msg.role === 'assistant' && msg.actions && msg.actions.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {msg.actions.map((action) => (
-                            <Link
-                              key={action.href}
-                              href={action.href}
-                              onClick={() => setIsOpen(false)}
-                              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-900 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                      <div
+                        className={`max-w-[85%] space-y-2.5 ${
+                          msg.role === 'user'
+                            ? 'bg-gradient-to-br from-neutral-900 to-neutral-800 text-white border border-neutral-700/70 rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] sm:text-sm leading-relaxed shadow-sm'
+                            : 'bg-white text-neutral-800 border border-neutral-200/90 rounded-2xl rounded-tl-sm px-4 py-3.5 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.08)]'
+                        }`}
+                      >
+                        {msg.role === 'user' ? (
+                          <p className="whitespace-pre-line">{msg.content}</p>
+                        ) : (
+                          <FormattedAssistantContent content={msg.content} />
+                        )}
+
+                        {msg.role === 'assistant' && msg.actions && msg.actions.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {msg.actions.map((action) => (
+                              <Link
+                                key={action.href}
+                                href={action.href}
+                                onClick={() => setIsOpen(false)}
+                                className="min-h-[36px] px-3 py-1 rounded-xl bg-amber-50/90 hover:bg-amber-100 border border-amber-200/80 text-amber-900 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                              >
+                                <span>{action.label}</span>
+                                <ArrowRight className="w-3 h-3 text-amber-700 shrink-0" />
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+
+                        {msg.role === 'assistant' && (
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100 text-[10px] text-neutral-500">
+                            <span className="inline-flex items-center gap-1.5 font-semibold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                              {msg.engine === 'gemini' ? 'Gemini Verified Grounding' : 'Live DB Grounding'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(msg.id, msg.content)}
+                              aria-label="Copy response"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 transition-colors"
                             >
-                              <span>{action.label}</span>
-                              <ArrowRight className="w-3 h-3 shrink-0" />
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-
-                      {msg.role === 'assistant' && msg.id !== 'welcome' && (
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-100 text-[10px] text-neutral-400">
-                          <span>
-                            {msg.engine === 'gemini' ? 'Gemini Verified Grounding' : 'Live DB Assistant'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopy(msg.id, msg.content)}
-                            aria-label="Copy response"
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-neutral-100 text-neutral-500 hover:text-neutral-800 transition-colors"
-                          >
-                            {copiedId === msg.id ? (
-                              <>
-                                <Check className="w-3 h-3 text-emerald-600" />
-                                <span className="text-emerald-700 font-semibold">Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3" />
-                                <span>Copy</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
+                              {copiedId === msg.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <span className="text-emerald-700 font-semibold">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {sending && (
                   <div className="flex gap-2.5 justify-start" role="status" aria-label="MedAid Assistant is typing">
-                    <ChatbotLogo size={28} className="shrink-0 mt-0.5" />
-                    <div className="bg-white border border-neutral-200/80 rounded-2xl rounded-tl-sm p-3.5 w-56 space-y-2 shadow-2xs">
+                    <ChatbotLogo size={28} className="shrink-0 mt-1" />
+                    <div className="bg-white border border-neutral-200/90 rounded-2xl rounded-tl-sm p-4 w-60 space-y-2.5 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.08)]">
                       <Skeleton className="h-3.5 w-40" />
                       <Skeleton className="h-3.5 w-48" />
                       <Skeleton className="h-3.5 w-28" />
@@ -425,16 +529,16 @@ export default function ChatbotWidget() {
                 <div ref={scrollEndRef} />
               </div>
 
-              {/* Starter / Follow-up Prompt Chips */}
-              <div className="px-3 pt-2 pb-1.5 bg-white border-t border-neutral-100">
-                <div className="touch-scroll-x no-scrollbar flex items-center gap-1.5">
+              {/* Prompt Suggestion Rail */}
+              <div className="px-3.5 pt-2.5 pb-1.5 bg-white border-t border-neutral-200/70">
+                <div className="touch-scroll-x no-scrollbar flex items-center gap-2 pr-2">
                   {suggestions.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       disabled={sending}
                       onClick={() => void sendMessage(prompt)}
-                      className="min-h-[36px] px-3 py-1 rounded-full bg-neutral-100 hover:bg-amber-50 hover:text-amber-900 border border-neutral-200/70 hover:border-amber-200 text-neutral-700 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors disabled:opacity-50"
+                      className="min-h-[36px] px-3.5 py-1 rounded-full bg-[#FAF9F5] hover:bg-amber-50 text-neutral-700 hover:text-amber-950 border border-neutral-200/90 hover:border-amber-300 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-all shadow-2xs disabled:opacity-50"
                     >
                       {prompt}
                     </button>
@@ -442,16 +546,16 @@ export default function ChatbotWidget() {
                 </div>
               </div>
 
-              {/* Input Composer */}
+              {/* Recessed Pill Input Composer */}
               <form
                 onSubmit={handleSubmit}
-                className="p-3 bg-white border-t border-neutral-100 safe-bottom-sheet sm:pb-3 space-y-2"
+                className="p-3 bg-white safe-bottom-sheet sm:pb-3.5 space-y-2"
               >
                 {(listening || voiceError) && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-between gap-2 ${
+                    className={`px-3.5 py-2 rounded-xl text-[11px] font-semibold flex items-center justify-between gap-2 ${
                       voiceError
                         ? 'bg-red-50 text-red-700 border border-red-200/80'
                         : 'bg-amber-50 text-amber-900 border border-amber-200/80'
@@ -478,7 +582,7 @@ export default function ChatbotWidget() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-neutral-100/85 border border-neutral-200/90 focus-within:bg-white focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-500/10 transition-all">
                   <input
                     ref={inputRef}
                     type="text"
@@ -488,7 +592,7 @@ export default function ChatbotWidget() {
                     placeholder={listening ? 'Listening...' : 'Ask about cases, pool, or escrow...'}
                     aria-label="Message MedAid Assistant"
                     maxLength={1000}
-                    className="flex-1 min-h-[44px] px-3.5 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
+                    className="flex-1 min-h-[44px] px-3 py-2 bg-transparent text-base sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
                   />
                   {speechSupported && (
                     <button
@@ -498,10 +602,10 @@ export default function ChatbotWidget() {
                       aria-label={listening ? 'Stop voice input' : 'Start voice-to-text input'}
                       aria-pressed={listening}
                       title={listening ? 'Stop listening' : 'Speak question'}
-                      className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center shrink-0 transition-all disabled:opacity-45 ${
+                      className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 transition-all disabled:opacity-45 ${
                         listening
-                          ? 'bg-red-600 border-red-600 text-white shadow-md shadow-red-500/25 animate-pulse motion-reduce:animate-none'
-                          : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:text-amber-800 hover:bg-amber-50 hover:border-amber-300'
+                          ? 'bg-red-600 text-white shadow-md shadow-red-500/25 animate-pulse motion-reduce:animate-none'
+                          : 'bg-white border border-neutral-200/80 text-neutral-700 hover:text-amber-800 hover:bg-amber-50 hover:border-amber-300 shadow-2xs'
                       }`}
                     >
                       {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -511,7 +615,7 @@ export default function ChatbotWidget() {
                     type="submit"
                     disabled={sending || !input.trim()}
                     aria-label="Send message"
-                    className="min-w-[44px] min-h-[44px] rounded-xl gold-gradient text-white shadow-md shadow-amber-500/20 hover:shadow-lg transition-all flex items-center justify-center shrink-0 disabled:opacity-45"
+                    className="min-w-[44px] min-h-[44px] rounded-xl gold-gradient text-white shadow-md shadow-amber-500/25 hover:shadow-lg transition-all flex items-center justify-center shrink-0 disabled:opacity-40 disabled:shadow-none"
                   >
                     <Send className="w-4 h-4" />
                   </button>
