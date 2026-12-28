@@ -1,15 +1,22 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getRoleLabel } from '@/lib/auth-utils';
+import {
+  getSpeechErrorMessage,
+  getSpeechRecognitionConstructor,
+  isSpeechRecognitionSupported,
+  mergeTranscript,
+  SpeechRecognitionInstance,
+} from '@/lib/speech';
 import { ChatbotApiResponse, ChatbotMessage } from '@/types';
 import ChatbotLogo from './ChatbotLogo';
 import { ColdStartNotice, Skeleton } from './LoadingSkeleton';
-import { ArrowRight, Check, Copy, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Mic, MicOff, RotateCcw, Send, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const DEFAULT_SUGGESTIONS: Record<string, string[]> = {
@@ -64,6 +71,8 @@ export default function ChatbotWidget() {
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [serverSuggestions, setServerSuggestions] = useState<string[] | null>(null);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatbotMessage[]>(() => [
     getWelcomeMessage(user?.role, user?.username),
   ]);
@@ -71,12 +80,29 @@ export default function ChatbotWidget() {
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const msgCounterRef = useRef<number>(1);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const baseInputRef = useRef<string>('');
+
+  const speechSupported = useSyncExternalStore(
+    () => () => {},
+    () => isSpeechRecognitionSupported(),
+    () => false
+  );
 
   const suggestions =
     serverSuggestions ?? DEFAULT_SUGGESTIONS[roleKey] ?? DEFAULT_SUGGESTIONS.PUBLIC;
 
   useEffect(() => {
-    if (!isOpen) return;
+    return () => {
+      recognitionRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      recognitionRef.current?.stop();
+      return;
+    }
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     const timer = setTimeout(() => inputRef.current?.focus(), 120);
 
@@ -92,9 +118,73 @@ export default function ChatbotWidget() {
     };
   }, [isOpen, messages.length, sending]);
 
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop();
+    setListening(false);
+  };
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      stopVoiceInput();
+      return;
+    }
+
+    const RecognitionCtor = getSpeechRecognitionConstructor();
+    if (!RecognitionCtor) {
+      setVoiceError('Voice input is not supported in this browser.');
+      return;
+    }
+
+    setVoiceError(null);
+    baseInputRef.current = input;
+
+    const recognition = new RecognitionCtor();
+    recognition.lang =
+      typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-IN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      let spoken = '';
+      for (let i = 0; i < event.results.length; i++) {
+        spoken += event.results[i][0]?.transcript || '';
+      }
+      setInput(mergeTranscript(baseInputRef.current, spoken));
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error !== 'aborted') {
+        setVoiceError(getSpeechErrorMessage(event.error));
+      }
+      setListening(false);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+      inputRef.current?.focus();
+    };
+
+    try {
+      recognitionRef.current = recognition;
+      setListening(true);
+      recognition.start();
+    } catch {
+      setListening(false);
+      recognitionRef.current = null;
+      setVoiceError(getSpeechErrorMessage());
+    }
+  };
+
   const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed || sending) return;
+
+    if (listening) {
+      stopVoiceInput();
+    }
+    setVoiceError(null);
 
     const userId = `user-${msgCounterRef.current++}`;
     const userMsg: ChatbotMessage = {
@@ -355,8 +445,39 @@ export default function ChatbotWidget() {
               {/* Input Composer */}
               <form
                 onSubmit={handleSubmit}
-                className="p-3 bg-white border-t border-neutral-100 safe-bottom-sheet sm:pb-3"
+                className="p-3 bg-white border-t border-neutral-100 safe-bottom-sheet sm:pb-3 space-y-2"
               >
+                {(listening || voiceError) && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-between gap-2 ${
+                      voiceError
+                        ? 'bg-red-50 text-red-700 border border-red-200/80'
+                        : 'bg-amber-50 text-amber-900 border border-amber-200/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      {!voiceError && (
+                        <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse motion-reduce:animate-none shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {voiceError || 'Listening... speak your question cleanly.'}
+                      </span>
+                    </div>
+                    {voiceError && (
+                      <button
+                        type="button"
+                        onClick={() => setVoiceError(null)}
+                        aria-label="Dismiss voice notice"
+                        className="text-red-700 hover:text-red-900 font-bold px-1 shrink-0"
+                      >
+                        Dismiss
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex items-center gap-2">
                   <input
                     ref={inputRef}
@@ -364,11 +485,28 @@ export default function ChatbotWidget() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     enterKeyHint="send"
-                    placeholder="Ask about cases, pool, or escrow..."
+                    placeholder={listening ? 'Listening...' : 'Ask about cases, pool, or escrow...'}
                     aria-label="Message MedAid Assistant"
                     maxLength={1000}
                     className="flex-1 min-h-[44px] px-3.5 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-base sm:text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
                   />
+                  {speechSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleVoiceInput}
+                      disabled={sending}
+                      aria-label={listening ? 'Stop voice input' : 'Start voice-to-text input'}
+                      aria-pressed={listening}
+                      title={listening ? 'Stop listening' : 'Speak question'}
+                      className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center shrink-0 transition-all disabled:opacity-45 ${
+                        listening
+                          ? 'bg-red-600 border-red-600 text-white shadow-md shadow-red-500/25 animate-pulse motion-reduce:animate-none'
+                          : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:text-amber-800 hover:bg-amber-50 hover:border-amber-300'
+                      }`}
+                    >
+                      {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </button>
+                  )}
                   <button
                     type="submit"
                     disabled={sending || !input.trim()}

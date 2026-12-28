@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDashboardPath, getRoleLabel } from '../src/lib/auth-utils';
 import { getDashboardNavItems, getDefaultTabForRole } from '../src/lib/dashboard-nav';
+import { getSpeechErrorMessage, mergeTranscript } from '../src/lib/speech';
 import { getApiErrorMessage } from '../src/lib/api';
 
 test('getDashboardPath routes every role to its dedicated portal', () => {
@@ -37,4 +38,12 @@ test('getDashboardNavItems provides role-specific navigation and default tabs', 
   assert.equal(getDashboardNavItems('UNKNOWN').length, 0);
   assert.equal(getDefaultTabForRole('REVIEW_ADMIN'), 'queue');
   assert.equal(getDefaultTabForRole('DONOR'), 'overview');
+});
+
+test('mergeTranscript and getSpeechErrorMessage format voice input cleanly', () => {
+  assert.equal(mergeTranscript('', 'show urgent cases'), 'show urgent cases');
+  assert.equal(mergeTranscript('Emergency', 'pool balance'), 'Emergency pool balance');
+  assert.equal(mergeTranscript('Existing text', '   '), 'Existing text');
+  assert.match(getSpeechErrorMessage('not-allowed'), /Microphone permission denied/);
+  assert.match(getSpeechErrorMessage('no-speech'), /No speech detected/);
 });
