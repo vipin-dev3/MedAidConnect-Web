@@ -173,3 +173,24 @@ export interface AdminKPIStats {
 export interface AdminUserRecord extends User {
   donated?: string;
 }
+
+export interface ChatbotAction {
+  label: string;
+  href: string;
+}
+
+export interface ChatbotMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  actions?: ChatbotAction[];
+  engine?: 'gemini' | 'fallback';
+}
+
+export interface ChatbotApiResponse {
+  reply: string;
+  engine: 'gemini' | 'fallback';
+  role: string;
+  actions: ChatbotAction[];
+  suggestions: string[];
+}

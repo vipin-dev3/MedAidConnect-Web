@@ -20,6 +20,7 @@ source = [
     "accounts",
     "audit",
     "blockchain",
+    "chatbot",
     "core",
     "documents",
     "donations",

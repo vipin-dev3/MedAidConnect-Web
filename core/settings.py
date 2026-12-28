@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'audit',
     'funds',
     'feedback',
+    'chatbot',
     'drf_spectacular',
     'channels',
 ]
@@ -261,6 +262,14 @@ RAZORPAY_KEY_ID = config(
 RAZORPAY_KEY_SECRET = config(
     "RAZORPAY_KEY_SECRET",
     default=""
+)
+GEMINI_API_KEY = config(
+    "GEMINI_API_KEY",
+    default=""
+)
+GEMINI_MODEL = config(
+    "GEMINI_MODEL",
+    default="gemini-2.5-flash"
 )
 MEDIA_URL = "/media/"
 

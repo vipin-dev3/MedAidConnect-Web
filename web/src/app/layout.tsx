@@ -3,6 +3,7 @@ import { Inter, Poppins } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import MotionProvider from '@/components/MotionProvider';
+import ChatbotWidget from '@/components/ChatbotWidget';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -39,7 +40,10 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased min-h-dvh flex flex-col bg-[#FAFAFA] text-[#18181b] overflow-x-clip">
         <MotionProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            {children}
+            <ChatbotWidget />
+          </AuthProvider>
         </MotionProvider>
       </body>
     </html>

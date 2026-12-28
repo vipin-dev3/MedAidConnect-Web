@@ -186,6 +186,7 @@ curl -s http://127.0.0.1:8000/api/pool/status/
 | **Blockchain** | `/api/blockchain/logs/`, `/api/blockchain/pool-growth/` | `GET` | Public | Query immutable transaction ledger |
 | **Notifications** | `/api/notifications/`, `ws://.../ws/notifications/?token=<JWT>` | `GET`, `POST`, `WS` | Auth / Super Admin | Fetch/broadcast real-time alerts |
 | **Feedback** | `/api/feedback/` | `GET`, `POST`, `PATCH` | Auth / Super Admin | Submit support tickets & respond |
+| **MedAid Chatbot** | `/api/chatbot/` | `POST` | Public / Role-Scoped | Role-aware Gemini + live DB assistant |
 
 ---
 
@@ -207,6 +208,7 @@ curl -s http://127.0.0.1:8000/api/pool/status/
 | `BLOCKCHAIN_NETWORK`, `BLOCKCHAIN_RPC_URL` | `ganache`, `http://127.0.0.1:7545` | On-chain | Ethereum/Ganache/Polygon RPC endpoint |
 | `BLOCKCHAIN_ADMIN_ACCOUNT`, `BLOCKCHAIN_PRIVATE_KEY`, `BLOCKCHAIN_CONTRACT_ADDRESS` | `0x...` | On-chain | Contract & signing wallet (falls back to simulation hashes if unset) |
 | `PINATA_API_KEY`, `PINATA_SECRET_API_KEY`, `PINATA_JWT` | — | IPFS | Pinata credentials for pinning clinical files |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-2.5-flash` | Optional | Google AI Studio key for MedAid Assistant (falls back to built-in DB Q&A when unset) |
 
 #### Web Frontend (`web/.env.local` — template in [`web/.env.example`](web/.env.example))
 
@@ -258,6 +260,7 @@ MedAidConnect-Web/
 ├── accounts/                    # Custom User model, 4-role RBAC permissions, seed command
 ├── audit/                       # Immutable administrative audit log model
 ├── blockchain/                  # Solidity contract (DonationLedger.sol), Web3.py & Pinata IPFS
+├── chatbot/                     # Role-scoped AI chatbot (Gemini + live DB fallback)
 ├── core/                        # Django settings, ASGI/WSGI entrypoints, URL routing, root landing
 ├── documents/                   # Medical document upload ViewSet & IPFS/OCR trigger
 ├── docs/                        # Reproducible screenshot & API example scripts + assets
