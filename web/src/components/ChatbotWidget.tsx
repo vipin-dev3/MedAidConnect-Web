@@ -313,7 +313,7 @@ export default function ChatbotWidget() {
               : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6'
           }`}
         >
-          <ChatbotLogo size={38} className="shrink-0 drop-shadow-[0_2px_8px_rgba(245,211,108,0.35)]" />
+          <ChatbotLogo size={42} className="shrink-0 drop-shadow-[0_2px_8px_rgba(245,211,108,0.35)]" />
           <div className="hidden sm:flex flex-col items-start pr-1 text-left">
             <span className="text-xs font-extrabold tracking-tight text-white leading-tight">
               MedAid Assistant
@@ -358,7 +358,7 @@ export default function ChatbotWidget() {
                 <div className="relative flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-0.5 rounded-2xl bg-amber-400/15 border border-amber-400/30 shadow-inner shrink-0">
-                      <ChatbotLogo size={38} />
+                      <ChatbotLogo size={42} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -420,7 +420,7 @@ export default function ChatbotWidget() {
                             <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                             <span>Verified Platform Guide</span>
                           </div>
-                          <ChatbotLogo size={24} className="shrink-0" />
+                          <ChatbotLogo size={28} className="shrink-0" />
                         </div>
 
                         <p className="text-[13px] sm:text-sm text-neutral-700 leading-relaxed">
@@ -452,7 +452,7 @@ export default function ChatbotWidget() {
                       className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       {msg.role === 'assistant' && (
-                        <ChatbotLogo size={28} className="shrink-0 mt-1" />
+                        <ChatbotLogo size={32} className="shrink-0 mt-0.5" />
                       )}
 
                       <div
@@ -517,7 +517,7 @@ export default function ChatbotWidget() {
 
                 {sending && (
                   <div className="flex gap-2.5 justify-start" role="status" aria-label="MedAid Assistant is typing">
-                    <ChatbotLogo size={28} className="shrink-0 mt-1" />
+                    <ChatbotLogo size={32} className="shrink-0 mt-0.5" />
                     <div className="bg-white border border-neutral-200/90 rounded-2xl rounded-tl-sm p-4 w-60 space-y-2.5 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.08)]">
                       <Skeleton className="h-3.5 w-40" />
                       <Skeleton className="h-3.5 w-48" />
