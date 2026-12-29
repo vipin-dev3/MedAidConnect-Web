@@ -64,9 +64,9 @@ export function getSpeechErrorMessage(errorCode?: string): string {
     case 'no-speech':
       return 'No speech detected. Tap the mic again and speak clearly.';
     case 'audio-capture':
-      return 'No microphone detected on this device.';
+      return 'No working microphone detected. Enable a mic in Windows Sound/Privacy settings, try Chrome or Edge, or type below.';
     case 'network':
-      return 'Speech service needs an active internet connection.';
+      return 'Browser speech service is unavailable (Brave blocks Google speech by default). Use Chrome/Edge or type below.';
     default:
       return 'Voice input stopped unexpectedly. Please try again.';
   }

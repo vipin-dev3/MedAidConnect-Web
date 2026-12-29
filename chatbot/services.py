@@ -403,37 +403,54 @@ def suggest_actions(message: str, context: dict[str, Any]) -> list[dict[str, str
     return unique[:3]
 
 
-def suggest_prompts(context: dict[str, Any]) -> list[str]:
+def suggest_prompts(context: dict[str, Any], message: str = "") -> list[str]:
     role = context.get("role", "PUBLIC")
+    text = message.lower()
+
     if role == User.Role.HOSPITAL_ADMIN:
-        return [
+        pool_set = [
             "What is my hospital status?",
             "How does case verification work?",
-            "Emergency Pool balance",
+            "Make a table of active cases",
         ]
-    if role == User.Role.REVIEW_ADMIN:
-        return [
+    elif role == User.Role.REVIEW_ADMIN:
+        pool_set = [
             "How many cases await review?",
+            "Make a table of approved cases",
             "How do I verify an emergency?",
-            "Active approved cases",
         ]
-    if role == User.Role.SUPER_ADMIN:
-        return [
+    elif role == User.Role.SUPER_ADMIN:
+        pool_set = [
             "Platform status summary",
-            "Pending hospital approvals",
+            "Make a table of active cases",
             "Emergency Pool balance",
         ]
-    if role == User.Role.DONOR:
-        return [
+    elif role == User.Role.DONOR:
+        pool_set = [
             "Show my donation summary",
-            "Urgent emergencies right now",
+            "Make a table of urgent cases",
             "How does hospital escrow work?",
         ]
-    return [
-        "Show urgent cases",
-        "Emergency Pool balance",
-        "How does zero-misuse escrow work?",
-    ]
+    else:
+        if "table" in text or "case" in text:
+            pool_set = [
+                "Emergency Pool balance",
+                "How does zero-misuse escrow work?",
+                "How do roles and RBAC work?",
+            ]
+        elif "pool" in text:
+            pool_set = [
+                "Make a table of active cases",
+                "How does zero-misuse escrow work?",
+                "Blockchain transparency status",
+            ]
+        else:
+            pool_set = [
+                "Show urgent cases",
+                "Make a table of active cases",
+                "Emergency Pool balance",
+            ]
+    return pool_set
 
 
 def generate_deterministic_reply(message: str, context: dict[str, Any]) -> str:
@@ -485,11 +502,35 @@ def generate_deterministic_reply(message: str, context: dict[str, Any]) -> str:
         )
 
     if any(k in text for k in ("pool", "reserve", "balance", "capacity")):
+        if "table" in text:
+            return (
+                "Here is the live Emergency Medical Pool breakdown:\n"
+                "| Metric | Value |\n"
+                "| :--- | :--- |\n"
+                f"| Current Reserve | {pool['current_balance_display']} |\n"
+                f"| Fill Capacity | {pool['fill_percentage']:.1f}% of {pool['max_capacity_display']} |\n"
+                f"| Lifetime Received | {pool['total_received_display']} |\n"
+                f"| Disbursed to Hospitals | {pool['total_disbursed_display']} |"
+            )
         return (
-            f"The MedAidConnect Emergency Medical Pool currently holds {_format_inr(pool['current_balance'])} "
-            f"({pool['fill_percentage']:.1f}% of its {_format_inr(pool['max_capacity'])} capacity). "
-            f"Lifetime received: {_format_inr(pool['total_received'])}; disbursed directly to partner hospitals: "
-            f"{_format_inr(pool['total_disbursed'])}."
+            f"The MedAidConnect Emergency Medical Pool currently holds {pool['current_balance_display']} "
+            f"({pool['fill_percentage']:.1f}% of its {pool['max_capacity_display']} capacity). "
+            f"Lifetime received: {pool['total_received_display']}; disbursed directly to partner hospitals: "
+            f"{pool['total_disbursed_display']}."
+        )
+
+    if any(k in text for k in ("role", "rbac", "login", "register", "sign in", "dashboard")):
+        return (
+            "MedAidConnect enforces strict 4-role RBAC on both Django APIs and Next.js routes: "
+            "**Donor** (browse cases, Razorpay checkout, receipts), **Hospital Admin** (doctors & medical cases), "
+            "**Review Admin** (clinical audit & approvals), and **Super Admin** (hospital onboarding, Emergency Pool, audit logs). "
+            "Signing in automatically routes you to your dedicated role dashboard."
+        )
+
+    if any(k in text for k in ("ledger", "transaction", "ethereum", "audit")) and "how" not in text:
+        return (
+            f"MedAidConnect has recorded **{context.get('verified_donations_count', 0)} verified donation transaction(s)** across direct hospital aid and the Emergency Pool. "
+            "Every confirmed Razorpay payment generates a blockchain transaction hash while keeping private medical records protected with SHA-256 hashing."
         )
 
     if any(k in text for k in ("case", "emergenc", "patient", "urgent", "donate", "help", "table")):
@@ -529,9 +570,9 @@ def generate_deterministic_reply(message: str, context: dict[str, Any]) -> str:
         )
 
     return (
-        f"Hello! I'm MedAid Assistant. Right now the Emergency Pool holds {_format_inr(pool['current_balance'])} "
+        f"Hello! I'm MedAid Assistant (local live DB desk). Right now the Emergency Pool holds {pool['current_balance_display']} "
         f"and {context['approved_emergencies_count']} verified emergency case(s) are live. "
-        "Ask me about active cases, the Emergency Pool, hospital verification, escrow safety, or your dashboard workflow."
+        "Try asking for active cases, 'Make a table of active cases', Emergency Pool balance, escrow safety, or RBAC roles."
     )
 
 
@@ -546,11 +587,11 @@ def answer_chatbot_query(
     if gemini_result:
         reply, follow_ups = gemini_result
         engine = "gemini"
-        suggestions = follow_ups or suggest_prompts(context)
+        suggestions = follow_ups or suggest_prompts(context, message)
     else:
         reply = generate_deterministic_reply(message, context)
         engine = "fallback"
-        suggestions = suggest_prompts(context)
+        suggestions = suggest_prompts(context, message)
 
     return {
         "reply": reply,

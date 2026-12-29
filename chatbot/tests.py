@@ -216,6 +216,23 @@ class ChatbotAPITests(APITestCase):
         self.assertIn("| Patient | Condition | Progress |", table_resp.data["reply"])
         self.assertIn("₹50,000 / ₹150,000", table_resp.data["reply"])
 
+        pool_table_resp = self.client.post(
+            "/api/chatbot/",
+            {"message": "show pool balance table"},
+            format="json",
+        )
+        self.assertEqual(pool_table_resp.status_code, status.HTTP_200_OK)
+        self.assertIn("| Metric | Value |", pool_table_resp.data["reply"])
+        self.assertIn("₹125,000", pool_table_resp.data["reply"])
+
+        rbac_resp = self.client.post(
+            "/api/chatbot/",
+            {"message": "How do roles and RBAC work?"},
+            format="json",
+        )
+        self.assertEqual(rbac_resp.status_code, status.HTTP_200_OK)
+        self.assertIn("4-role RBAC", rbac_resp.data["reply"])
+
     def test_rejects_empty_message(self):
         resp = self.client.post("/api/chatbot/", {"message": ""}, format="json")
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
